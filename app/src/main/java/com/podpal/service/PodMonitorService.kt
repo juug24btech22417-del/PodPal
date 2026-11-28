@@ -42,9 +42,9 @@ class PodMonitorService : Service() {
     private var pausedByUs = false
 
     // Smart battery estimators — one per bud + case
-    private val estimatorLeft = SmartBatteryEstimator("left")
-    private val estimatorRight = SmartBatteryEstimator("right")
-    private val estimatorCase = SmartBatteryEstimator("case")
+    private val estimatorLeft = SmartBatteryEstimator("left", SmartBatteryEstimator.BUD_BASELINE_MINUTES)
+    private val estimatorRight = SmartBatteryEstimator("right", SmartBatteryEstimator.BUD_BASELINE_MINUTES)
+    private val estimatorCase = SmartBatteryEstimator("case", SmartBatteryEstimator.CASE_BASELINE_MINUTES)
     private var lastLidOpen: Boolean? = null
     private var lastPopupAt = 0L
     private var lastStaleSaveAt = 0L

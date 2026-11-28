@@ -21,8 +21,8 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.animation.DecelerateInterpolator
 import android.view.animation.PathInterpolator
-import android.widget.ProgressBar
 import android.widget.Toast
+import com.google.android.material.progressindicator.BaseProgressIndicator
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
@@ -36,6 +36,7 @@ import com.podpal.core.NearbyLog
 import com.podpal.core.Placement
 import com.podpal.core.PodState
 import com.podpal.core.ScanStats
+import com.podpal.core.SmartBatteryEstimator
 import com.podpal.data.Prefs
 import com.podpal.databinding.ActivityMainBinding
 import com.podpal.service.PodMonitorService
@@ -226,25 +227,14 @@ class MainActivity : AppCompatActivity() {
 
     // ─── PROGRESS RING ANIMATION ──────────────────────────────────────────────
 
-    private fun animateRing(progressBar: ProgressBar, target: Int) {
-        val from = progressBar.progress
-        if (from == target) return
-        ValueAnimator.ofInt(from, target).apply {
-            duration = 600
-            interpolator = FastOutSlowInInterpolator()
-            addUpdateListener { progressBar.progress = it.animatedValue as Int }
-            start()
-        }
+    private fun animateRing(indicator: BaseProgressIndicator<*>, target: Int) {
+        if (indicator.progress == target) return
+        indicator.setProgressCompat(target, true)
     }
 
-    private fun animateBar(progressBar: ProgressBar, target: Int) {
-        val from = progressBar.progress
-        if (from == target) return
-        ObjectAnimator.ofInt(progressBar, "progress", from, target).apply {
-            duration = 500
-            interpolator = DecelerateInterpolator()
-            start()
-        }
+    private fun animateBar(indicator: BaseProgressIndicator<*>, target: Int) {
+        if (indicator.progress == target) return
+        indicator.setProgressCompat(target, true)
     }
 
     // ─── CARD ENTRANCE ANIMATION ──────────────────────────────────────────────
@@ -454,7 +444,9 @@ class MainActivity : AppCompatActivity() {
         binding.tvLeftPlacement.text = leftText
         binding.tvLeftPlacement.setTextColor(leftColor)
 
-        val leftEst = if (prefs.smartBattery && !leftCharging) PodMonitorService.leftEstimate(left) else null
+        val leftEst = if (prefs.smartBattery && !leftCharging && left != null) {
+            PodMonitorService.leftEstimate(left) ?: SmartBatteryEstimator.baselineEstimate(left, false)
+        } else null
         binding.tvLeftEstimate.text = leftEst
         binding.tvLeftEstimate.visibility = if (leftEst != null) View.VISIBLE else View.GONE
 
@@ -477,7 +469,9 @@ class MainActivity : AppCompatActivity() {
         binding.tvRightPlacement.text = rightText
         binding.tvRightPlacement.setTextColor(rightColor)
 
-        val rightEst = if (prefs.smartBattery && !rightCharging) PodMonitorService.rightEstimate(right) else null
+        val rightEst = if (prefs.smartBattery && !rightCharging && right != null) {
+            PodMonitorService.rightEstimate(right) ?: SmartBatteryEstimator.baselineEstimate(right, false)
+        } else null
         binding.tvRightEstimate.text = rightEst
         binding.tvRightEstimate.visibility = if (rightEst != null) View.VISIBLE else View.GONE
 
@@ -509,7 +503,9 @@ class MainActivity : AppCompatActivity() {
         binding.tvCaseLid.text = lidText
         binding.tvCaseLid.setTextColor(lidColor)
 
-        val caseEst = if (prefs.smartBattery && !caseCharging) PodMonitorService.caseEstimate(case) else null
+        val caseEst = if (prefs.smartBattery && !caseCharging && case != null) {
+            PodMonitorService.caseEstimate(case) ?: SmartBatteryEstimator.baselineEstimate(case, true)
+        } else null
         binding.tvCaseEstimate.text = caseEst
         binding.tvCaseEstimate.visibility = if (caseEst != null) View.VISIBLE else View.GONE
 

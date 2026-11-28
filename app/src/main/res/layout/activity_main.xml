@@ -121,26 +121,32 @@
                     android:orientation="vertical">
 
                     <FrameLayout
-                        android:layout_width="108dp"
-                        android:layout_height="108dp"
+                        android:layout_width="112dp"
+                        android:layout_height="112dp"
                         android:gravity="center">
 
-                        <ProgressBar
+                        <com.google.android.material.progressindicator.CircularProgressIndicator
                             android:id="@+id/pbLeftBattery"
-                            style="?android:attr/progressBarStyleHorizontal"
-                            android:layout_width="108dp"
-                            android:layout_height="108dp"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="center"
                             android:max="100"
                             android:progress="0"
-                            android:progressDrawable="@drawable/progress_ring_blue" />
+                            app:indicatorColor="@color/apple_blue"
+                            app:indicatorDirectionCircular="clockwise"
+                            app:indicatorSize="108dp"
+                            app:trackColor="@color/ring_track"
+                            app:trackCornerRadius="100dp"
+                            app:trackThickness="7dp" />
 
                         <ImageView
                             android:id="@+id/ivLeftPod"
-                            android:layout_width="54dp"
-                            android:layout_height="72dp"
+                            android:layout_width="58dp"
+                            android:layout_height="58dp"
                             android:layout_gravity="center"
                             android:contentDescription="@string/left"
-                            android:src="@drawable/ic_airpod_left" />
+                            android:scaleType="fitCenter"
+                            android:src="@drawable/pod_pro_left" />
 
                         <ImageView
                             android:id="@+id/ivLeftBolt"
@@ -201,26 +207,32 @@
                     android:orientation="vertical">
 
                     <FrameLayout
-                        android:layout_width="108dp"
-                        android:layout_height="108dp"
+                        android:layout_width="112dp"
+                        android:layout_height="112dp"
                         android:gravity="center">
 
-                        <ProgressBar
+                        <com.google.android.material.progressindicator.CircularProgressIndicator
                             android:id="@+id/pbRightBattery"
-                            style="?android:attr/progressBarStyleHorizontal"
-                            android:layout_width="108dp"
-                            android:layout_height="108dp"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="center"
                             android:max="100"
                             android:progress="0"
-                            android:progressDrawable="@drawable/progress_ring_blue" />
+                            app:indicatorColor="@color/apple_blue"
+                            app:indicatorDirectionCircular="clockwise"
+                            app:indicatorSize="108dp"
+                            app:trackColor="@color/ring_track"
+                            app:trackCornerRadius="100dp"
+                            app:trackThickness="7dp" />
 
                         <ImageView
                             android:id="@+id/ivRightPod"
-                            android:layout_width="54dp"
-                            android:layout_height="72dp"
+                            android:layout_width="58dp"
+                            android:layout_height="58dp"
                             android:layout_gravity="center"
                             android:contentDescription="@string/right"
-                            android:src="@drawable/ic_airpod_right" />
+                            android:scaleType="fitCenter"
+                            android:src="@drawable/pod_pro_right" />
 
                         <ImageView
                             android:id="@+id/ivRightBolt"
@@ -290,10 +302,11 @@
 
                 <ImageView
                     android:id="@+id/ivCase"
-                    android:layout_width="44dp"
-                    android:layout_height="44dp"
+                    android:layout_width="46dp"
+                    android:layout_height="46dp"
                     android:contentDescription="@string/case_label"
-                    android:src="@drawable/ic_airpods_case" />
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/pod_pro_case" />
 
                 <LinearLayout
                     android:layout_width="0dp"
@@ -341,15 +354,17 @@
                             android:textSize="12sp" />
                     </LinearLayout>
 
-                    <ProgressBar
+                    <com.google.android.material.progressindicator.LinearProgressIndicator
                         android:id="@+id/pbCaseBattery"
-                        style="?android:attr/progressBarStyleHorizontal"
                         android:layout_width="match_parent"
-                        android:layout_height="6dp"
+                        android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
                         android:max="100"
                         android:progress="0"
-                        android:progressDrawable="@drawable/progress_battery_green" />
+                        app:indicatorColor="@color/apple_blue"
+                        app:trackColor="@color/ring_track"
+                        app:trackCornerRadius="100dp"
+                        app:trackThickness="7dp" />
 
                     <LinearLayout
                         android:layout_width="match_parent"
