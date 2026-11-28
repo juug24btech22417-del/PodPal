@@ -5,120 +5,181 @@
     android:layout_height="match_parent"
     android:background="@drawable/bg_widget"
     android:orientation="vertical"
-    android:padding="14dp">
+    android:padding="16dp">
 
-    <TextView
-        android:id="@+id/widgetTitle"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:maxLines="1"
-        android:text="@string/app_name"
-        android:textColor="@color/text_primary"
-        android:textSize="13sp"
-        android:textStyle="bold" />
-
+    <!-- Header row: Device name + 1-tap ANC pill -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
         <TextView
-            android:id="@+id/widgetLeftLabel"
-            android:layout_width="34dp"
-            android:layout_height="wrap_content"
-            android:text="L"
-            android:textColor="@color/text_secondary"
-            android:textSize="12sp" />
-
-        <ProgressBar
-            android:id="@+id/widgetLeftBar"
-            style="?android:attr/progressBarStyleHorizontal"
+            android:id="@+id/widgetTitle"
             android:layout_width="0dp"
-            android:layout_height="4dp"
+            android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:max="100"
-            android:progressBackgroundTint="@color/bar_track"
-            android:progressTint="@color/accent" />
+            android:fontFamily="sans-serif-medium"
+            android:maxLines="1"
+            android:text="@string/app_name"
+            android:textColor="@color/text_primary"
+            android:textSize="14sp" />
 
         <TextView
-            android:id="@+id/widgetLeftValue"
-            android:layout_width="52dp"
+            android:id="@+id/widgetAncPill"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:gravity="end"
-            android:text="@string/unknown_battery"
+            android:background="@drawable/bg_apple_pill"
+            android:fontFamily="sans-serif-medium"
+            android:paddingHorizontal="10dp"
+            android:paddingVertical="4dp"
+            android:text="ANC: Off"
             android:textColor="@color/text_primary"
-            android:textSize="12sp" />
+            android:textSize="11sp" />
     </LinearLayout>
 
+    <!-- 3 columns: Left, Right, Case with real AirPods Pro renders -->
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
+        android:layout_height="0dp"
+        android:layout_marginTop="10dp"
+        android:layout_weight="1"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
-        <TextView
-            android:id="@+id/widgetRightLabel"
-            android:layout_width="34dp"
-            android:layout_height="wrap_content"
-            android:text="R"
-            android:textColor="@color/text_secondary"
-            android:textSize="12sp" />
-
-        <ProgressBar
-            android:id="@+id/widgetRightBar"
-            style="?android:attr/progressBarStyleHorizontal"
+        <!-- Left -->
+        <LinearLayout
             android:layout_width="0dp"
-            android:layout_height="4dp"
+            android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:max="100"
-            android:progressBackgroundTint="@color/bar_track"
-            android:progressTint="@color/accent" />
+            android:gravity="center_horizontal"
+            android:orientation="vertical">
 
-        <TextView
-            android:id="@+id/widgetRightValue"
-            android:layout_width="52dp"
-            android:layout_height="wrap_content"
-            android:gravity="end"
-            android:text="@string/unknown_battery"
-            android:textColor="@color/text_primary"
-            android:textSize="12sp" />
-    </LinearLayout>
+            <ImageView
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:contentDescription="@string/left"
+                android:scaleType="fitCenter"
+                android:src="@drawable/pod_pro_left" />
 
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
+            <TextView
+                android:id="@+id/widgetLeftValue"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:fontFamily="sans-serif-medium"
+                android:text="—"
+                android:textColor="@color/text_primary"
+                android:textSize="15sp" />
 
-        <TextView
-            android:id="@+id/widgetCaseLabel"
-            android:layout_width="34dp"
-            android:layout_height="wrap_content"
-            android:text="Case"
-            android:textColor="@color/text_secondary"
-            android:textSize="12sp" />
+            <ProgressBar
+                android:id="@+id/widgetLeftBar"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="56dp"
+                android:layout_height="4dp"
+                android:layout_marginTop="4dp"
+                android:max="100"
+                android:progressBackgroundTint="@color/bar_track"
+                android:progressTint="@color/apple_blue" />
 
-        <ProgressBar
-            android:id="@+id/widgetCaseBar"
-            style="?android:attr/progressBarStyleHorizontal"
+            <TextView
+                android:id="@+id/widgetLeftLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="Left"
+                android:textColor="@color/text_secondary"
+                android:textSize="10sp" />
+        </LinearLayout>
+
+        <!-- Right -->
+        <LinearLayout
             android:layout_width="0dp"
-            android:layout_height="4dp"
-            android:layout_weight="1"
-            android:max="100"
-            android:progressBackgroundTint="@color/bar_track"
-            android:progressTint="@color/accent" />
-
-        <TextView
-            android:id="@+id/widgetCaseValue"
-            android:layout_width="52dp"
             android:layout_height="wrap_content"
-            android:gravity="end"
-            android:text="@string/unknown_battery"
-            android:textColor="@color/text_primary"
-            android:textSize="12sp" />
+            android:layout_weight="1"
+            android:gravity="center_horizontal"
+            android:orientation="vertical">
+
+            <ImageView
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:contentDescription="@string/right"
+                android:scaleType="fitCenter"
+                android:src="@drawable/pod_pro_right" />
+
+            <TextView
+                android:id="@+id/widgetRightValue"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:fontFamily="sans-serif-medium"
+                android:text="—"
+                android:textColor="@color/text_primary"
+                android:textSize="15sp" />
+
+            <ProgressBar
+                android:id="@+id/widgetRightBar"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="56dp"
+                android:layout_height="4dp"
+                android:layout_marginTop="4dp"
+                android:max="100"
+                android:progressBackgroundTint="@color/bar_track"
+                android:progressTint="@color/apple_blue" />
+
+            <TextView
+                android:id="@+id/widgetRightLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="Right"
+                android:textColor="@color/text_secondary"
+                android:textSize="10sp" />
+        </LinearLayout>
+
+        <!-- Case -->
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center_horizontal"
+            android:orientation="vertical">
+
+            <ImageView
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:contentDescription="@string/case_label"
+                android:scaleType="fitCenter"
+                android:src="@drawable/pod_pro_case" />
+
+            <TextView
+                android:id="@+id/widgetCaseValue"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:fontFamily="sans-serif-medium"
+                android:text="—"
+                android:textColor="@color/text_primary"
+                android:textSize="15sp" />
+
+            <ProgressBar
+                android:id="@+id/widgetCaseBar"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="56dp"
+                android:layout_height="4dp"
+                android:layout_marginTop="4dp"
+                android:max="100"
+                android:progressBackgroundTint="@color/bar_track"
+                android:progressTint="@color/apple_blue" />
+
+            <TextView
+                android:id="@+id/widgetCaseLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="Case"
+                android:textColor="@color/text_secondary"
+                android:textSize="10sp" />
+        </LinearLayout>
     </LinearLayout>
 </LinearLayout>

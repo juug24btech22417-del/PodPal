@@ -134,6 +134,7 @@ class PodMonitorService : Service() {
         prefs.saveState(state)
         notifier.updateMonitor(state)
         PodWidgetProvider.refreshAll(this)
+        PodTileService.requestUpdate(this)
 
         // Feed smart battery estimators (only while not charging)
         val now = state.updatedAt
