@@ -12,74 +12,63 @@
         android:layout_height="wrap_content"
         android:animateLayoutChanges="true"
         android:orientation="vertical"
-        android:paddingHorizontal="18dp"
-        android:paddingTop="20dp"
+        android:paddingHorizontal="16dp"
+        android:paddingTop="18dp"
         android:paddingBottom="36dp">
 
-        <!-- ===== TOP HEADER ===== -->
+        <!-- ===== TOP BAR ===== -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
-            <!-- Left: status pill -->
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:orientation="vertical">
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
-                <LinearLayout
+                <ImageView
+                    android:id="@+id/ivStatusDot"
+                    android:layout_width="6dp"
+                    android:layout_height="6dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/bg_status_connected_dot" />
+
+                <TextView
+                    android:id="@+id/subtitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:background="@drawable/bg_apple_pill"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingHorizontal="10dp"
-                    android:paddingVertical="5dp">
-
-                    <ImageView
-                        android:id="@+id/ivStatusDot"
-                        android:layout_width="7dp"
-                        android:layout_height="7dp"
-                        android:src="@drawable/bg_status_connected_dot"
-                        android:contentDescription="@null" />
-
-                    <TextView
-                        android:id="@+id/subtitle"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="6dp"
-                        android:text="@string/status_connected"
-                        android:textColor="@color/apple_green"
-                        android:textSize="12sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
+                    android:layout_marginStart="6dp"
+                    android:fontFamily="sans-serif-medium"
+                    android:text="@string/status_connected"
+                    android:textColor="@color/apple_green"
+                    android:textSize="13sp" />
             </LinearLayout>
 
-            <!-- Right: settings icon -->
             <ImageView
                 android:id="@+id/btnQuickSettings"
-                android:layout_width="38dp"
-                android:layout_height="38dp"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
                 android:background="@drawable/bg_apple_pill"
                 android:contentDescription="@string/settings_title"
-                android:padding="8dp"
+                android:padding="7dp"
                 android:src="@drawable/ic_gear"
                 app:tint="@color/text_secondary" />
         </LinearLayout>
 
-        <!-- Device Title -->
+        <!-- ===== DEVICE TITLE ===== -->
         <TextView
             android:id="@+id/title"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
-            android:letterSpacing="-0.02"
+            android:layout_marginTop="10dp"
+            android:letterSpacing="-0.025"
             android:text="Sai's AirPods Pro"
             android:textColor="@color/text_primary"
-            android:textSize="30sp"
+            android:textSize="32sp"
             android:textStyle="bold" />
 
         <TextView
@@ -89,33 +78,32 @@
             android:layout_marginTop="2dp"
             android:text="AirPods Pro (1st generation)"
             android:textColor="@color/text_secondary"
-            android:textSize="13sp" />
+            android:textSize="14sp" />
 
         <!-- Diagnostics (hidden when connected) -->
         <TextView
             android:id="@+id/diagnostics"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
+            android:layout_marginTop="12dp"
             android:background="@drawable/bg_apple_card"
-            android:padding="12dp"
+            android:padding="14dp"
             android:textColor="@color/text_secondary"
-            android:textSize="11sp"
+            android:textSize="12sp"
             android:visibility="gone" />
 
         <!-- ===== HERO BATTERY CARD ===== -->
         <LinearLayout
+            android:id="@+id/heroCard"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="18dp"
             android:background="@drawable/bg_apple_card"
-            android:elevation="2dp"
             android:orientation="vertical"
-            android:paddingHorizontal="12dp"
+            android:paddingHorizontal="16dp"
             android:paddingTop="22dp"
             android:paddingBottom="18dp">
 
-            <!-- Left + Right pods row with circular rings -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -132,36 +120,32 @@
                     android:gravity="center_horizontal"
                     android:orientation="vertical">
 
-                    <!-- Ring + Icon stacked -->
                     <FrameLayout
-                        android:layout_width="120dp"
-                        android:layout_height="120dp"
+                        android:layout_width="108dp"
+                        android:layout_height="108dp"
                         android:gravity="center">
 
-                        <!-- Ring track (always visible) -->
                         <ProgressBar
                             android:id="@+id/pbLeftBattery"
                             style="?android:attr/progressBarStyleHorizontal"
-                            android:layout_width="120dp"
-                            android:layout_height="120dp"
+                            android:layout_width="108dp"
+                            android:layout_height="108dp"
                             android:max="100"
                             android:progress="0"
                             android:progressDrawable="@drawable/progress_ring_blue" />
 
-                        <!-- AirPod icon centered -->
                         <ImageView
                             android:id="@+id/ivLeftPod"
-                            android:layout_width="62dp"
-                            android:layout_height="82dp"
+                            android:layout_width="54dp"
+                            android:layout_height="72dp"
                             android:layout_gravity="center"
                             android:contentDescription="@string/left"
                             android:src="@drawable/ic_airpod_left" />
 
-                        <!-- Charging bolt overlay -->
                         <ImageView
                             android:id="@+id/ivLeftBolt"
-                            android:layout_width="20dp"
-                            android:layout_height="20dp"
+                            android:layout_width="18dp"
+                            android:layout_height="18dp"
                             android:layout_gravity="bottom|end"
                             android:layout_margin="6dp"
                             android:contentDescription="@null"
@@ -169,35 +153,30 @@
                             android:visibility="gone" />
                     </FrameLayout>
 
-                    <!-- Percent text -->
                     <TextView
                         android:id="@+id/tvLeftPercent"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
+                        android:fontFamily="sans-serif-medium"
                         android:text="—"
                         android:textColor="@color/text_primary"
-                        android:textSize="22sp"
-                        android:textStyle="bold" />
+                        android:textSize="21sp" />
 
-                    <!-- Placement badge -->
                     <TextView
                         android:id="@+id/tvLeftPlacement"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:background="@drawable/bg_apple_pill"
-                        android:paddingHorizontal="10dp"
-                        android:paddingVertical="4dp"
+                        android:layout_marginTop="2dp"
+                        android:fontFamily="sans-serif-medium"
                         android:text="@string/placement_in_ear"
                         android:textColor="@color/text_secondary"
-                        android:textSize="11sp"
-                        android:textStyle="bold" />
+                        android:textSize="12sp" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
+                        android:layout_marginTop="1dp"
                         android:text="@string/left"
                         android:textColor="@color/text_tertiary"
                         android:textSize="11sp" />
@@ -222,31 +201,31 @@
                     android:orientation="vertical">
 
                     <FrameLayout
-                        android:layout_width="120dp"
-                        android:layout_height="120dp"
+                        android:layout_width="108dp"
+                        android:layout_height="108dp"
                         android:gravity="center">
 
                         <ProgressBar
                             android:id="@+id/pbRightBattery"
                             style="?android:attr/progressBarStyleHorizontal"
-                            android:layout_width="120dp"
-                            android:layout_height="120dp"
+                            android:layout_width="108dp"
+                            android:layout_height="108dp"
                             android:max="100"
                             android:progress="0"
                             android:progressDrawable="@drawable/progress_ring_blue" />
 
                         <ImageView
                             android:id="@+id/ivRightPod"
-                            android:layout_width="62dp"
-                            android:layout_height="82dp"
+                            android:layout_width="54dp"
+                            android:layout_height="72dp"
                             android:layout_gravity="center"
                             android:contentDescription="@string/right"
                             android:src="@drawable/ic_airpod_right" />
 
                         <ImageView
                             android:id="@+id/ivRightBolt"
-                            android:layout_width="20dp"
-                            android:layout_height="20dp"
+                            android:layout_width="18dp"
+                            android:layout_height="18dp"
                             android:layout_gravity="bottom|end"
                             android:layout_margin="6dp"
                             android:contentDescription="@null"
@@ -259,28 +238,25 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
+                        android:fontFamily="sans-serif-medium"
                         android:text="—"
                         android:textColor="@color/text_primary"
-                        android:textSize="22sp"
-                        android:textStyle="bold" />
+                        android:textSize="21sp" />
 
                     <TextView
                         android:id="@+id/tvRightPlacement"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:background="@drawable/bg_apple_pill"
-                        android:paddingHorizontal="10dp"
-                        android:paddingVertical="4dp"
+                        android:layout_marginTop="2dp"
+                        android:fontFamily="sans-serif-medium"
                         android:text="@string/placement_in_ear"
                         android:textColor="@color/text_secondary"
-                        android:textSize="11sp"
-                        android:textStyle="bold" />
+                        android:textSize="12sp" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
+                        android:layout_marginTop="1dp"
                         android:text="@string/right"
                         android:textColor="@color/text_tertiary"
                         android:textSize="11sp" />
@@ -296,28 +272,26 @@
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- Divider -->
+            <!-- Hairline Divider -->
             <View
                 android:layout_width="match_parent"
                 android:layout_height="1px"
                 android:layout_marginTop="18dp"
-                android:layout_marginHorizontal="4dp"
                 android:background="@color/divider" />
 
-            <!-- CASE row — icon + horizontal bar (like reference image) -->
+            <!-- CASE ROW -->
             <LinearLayout
                 android:id="@+id/cardCase"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
+                android:layout_marginTop="16dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
-                <!-- Case icon -->
                 <ImageView
                     android:id="@+id/ivCase"
-                    android:layout_width="52dp"
-                    android:layout_height="52dp"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
                     android:contentDescription="@string/case_label"
                     android:src="@drawable/ic_airpods_case" />
 
@@ -328,7 +302,6 @@
                     android:layout_weight="1"
                     android:orientation="vertical">
 
-                    <!-- Percent + bolt row -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -339,15 +312,15 @@
                             android:id="@+id/tvCasePercent"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:fontFamily="sans-serif-medium"
                             android:text="@string/unknown_battery"
                             android:textColor="@color/text_primary"
-                            android:textSize="18sp"
-                            android:textStyle="bold" />
+                            android:textSize="17sp" />
 
                         <ImageView
                             android:id="@+id/ivCaseBolt"
-                            android:layout_width="16dp"
-                            android:layout_height="16dp"
+                            android:layout_width="15dp"
+                            android:layout_height="15dp"
                             android:layout_marginStart="4dp"
                             android:contentDescription="@null"
                             android:src="@drawable/ic_bolt"
@@ -358,26 +331,21 @@
                             android:layout_height="1dp"
                             android:layout_weight="1" />
 
-                        <!-- Lid badge -->
                         <TextView
                             android:id="@+id/tvCaseLid"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:background="@drawable/bg_apple_pill"
-                            android:paddingHorizontal="8dp"
-                            android:paddingVertical="3dp"
+                            android:fontFamily="sans-serif-medium"
                             android:text="@string/case_closed"
                             android:textColor="@color/text_secondary"
-                            android:textSize="11sp"
-                            android:textStyle="bold" />
+                            android:textSize="12sp" />
                     </LinearLayout>
 
-                    <!-- Horizontal battery bar -->
                     <ProgressBar
                         android:id="@+id/pbCaseBattery"
                         style="?android:attr/progressBarStyleHorizontal"
                         android:layout_width="match_parent"
-                        android:layout_height="8dp"
+                        android:layout_height="6dp"
                         android:layout_marginTop="8dp"
                         android:max="100"
                         android:progress="0"
@@ -410,34 +378,37 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- ===== NOISE CONTROL ===== -->
+        <!-- ===== NOISE CONTROL (iOS Segmented Pill with Sliding Thumb) ===== -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="4dp"
-            android:layout_marginTop="22dp"
+            android:layout_marginStart="16dp"
+            android:layout_marginTop="24dp"
+            android:letterSpacing="0.06"
             android:text="@string/noise_control_title"
             android:textColor="@color/text_secondary"
-            android:textSize="11sp"
-            android:textStyle="bold"
-            android:letterSpacing="0.08" />
+            android:textSize="12sp" />
 
-        <LinearLayout
+        <FrameLayout
             android:id="@+id/ancContainer"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="64dp"
             android:layout_marginTop="8dp"
-            android:background="@drawable/bg_apple_card"
-            android:elevation="1dp"
-            android:orientation="vertical"
-            android:padding="12dp">
+            android:background="@drawable/bg_apple_segmented"
+            android:padding="4dp">
+
+            <!-- Sliding active thumb -->
+            <View
+                android:id="@+id/ancThumb"
+                android:layout_width="100dp"
+                android:layout_height="match_parent"
+                android:background="@drawable/bg_apple_segment_selected" />
 
             <LinearLayout
+                android:id="@+id/ancRow"
                 android:layout_width="match_parent"
-                android:layout_height="58dp"
-                android:background="@drawable/bg_apple_segmented"
+                android:layout_height="match_parent"
                 android:orientation="horizontal"
-                android:padding="3dp"
                 android:weightSum="3">
 
                 <!-- Noise Cancellation -->
@@ -453,8 +424,8 @@
 
                     <ImageView
                         android:id="@+id/ivAncNoiseCancellation"
-                        android:layout_width="22dp"
-                        android:layout_height="22dp"
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
                         android:contentDescription="@null"
                         android:src="@drawable/ic_noise_cancellation"
                         app:tint="@color/text_secondary" />
@@ -465,11 +436,11 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="3dp"
                         android:ellipsize="end"
+                        android:fontFamily="sans-serif-medium"
                         android:maxLines="1"
                         android:text="Noise Cancel"
                         android:textColor="@color/text_secondary"
-                        android:textSize="10sp"
-                        android:textStyle="bold" />
+                        android:textSize="11sp" />
                 </LinearLayout>
 
                 <!-- Off -->
@@ -485,8 +456,8 @@
 
                     <ImageView
                         android:id="@+id/ivAncOff"
-                        android:layout_width="22dp"
-                        android:layout_height="22dp"
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
                         android:contentDescription="@null"
                         android:src="@drawable/ic_noise_off"
                         app:tint="@color/text_secondary" />
@@ -496,10 +467,10 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="3dp"
+                        android:fontFamily="sans-serif-medium"
                         android:text="@string/anc_off"
                         android:textColor="@color/text_secondary"
-                        android:textSize="10sp"
-                        android:textStyle="bold" />
+                        android:textSize="11sp" />
                 </LinearLayout>
 
                 <!-- Transparency -->
@@ -515,8 +486,8 @@
 
                     <ImageView
                         android:id="@+id/ivAncTransparency"
-                        android:layout_width="22dp"
-                        android:layout_height="22dp"
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
                         android:contentDescription="@null"
                         android:src="@drawable/ic_transparency"
                         app:tint="@color/text_secondary" />
@@ -527,265 +498,278 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="3dp"
                         android:ellipsize="end"
+                        android:fontFamily="sans-serif-medium"
                         android:maxLines="1"
                         android:text="@string/anc_transparency"
                         android:textColor="@color/text_secondary"
-                        android:textSize="10sp"
-                        android:textStyle="bold" />
+                        android:textSize="11sp" />
                 </LinearLayout>
             </LinearLayout>
-        </LinearLayout>
+        </FrameLayout>
 
-        <!-- ===== FEATURES SECTION ===== -->
+        <!-- ===== FEATURES (iOS Inset Grouped List) ===== -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="4dp"
-            android:layout_marginTop="22dp"
+            android:layout_marginStart="16dp"
+            android:layout_marginTop="24dp"
+            android:letterSpacing="0.06"
             android:text="FEATURES"
             android:textColor="@color/text_secondary"
-            android:textSize="11sp"
-            android:textStyle="bold"
-            android:letterSpacing="0.08" />
+            android:textSize="12sp" />
 
-        <!-- Find My -->
         <LinearLayout
-            android:id="@+id/btnRing"
+            android:id="@+id/featuresCard"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:background="@drawable/bg_apple_action_card"
-            android:clickable="true"
-            android:elevation="1dp"
-            android:focusable="true"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingHorizontal="16dp"
-            android:paddingVertical="14dp">
+            android:background="@drawable/bg_apple_card"
+            android:orientation="vertical">
 
-            <ImageView
-                android:layout_width="36dp"
-                android:layout_height="36dp"
-                android:background="@drawable/bg_apple_pill"
-                android:contentDescription="@null"
-                android:padding="7dp"
-                android:src="@drawable/ic_radar"
-                app:tint="@color/apple_blue" />
-
+            <!-- Find My -->
             <LinearLayout
-                android:layout_width="0dp"
+                android:id="@+id/btnRing"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="14dp"
-                android:layout_weight="1"
-                android:orientation="vertical">
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="16dp"
+                android:paddingVertical="13dp">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/action_find_my"
-                    android:textColor="@color/text_primary"
-                    android:textSize="15sp"
-                    android:textStyle="bold" />
+                <ImageView
+                    android:layout_width="29dp"
+                    android:layout_height="29dp"
+                    android:background="@drawable/bg_ios_icon_badge"
+                    android:backgroundTint="@color/apple_blue"
+                    android:contentDescription="@null"
+                    android:padding="6dp"
+                    android:src="@drawable/ic_radar"
+                    app:tint="@color/text_primary" />
 
-                <TextView
-                    android:layout_width="wrap_content"
+                <LinearLayout
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="1dp"
-                    android:text="@string/action_find_my_sub"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="12sp" />
+                    android:layout_marginStart="14dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/action_find_my"
+                        android:textColor="@color/text_primary"
+                        android:textSize="16sp" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="1dp"
+                        android:text="@string/action_find_my_sub"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <ImageView
+                    android:layout_width="14dp"
+                    android:layout_height="14dp"
+                    android:contentDescription="@null"
+                    android:rotation="180"
+                    android:src="@drawable/ic_back"
+                    app:tint="@color/text_tertiary" />
             </LinearLayout>
 
-            <ImageView
-                android:layout_width="16dp"
-                android:layout_height="16dp"
-                android:contentDescription="@null"
-                android:rotation="180"
-                android:src="@drawable/ic_back"
-                app:tint="@color/text_tertiary" />
-        </LinearLayout>
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1px"
+                android:layout_marginStart="59dp"
+                android:background="@color/divider" />
 
-        <!-- In-Ear Detection -->
-        <LinearLayout
-            android:id="@+id/btnAutoPauseCard"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:background="@drawable/bg_apple_action_card"
-            android:clickable="true"
-            android:elevation="1dp"
-            android:focusable="true"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingHorizontal="16dp"
-            android:paddingVertical="12dp">
-
-            <ImageView
-                android:layout_width="36dp"
-                android:layout_height="36dp"
-                android:background="@drawable/bg_apple_pill"
-                android:contentDescription="@null"
-                android:padding="7dp"
-                android:src="@drawable/ic_ear"
-                app:tint="@color/apple_green" />
-
+            <!-- In-Ear Detection -->
             <LinearLayout
-                android:layout_width="0dp"
+                android:id="@+id/btnAutoPauseCard"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="14dp"
-                android:layout_weight="1"
-                android:orientation="vertical">
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="16dp"
+                android:paddingVertical="10dp">
 
-                <TextView
+                <ImageView
+                    android:layout_width="29dp"
+                    android:layout_height="29dp"
+                    android:background="@drawable/bg_ios_icon_badge"
+                    android:backgroundTint="@color/apple_green"
+                    android:contentDescription="@null"
+                    android:padding="6dp"
+                    android:src="@drawable/ic_ear"
+                    app:tint="@color/text_primary" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="14dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/action_auto_pause"
+                        android:textColor="@color/text_primary"
+                        android:textSize="16sp" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="1dp"
+                        android:text="@string/action_auto_pause_sub"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/switchAutoPause"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/action_auto_pause"
-                    android:textColor="@color/text_primary"
-                    android:textSize="15sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="1dp"
-                    android:text="@string/action_auto_pause_sub"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="12sp" />
+                    app:thumbTint="@color/text_primary"
+                    app:trackTint="@color/apple_green" />
             </LinearLayout>
 
-            <com.google.android.material.materialswitch.MaterialSwitch
-                android:id="@+id/switchAutoPause"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                app:thumbTint="@color/text_primary"
-                app:trackTint="@color/apple_green" />
-        </LinearLayout>
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1px"
+                android:layout_marginStart="59dp"
+                android:background="@color/divider" />
 
-        <!-- Voice Assistant -->
-        <LinearLayout
-            android:id="@+id/btnAssistant"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:background="@drawable/bg_apple_action_card"
-            android:clickable="true"
-            android:elevation="1dp"
-            android:focusable="true"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingHorizontal="16dp"
-            android:paddingVertical="14dp">
-
-            <ImageView
-                android:layout_width="36dp"
-                android:layout_height="36dp"
-                android:background="@drawable/bg_apple_pill"
-                android:contentDescription="@null"
-                android:padding="7dp"
-                android:src="@drawable/ic_assistant_sparkle"
-                app:tint="@color/apple_purple" />
-
+            <!-- Voice Assistant -->
             <LinearLayout
-                android:layout_width="0dp"
+                android:id="@+id/btnAssistant"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="14dp"
-                android:layout_weight="1"
-                android:orientation="vertical">
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="16dp"
+                android:paddingVertical="13dp">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/action_assistant"
-                    android:textColor="@color/text_primary"
-                    android:textSize="15sp"
-                    android:textStyle="bold" />
+                <ImageView
+                    android:layout_width="29dp"
+                    android:layout_height="29dp"
+                    android:background="@drawable/bg_ios_icon_badge"
+                    android:backgroundTint="@color/apple_indigo"
+                    android:contentDescription="@null"
+                    android:padding="6dp"
+                    android:src="@drawable/ic_assistant_sparkle"
+                    app:tint="@color/text_primary" />
 
-                <TextView
-                    android:layout_width="wrap_content"
+                <LinearLayout
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="1dp"
-                    android:text="@string/action_assistant_sub"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="12sp" />
+                    android:layout_marginStart="14dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/action_assistant"
+                        android:textColor="@color/text_primary"
+                        android:textSize="16sp" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="1dp"
+                        android:text="@string/action_assistant_sub"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <ImageView
+                    android:layout_width="14dp"
+                    android:layout_height="14dp"
+                    android:contentDescription="@null"
+                    android:rotation="180"
+                    android:src="@drawable/ic_back"
+                    app:tint="@color/text_tertiary" />
             </LinearLayout>
 
-            <ImageView
-                android:layout_width="16dp"
-                android:layout_height="16dp"
-                android:contentDescription="@null"
-                android:rotation="180"
-                android:src="@drawable/ic_back"
-                app:tint="@color/text_tertiary" />
-        </LinearLayout>
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1px"
+                android:layout_marginStart="59dp"
+                android:background="@color/divider" />
 
-        <!-- Settings -->
-        <LinearLayout
-            android:id="@+id/btnSettings"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:background="@drawable/bg_apple_action_card"
-            android:clickable="true"
-            android:elevation="1dp"
-            android:focusable="true"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingHorizontal="16dp"
-            android:paddingVertical="14dp">
-
-            <ImageView
-                android:layout_width="36dp"
-                android:layout_height="36dp"
-                android:background="@drawable/bg_apple_pill"
-                android:contentDescription="@null"
-                android:padding="7dp"
-                android:src="@drawable/ic_gear"
-                app:tint="@color/apple_blue" />
-
+            <!-- Settings -->
             <LinearLayout
-                android:layout_width="0dp"
+                android:id="@+id/btnSettings"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="14dp"
-                android:layout_weight="1"
-                android:orientation="vertical">
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="16dp"
+                android:paddingVertical="13dp">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/action_settings"
-                    android:textColor="@color/text_primary"
-                    android:textSize="15sp"
-                    android:textStyle="bold" />
+                <ImageView
+                    android:layout_width="29dp"
+                    android:layout_height="29dp"
+                    android:background="@drawable/bg_ios_icon_badge"
+                    android:backgroundTint="@color/text_tertiary"
+                    android:contentDescription="@null"
+                    android:padding="6dp"
+                    android:src="@drawable/ic_gear"
+                    app:tint="@color/text_primary" />
 
-                <TextView
-                    android:layout_width="wrap_content"
+                <LinearLayout
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="1dp"
-                    android:text="@string/action_settings_sub"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="12sp" />
+                    android:layout_marginStart="14dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/action_settings"
+                        android:textColor="@color/text_primary"
+                        android:textSize="16sp" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="1dp"
+                        android:text="@string/action_settings_sub"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <ImageView
+                    android:layout_width="14dp"
+                    android:layout_height="14dp"
+                    android:contentDescription="@null"
+                    android:rotation="180"
+                    android:src="@drawable/ic_back"
+                    app:tint="@color/text_tertiary" />
             </LinearLayout>
-
-            <ImageView
-                android:layout_width="16dp"
-                android:layout_height="16dp"
-                android:contentDescription="@null"
-                android:rotation="180"
-                android:src="@drawable/ic_back"
-                app:tint="@color/text_tertiary" />
         </LinearLayout>
 
         <!-- ===== BACKGROUND SERVICE CARD ===== -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="18dp"
+            android:layout_marginTop="20dp"
             android:background="@drawable/bg_apple_card"
-            android:elevation="1dp"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:paddingHorizontal="16dp"
-            android:paddingVertical="12dp">
+            android:paddingVertical="13dp">
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -798,16 +782,15 @@
                     android:layout_height="wrap_content"
                     android:text="Background Service"
                     android:textColor="@color/text_primary"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
+                    android:textSize="15sp" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="1dp"
+                    android:layout_marginTop="2dp"
                     android:text="@string/hint_background"
                     android:textColor="@color/text_secondary"
-                    android:textSize="11sp" />
+                    android:textSize="12sp" />
             </LinearLayout>
 
             <com.google.android.material.button.MaterialButton
@@ -815,9 +798,12 @@
                 style="@style/Widget.Material3.Button.TonalButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
+                android:layout_marginStart="10dp"
+                android:backgroundTint="@color/apple_pill_bg"
                 android:text="@string/stop_monitoring"
-                android:textSize="12sp" />
+                android:textColor="@color/apple_blue"
+                android:textSize="12sp"
+                app:cornerRadius="999dp" />
         </LinearLayout>
 
     </LinearLayout>

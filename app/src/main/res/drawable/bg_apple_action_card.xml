@@ -3,7 +3,4 @@
     android:shape="rectangle">
     <solid android:color="@color/apple_card_bg" />
     <corners android:radius="16dp" />
-    <stroke
-        android:width="1px"
-        android:color="@color/apple_card_stroke" />
 </shape>

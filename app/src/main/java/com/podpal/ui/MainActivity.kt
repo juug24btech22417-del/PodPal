@@ -20,7 +20,7 @@ import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
 import android.view.animation.DecelerateInterpolator
-import android.view.animation.OvershootInterpolator
+import android.view.animation.PathInterpolator
 import android.widget.ProgressBar
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -93,7 +93,9 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // ─── APPLE TOUCH SPRING ANIMATIONS ────────────────────────────────────────
+    // ─── APPLE iOS PRESS & SPRING ANIMATIONS ──────────────────────────────────
+
+    private val iosSpring = PathInterpolator(0.22f, 1f, 0.36f, 1f)
 
     @SuppressLint("ClickableViewAccessibility")
     private fun View.appleSpringEffect(onClick: (() -> Unit)? = null) {
@@ -101,16 +103,16 @@ class MainActivity : AppCompatActivity() {
             when (event.action) {
                 MotionEvent.ACTION_DOWN -> {
                     v.animate()
-                        .scaleX(0.94f).scaleY(0.94f)
-                        .setDuration(80)
+                        .scaleX(0.97f).scaleY(0.97f).alpha(0.8f)
+                        .setDuration(90)
                         .setInterpolator(DecelerateInterpolator())
                         .start()
                 }
                 MotionEvent.ACTION_UP -> {
                     v.animate()
-                        .scaleX(1f).scaleY(1f)
-                        .setDuration(220)
-                        .setInterpolator(OvershootInterpolator(2.2f))
+                        .scaleX(1f).scaleY(1f).alpha(1f)
+                        .setDuration(240)
+                        .setInterpolator(iosSpring)
                         .withEndAction { onClick?.invoke() }
                         .start()
                     v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
@@ -118,8 +120,8 @@ class MainActivity : AppCompatActivity() {
                 }
                 MotionEvent.ACTION_CANCEL -> {
                     v.animate()
-                        .scaleX(1f).scaleY(1f)
-                        .setDuration(130)
+                        .scaleX(1f).scaleY(1f).alpha(1f)
+                        .setDuration(150)
                         .setInterpolator(DecelerateInterpolator())
                         .start()
                 }
@@ -164,42 +166,50 @@ class MainActivity : AppCompatActivity() {
         if (sendToAap && mode != currentAncMode) PodMonitorService.setAncMode(mode)
         currentAncMode = mode
 
-        val selectedBg = ContextCompat.getDrawable(this, R.drawable.bg_apple_segment_selected)
-        val green = ContextCompat.getColor(this, R.color.apple_green)
-        val dim = ContextCompat.getColor(this, R.color.text_secondary)
+        val activeColor = ContextCompat.getColor(this, R.color.text_primary)
+        val dimColor = ContextCompat.getColor(this, R.color.text_secondary)
+
+        val targetIndex = when (mode) {
+            AncMode.NOISE_CANCELLATION -> 0
+            AncMode.OFF -> 1
+            AncMode.TRANSPARENCY, AncMode.ADAPTIVE -> 2
+        }
+
+        // Slide the iOS segmented thumb smoothly to the selected segment.
+        binding.ancRow.post {
+            val segWidth = binding.ancRow.width / 3f
+            if (segWidth > 0f) {
+                val lp = binding.ancThumb.layoutParams
+                if (lp.width != segWidth.toInt()) {
+                    lp.width = segWidth.toInt()
+                    binding.ancThumb.layoutParams = lp
+                }
+                val targetX = targetIndex * segWidth
+                if (sendToAap) {
+                    binding.ancThumb.animate()
+                        .translationX(targetX)
+                        .setDuration(260)
+                        .setInterpolator(iosSpring)
+                        .start()
+                } else {
+                    binding.ancThumb.translationX = targetX
+                }
+            }
+        }
 
         fun applySegment(
-            container: View,
             icon: android.widget.ImageView,
             label: android.widget.TextView,
             active: Boolean,
         ) {
-            container.background = if (active) selectedBg else null
-            val tint = if (active) green else dim
+            val tint = if (active) activeColor else dimColor
             icon.imageTintList = ColorStateList.valueOf(tint)
             label.setTextColor(tint)
-            // pop the selected segment
-            if (active) {
-                container.animate().scaleX(1.04f).scaleY(1.04f).setDuration(120)
-                    .withEndAction {
-                        container.animate().scaleX(1f).scaleY(1f)
-                            .setDuration(180).setInterpolator(OvershootInterpolator(1.6f)).start()
-                    }.start()
-            }
         }
 
-        applySegment(
-            binding.btnAncNoiseCancellation, binding.ivAncNoiseCancellation,
-            binding.tvAncNoiseCancellation, mode == AncMode.NOISE_CANCELLATION,
-        )
-        applySegment(
-            binding.btnAncOff, binding.ivAncOff,
-            binding.tvAncOff, mode == AncMode.OFF,
-        )
-        applySegment(
-            binding.btnAncTransparency, binding.ivAncTransparency,
-            binding.tvAncTransparency, mode == AncMode.TRANSPARENCY,
-        )
+        applySegment(binding.ivAncNoiseCancellation, binding.tvAncNoiseCancellation, targetIndex == 0)
+        applySegment(binding.ivAncOff, binding.tvAncOff, targetIndex == 1)
+        applySegment(binding.ivAncTransparency, binding.tvAncTransparency, targetIndex == 2)
     }
 
     // ─── AUTO-PAUSE SWITCH ────────────────────────────────────────────────────
@@ -242,18 +252,17 @@ class MainActivity : AppCompatActivity() {
     private fun animateCardEntrance() {
         if (heroCardVisible) return
         heroCardVisible = true
-        // staggered fade+slide-up for each card
-        val targets = listOf(
-            binding.cardLeftPod.parent as View, // the hero card
-        )
-        val card = binding.root.findViewById<View>(R.id.cardLeftPod)?.parent as? View ?: return
-        card.alpha = 0f
-        card.translationY = 32f
-        card.animate()
-            .alpha(1f).translationY(0f)
-            .setDuration(380).setStartDelay(60)
-            .setInterpolator(DecelerateInterpolator())
-            .start()
+        val cards = listOf(binding.heroCard, binding.ancContainer, binding.featuresCard)
+        cards.forEachIndexed { index, view ->
+            view.alpha = 0f
+            view.translationY = 18f
+            view.animate()
+                .alpha(1f).translationY(0f)
+                .setDuration(320)
+                .setStartDelay(index * 45L)
+                .setInterpolator(iosSpring)
+                .start()
+        }
     }
 
     // ─── LIFECYCLE ────────────────────────────────────────────────────────────
