@@ -12,6 +12,7 @@ import androidx.core.content.ContextCompat
 import com.podpal.core.AapClient
 import com.podpal.core.PodScanner
 import com.podpal.core.PodState
+import com.podpal.core.SmartBatteryEstimator
 import com.podpal.data.Prefs
 import com.podpal.ui.PopupActivity
 import com.podpal.ui.widget.PodWidgetProvider
@@ -36,7 +37,14 @@ class PodMonitorService : Service() {
 
     private var lastState: PodState? = null
     private var previousWearing = false
+    private var previousLeftInEar = false
+    private var previousRightInEar = false
     private var pausedByUs = false
+
+    // Smart battery estimators — one per bud + case
+    private val estimatorLeft = SmartBatteryEstimator("left")
+    private val estimatorRight = SmartBatteryEstimator("right")
+    private val estimatorCase = SmartBatteryEstimator("case")
     private var lastLidOpen: Boolean? = null
     private var lastPopupAt = 0L
     private var lastStaleSaveAt = 0L
@@ -126,6 +134,15 @@ class PodMonitorService : Service() {
         notifier.updateMonitor(state)
         PodWidgetProvider.refreshAll(this)
 
+        // Feed smart battery estimators (only while not charging)
+        val now = state.updatedAt
+        if (!state.left.charging) state.left.percent?.let { estimatorLeft.record(it, now) }
+            else estimatorLeft.reset()
+        if (!state.right.charging) state.right.percent?.let { estimatorRight.record(it, now) }
+            else estimatorRight.reset()
+        if (!state.caseBattery.charging) state.caseBattery.percent?.let { estimatorCase.record(it, now) }
+            else estimatorCase.reset()
+
         scheduleEarCheck()
         handleLid(state, previous)
         checkLowBattery(state)
@@ -142,20 +159,29 @@ class PodMonitorService : Service() {
     private fun applyEarState() {
         val state = lastState ?: return
         val wearing = state.wearingAny
-        val changed = wearing != previousWearing
+        val wearingChanged = wearing != previousWearing
+        val budRemoved = (previousLeftInEar && !state.leftInEar) || (previousRightInEar && !state.rightInEar)
+        val budInserted = (!previousLeftInEar && state.leftInEar) || (!previousRightInEar && state.rightInEar)
+
         previousWearing = wearing
+        previousLeftInEar = state.leftInEar
+        previousRightInEar = state.rightInEar
 
-        if (!changed) return
-
-        if (wearing) {
-            if (pausedByUs) {
+        // Auto ear-pause: pause when a bud is taken out; resume when put back.
+        if (prefs.autoPause) {
+            if (budRemoved && MediaKeys.isPlaying(this)) {
+                MediaKeys.pause(this)
+                pausedByUs = true
+            } else if (budInserted && pausedByUs) {
                 MediaKeys.play(this)
                 pausedByUs = false
             }
+        } else {
+            pausedByUs = false
+        }
+
+        if (wearingChanged && wearing) {
             speakBatteryOnInsert(state)
-        } else if (MediaKeys.isPlaying(this)) {
-            MediaKeys.pause(this)
-            pausedByUs = true
         }
     }
 
@@ -308,6 +334,15 @@ class PodMonitorService : Service() {
         fun setAncMode(mode: com.podpal.core.AncMode) {
             instance?.aap?.setAncMode(mode)
         }
+
+        fun leftEstimate(percent: Int?): String? =
+            percent?.let { instance?.estimatorLeft?.estimate(it) }
+
+        fun rightEstimate(percent: Int?): String? =
+            percent?.let { instance?.estimatorRight?.estimate(it) }
+
+        fun caseEstimate(percent: Int?): String? =
+            percent?.let { instance?.estimatorCase?.estimate(it) }
 
         const val EAR_DEBOUNCE_MS = 400L
         const val STALE_AFTER_MS = 120_000L

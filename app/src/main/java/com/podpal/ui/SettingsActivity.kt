@@ -25,6 +25,7 @@ class SettingsActivity : AppCompatActivity() {
         binding.toolbar.setNavigationOnClickListener { finish() }
 
         binding.switchAutoPause.isChecked = prefs.autoPause
+        binding.switchSmartBattery.isChecked = prefs.smartBattery
         binding.switchPopup.isChecked = prefs.casePopup
         binding.switchLowBattery.isChecked = prefs.lowBatteryAlert
         binding.switchCaseFull.isChecked = prefs.caseFullAlert
@@ -32,6 +33,7 @@ class SettingsActivity : AppCompatActivity() {
         binding.switchSpeakLow.isChecked = prefs.speakLowBattery
 
         binding.switchAutoPause.setOnCheckedChangeListener { _, checked -> prefs.autoPause = checked }
+        binding.switchSmartBattery.setOnCheckedChangeListener { _, checked -> prefs.smartBattery = checked }
         binding.switchPopup.setOnCheckedChangeListener { _, checked -> prefs.casePopup = checked }
         binding.switchLowBattery.setOnCheckedChangeListener { _, checked -> prefs.lowBatteryAlert = checked }
         binding.switchCaseFull.setOnCheckedChangeListener { _, checked -> prefs.caseFullAlert = checked }

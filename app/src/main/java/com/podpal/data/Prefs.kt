@@ -22,6 +22,11 @@ class Prefs(context: Context) {
         get() = sp.getBoolean(KEY_AUTO_PAUSE, true)
         set(value) = sp.edit().putBoolean(KEY_AUTO_PAUSE, value).apply()
 
+    /** Show a predicted time-to-empty alongside the raw percentage. */
+    var smartBattery: Boolean
+        get() = sp.getBoolean(KEY_SMART_BATTERY, true)
+        set(value) = sp.edit().putBoolean(KEY_SMART_BATTERY, value).apply()
+
     var casePopup: Boolean
         get() = sp.getBoolean(KEY_POPUP, true)
         set(value) = sp.edit().putBoolean(KEY_POPUP, value).apply()
@@ -81,6 +86,7 @@ class Prefs(context: Context) {
         const val KEY_MONITORING = "monitoring"
         const val KEY_MODEL = "model_id"
         const val KEY_AUTO_PAUSE = "auto_pause"
+        const val KEY_SMART_BATTERY = "smart_battery"
         const val KEY_POPUP = "case_popup"
         const val KEY_LOW_BATTERY = "low_battery"
         const val KEY_CASE_FULL = "case_full"
