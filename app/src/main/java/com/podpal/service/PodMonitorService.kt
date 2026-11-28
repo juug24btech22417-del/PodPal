@@ -1,0 +1,339 @@
+package com.podpal.service
+
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.os.Handler
+import android.os.IBinder
+import android.os.Looper
+import android.provider.Settings
+import android.util.Log
+import androidx.core.content.ContextCompat
+import com.podpal.core.AapClient
+import com.podpal.core.PodScanner
+import com.podpal.core.PodState
+import com.podpal.data.Prefs
+import com.podpal.ui.PopupActivity
+import com.podpal.ui.widget.PodWidgetProvider
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+/**
+ * Long running scanner. It runs as a foreground service, which is the only way
+ * Android lets an app react to Bluetooth while it is closed. That is what makes
+ * the case-open popup work with the app swiped away.
+ */
+class PodMonitorService : Service() {
+
+    private lateinit var prefs: Prefs
+    private lateinit var notifier: Notifier
+    private var scanner: PodScanner? = null
+    private var aap: AapClient? = null
+    private var speaker: Speaker? = null
+
+    private val handler = Handler(Looper.getMainLooper())
+
+    private var lastState: PodState? = null
+    private var previousWearing = false
+    private var pausedByUs = false
+    private var lastLidOpen: Boolean? = null
+    private var lastPopupAt = 0L
+    private var lastStaleSaveAt = 0L
+    private var lastLowBatteryAt = 0L
+    private var lastCaseLowAt = 0L
+    private var lastInsertSpokenAt = 0L
+    private var lastSpokenWarningAt = 0L
+    private var caseFullNotified = false
+    private val warnedBudLevels = mutableSetOf<String>()
+    private var running = false
+
+    private val earDebounce = Runnable { applyEarState() }
+
+    private val staleCheck = object : Runnable {
+        override fun run() {
+            checkStale()
+            handler.postDelayed(this, CHECK_INTERVAL_MS)
+        }
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        instance = this
+        prefs = Prefs(this)
+        notifier = Notifier(this)
+        Notifier.ensureChannels(this)
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_STOP) {
+            shutdown()
+            return START_NOT_STICKY
+        }
+
+        try {
+            startForeground(Notifier.ID_MONITOR, notifier.monitor(lastState))
+        } catch (e: Exception) {
+            Log.w(TAG, "could not enter foreground", e)
+            stopSelf()
+            return START_NOT_STICKY
+        }
+
+        if (!running) {
+            running = true
+            prefs.monitoring = true
+            startScanning()
+            handler.postDelayed(staleCheck, CHECK_INTERVAL_MS)
+        }
+        return START_STICKY
+    }
+
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        // Swiping the app away must not stop monitoring.
+        super.onTaskRemoved(rootIntent)
+    }
+
+    override fun onDestroy() {
+        instance = null
+        running = false
+        scanner?.stop()
+        scanner = null
+        aap?.stop()
+        aap = null
+        speaker?.shutdown()
+        speaker = null
+        handler.removeCallbacksAndMessages(null)
+        super.onDestroy()
+    }
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    private fun startScanning() {
+        if (scanner != null) return
+        scanner = PodScanner(this, { prefs.modelId }, ::onAdvertisement).also { it.start() }
+        // Second source: the pods' direct AAP connection. On ROMs that hand a
+        // bad advertisement to the app this is the only path that carries a
+        // real battery percentage.
+        aap = AapClient(this, ::onAdvertisement).also { it.start() }
+    }
+
+    private fun onAdvertisement(state: PodState) {
+        val previous = lastState
+        lastState = state
+        _state.value = state
+
+        prefs.saveState(state)
+        notifier.updateMonitor(state)
+        PodWidgetProvider.refreshAll(this)
+
+        scheduleEarCheck()
+        handleLid(state, previous)
+        checkLowBattery(state)
+        checkCaseCharging(state)
+        checkSpokenLevels(state)
+    }
+
+    private fun scheduleEarCheck() {
+        handler.removeCallbacks(earDebounce)
+        handler.postDelayed(earDebounce, EAR_DEBOUNCE_MS)
+    }
+
+    /** Debounced so one pod briefly dropping out does not pause your music. */
+    private fun applyEarState() {
+        val state = lastState ?: return
+        val wearing = state.wearingAny
+        val changed = wearing != previousWearing
+        previousWearing = wearing
+
+        if (!changed) return
+
+        if (wearing) {
+            if (pausedByUs) {
+                MediaKeys.play(this)
+                pausedByUs = false
+            }
+            speakBatteryOnInsert(state)
+        } else if (MediaKeys.isPlaying(this)) {
+            MediaKeys.pause(this)
+            pausedByUs = true
+        }
+    }
+
+    private fun speakBatteryOnInsert(state: PodState) {
+        if (!prefs.speakOnInsert) return
+        val now = System.currentTimeMillis()
+        if (now - lastInsertSpokenAt < INSERT_SPEECH_COOLDOWN_MS) return
+        lastInsertSpokenAt = now
+        speak(batterySentence(state))
+    }
+
+    private fun batterySentence(state: PodState): String {
+        val parts = mutableListOf<String>()
+        state.left.percent?.let { parts += "left $it percent" }
+        state.right.percent?.let { parts += "right $it percent" }
+        state.caseBattery.percent?.let { parts += "case $it percent" }
+        if (parts.isEmpty()) return "AirPods battery unknown"
+        return parts.joinToString(", ").replaceFirstChar { it.uppercase() }
+    }
+
+    private fun checkSpokenLevels(state: PodState) {
+        if (!prefs.speakLowBattery) return
+
+        // Clear the memory of warnings once both buds are healthy again.
+        val left = state.left.percent ?: 100
+        val right = state.right.percent ?: 100
+        if (left > 20 && right > 20) warnedBudLevels.clear()
+
+        val now = System.currentTimeMillis()
+        if (now - lastSpokenWarningAt < WARNING_SPEECH_COOLDOWN_MS) return
+
+        for ((label, percent) in listOf("Left" to state.left.percent, "Right" to state.right.percent)) {
+            if (percent == null) continue
+            val key = when {
+                percent <= 10 -> "$label-10"
+                percent <= 20 -> "$label-20"
+                else -> continue
+            }
+            if (!warnedBudLevels.add(key)) continue
+            lastSpokenWarningAt = now
+            speak("$label bud at $percent percent")
+            return
+        }
+    }
+
+    private fun checkCaseCharging(state: PodState) {
+        if (!prefs.caseFullAlert) return
+        val percent = state.caseBattery.percent
+        val charging = state.caseBattery.charging
+
+        if (!charging || percent != 100) caseFullNotified = false
+
+        if (charging && percent == 100 && !caseFullNotified) {
+            caseFullNotified = true
+            notifier.showCaseFull()
+        }
+
+        if (percent != null && percent <= CASE_LOW_THRESHOLD && !charging) {
+            val now = System.currentTimeMillis()
+            if (now - lastCaseLowAt > CASE_LOW_COOLDOWN_MS) {
+                lastCaseLowAt = now
+                notifier.showCaseLow(percent)
+            }
+        }
+    }
+
+    private fun handleLid(state: PodState, previous: PodState?) {
+        val open = state.lidOpen ?: return
+        val wasOpen = lastLidOpen
+        lastLidOpen = open
+
+        if (!open || wasOpen == true) return
+        if (!prefs.casePopup) return
+
+        val now = System.currentTimeMillis()
+        if (now - lastPopupAt < POPUP_COOLDOWN_MS) return
+        lastPopupAt = now
+
+        showCasePopup(state)
+    }
+
+    private fun showCasePopup(state: PodState) {
+        // Drawing a real card over other apps needs the overlay grant; without it
+        // we fall back to a heads-up notification, which always works.
+        if (Settings.canDrawOverlays(this)) {
+            val intent = Intent(this, PopupActivity::class.java)
+                .addFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK or
+                        Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                        Intent.FLAG_ACTIVITY_NO_ANIMATION,
+                )
+            try {
+                startActivity(intent)
+                return
+            } catch (e: Exception) {
+                Log.w(TAG, "popup activity refused", e)
+            }
+        }
+        notifier.showCasePopup(state)
+    }
+
+    private fun checkLowBattery(state: PodState) {
+        if (!prefs.lowBatteryAlert) return
+        val levels = listOfNotNull(state.left.percent, state.right.percent, state.caseBattery.percent)
+        if (levels.isEmpty() || levels.min() > LOW_BATTERY_THRESHOLD) return
+
+        val now = System.currentTimeMillis()
+        if (now - lastLowBatteryAt < LOW_BATTERY_COOLDOWN_MS) return
+        lastLowBatteryAt = now
+        notifier.showLowBattery(state)
+    }
+
+    private fun speak(text: String) {
+        if (speaker == null) speaker = Speaker(this)
+        speaker?.say(text)
+    }
+
+    /** Remembers where the AirPods were when they stop being visible. */
+    private fun checkStale() {
+        val seen = prefs.lastSeen()
+        if (seen == 0L) return
+
+        val now = System.currentTimeMillis()
+        val silentFor = now - seen
+        if (silentFor < STALE_AFTER_MS) return
+        if (silentFor > STALE_WINDOW_MS) return
+        if (lastStaleSaveAt >= seen) return
+
+        lastStaleSaveAt = seen
+        LocationSaver.capture(this)
+    }
+
+    private fun shutdown() {
+        prefs.monitoring = false
+        running = false
+        handler.removeCallbacksAndMessages(null)
+        scanner?.stop()
+        scanner = null
+        speaker?.shutdown()
+        speaker = null
+        _state.value = null
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        stopSelf()
+    }
+
+    companion object {
+        private const val TAG = "PodMonitor"
+        private var instance: PodMonitorService? = null
+
+        fun setAncMode(mode: com.podpal.core.AncMode) {
+            instance?.aap?.setAncMode(mode)
+        }
+
+        const val EAR_DEBOUNCE_MS = 400L
+        const val STALE_AFTER_MS = 120_000L
+        const val STALE_WINDOW_MS = 6 * 60 * 60 * 1000L
+        const val POPUP_COOLDOWN_MS = 8_000L
+        const val CHECK_INTERVAL_MS = 30_000L
+        const val LOW_BATTERY_COOLDOWN_MS = 30 * 60 * 1000L
+        const val LOW_BATTERY_THRESHOLD = 20
+        const val CASE_LOW_THRESHOLD = 15
+        const val CASE_LOW_COOLDOWN_MS = 30 * 60 * 1000L
+        const val INSERT_SPEECH_COOLDOWN_MS = 30_000L
+        const val WARNING_SPEECH_COOLDOWN_MS = 120_000L
+
+        const val ACTION_START = "com.podpal.action.START"
+        const val ACTION_STOP = "com.podpal.action.STOP"
+
+        private val _state = MutableStateFlow<PodState?>(null)
+        val state: StateFlow<PodState?> = _state.asStateFlow()
+
+        fun start(context: Context) {
+            val intent = Intent(context, PodMonitorService::class.java).setAction(ACTION_START)
+            ContextCompat.startForegroundService(context, intent)
+        }
+
+        fun stop(context: Context) {
+            context.startService(Intent(context, PodMonitorService::class.java).setAction(ACTION_STOP))
+        }
+    }
+}

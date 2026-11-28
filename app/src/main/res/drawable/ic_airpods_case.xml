@@ -1,0 +1,33 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="52dp"
+    android:height="52dp"
+    android:viewportWidth="52"
+    android:viewportHeight="52">
+    <!-- AirPods Pro Case — dark-bg friendly -->
+    <!-- Outer Case Body -->
+    <path
+        android:fillColor="#FFD5D5E0"
+        android:strokeColor="#FF8E8E9A"
+        android:strokeWidth="1"
+        android:pathData="M8,10 C8,6.7 10.7,4 14,4 L38,4 C41.3,4 44,6.7 44,10 L44,42 C44,45.3 41.3,48 38,48 L14,48 C10.7,48 8,45.3 8,42 Z" />
+    <!-- Inner Pocket (left bud hole) -->
+    <path
+        android:fillColor="#FF2A2A3A"
+        android:pathData="M13,12 C13,10.3 14.3,9 16,9 L21,9 C22.7,9 24,10.3 24,12 L24,34 C24,35.7 22.7,37 21,37 L16,37 C14.3,37 13,35.7 13,34 Z" />
+    <!-- Inner Pocket (right bud hole) -->
+    <path
+        android:fillColor="#FF2A2A3A"
+        android:pathData="M28,12 C28,10.3 29.3,9 31,9 L36,9 C37.7,9 39,10.3 39,12 L39,34 C39,35.7 37.7,37 36,37 L31,37 C29.3,37 28,35.7 28,34 Z" />
+    <!-- Lid Hinge Line -->
+    <path
+        android:fillColor="#FF8E8E9A"
+        android:pathData="M8,41 L44,41 L44,43 L8,43 Z" />
+    <!-- LED Indicator -->
+    <path
+        android:fillColor="#FF30D158"
+        android:pathData="M23,44 C23,43.4 23.4,43 24,43 L28,43 C28.6,43 29,43.4 29,44 C29,44.6 28.6,45 28,45 L24,45 C23.4,45 23,44.6 23,44 Z" />
+    <!-- Charging Port hint -->
+    <path
+        android:fillColor="#FF6E6E80"
+        android:pathData="M22,47.5 C22,47.2 22.2,47 22.5,47 L29.5,47 C29.8,47 30,47.2 30,47.5 C30,47.8 29.8,48 29.5,48 L22.5,48 C22.2,48 22,47.8 22,47.5 Z" />
+</vector>

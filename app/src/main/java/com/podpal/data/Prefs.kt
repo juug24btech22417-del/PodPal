@@ -1,0 +1,102 @@
+package com.podpal.data
+
+import android.content.Context
+import com.podpal.core.PodModels
+import com.podpal.core.PodState
+
+/** Small SharedPreferences wrapper: settings plus the last known readings. */
+class Prefs(context: Context) {
+
+    private val sp = context.applicationContext
+        .getSharedPreferences("podpal", Context.MODE_PRIVATE)
+
+    var monitoring: Boolean
+        get() = sp.getBoolean(KEY_MONITORING, false)
+        set(value) = sp.edit().putBoolean(KEY_MONITORING, value).apply()
+
+    var modelId: Int
+        get() = sp.getInt(KEY_MODEL, PodModels.AIRPODS_PRO_1)
+        set(value) = sp.edit().putInt(KEY_MODEL, value).apply()
+
+    var autoPause: Boolean
+        get() = sp.getBoolean(KEY_AUTO_PAUSE, true)
+        set(value) = sp.edit().putBoolean(KEY_AUTO_PAUSE, value).apply()
+
+    var casePopup: Boolean
+        get() = sp.getBoolean(KEY_POPUP, true)
+        set(value) = sp.edit().putBoolean(KEY_POPUP, value).apply()
+
+    var lowBatteryAlert: Boolean
+        get() = sp.getBoolean(KEY_LOW_BATTERY, true)
+        set(value) = sp.edit().putBoolean(KEY_LOW_BATTERY, value).apply()
+
+    var caseFullAlert: Boolean
+        get() = sp.getBoolean(KEY_CASE_FULL, true)
+        set(value) = sp.edit().putBoolean(KEY_CASE_FULL, value).apply()
+
+    var speakOnInsert: Boolean
+        get() = sp.getBoolean(KEY_SPEAK_INSERT, true)
+        set(value) = sp.edit().putBoolean(KEY_SPEAK_INSERT, value).apply()
+
+    var speakLowBattery: Boolean
+        get() = sp.getBoolean(KEY_SPEAK_LOW, true)
+        set(value) = sp.edit().putBoolean(KEY_SPEAK_LOW, value).apply()
+
+    fun saveState(state: PodState) {
+        sp.edit()
+            .putString(KEY_NAME, state.modelName)
+            .putInt(KEY_LEFT, state.left.percent ?: -1)
+            .putBoolean(KEY_LEFT_CHG, state.left.charging)
+            .putInt(KEY_RIGHT, state.right.percent ?: -1)
+            .putBoolean(KEY_RIGHT_CHG, state.right.charging)
+            .putInt(KEY_CASE, state.caseBattery.percent ?: -1)
+            .putBoolean(KEY_CASE_CHG, state.caseBattery.charging)
+            .putBoolean(KEY_WEARING, state.wearingAny)
+            .putLong(KEY_SEEN, state.updatedAt)
+            .apply()
+    }
+
+    fun lastName(): String = sp.getString(KEY_NAME, null) ?: PodModels.nameOf(modelId)
+    fun lastLeft(): Int = sp.getInt(KEY_LEFT, -1)
+    fun lastRight(): Int = sp.getInt(KEY_RIGHT, -1)
+    fun lastCase(): Int = sp.getInt(KEY_CASE, -1)
+    fun lastLeftCharging(): Boolean = sp.getBoolean(KEY_LEFT_CHG, false)
+    fun lastRightCharging(): Boolean = sp.getBoolean(KEY_RIGHT_CHG, false)
+    fun lastCaseCharging(): Boolean = sp.getBoolean(KEY_CASE_CHG, false)
+    fun lastSeen(): Long = sp.getLong(KEY_SEEN, 0L)
+
+    fun saveLocation(latitude: Double, longitude: Double, time: Long) {
+        sp.edit()
+            .putLong(KEY_LOC_LAT, java.lang.Double.doubleToRawLongBits(latitude))
+            .putLong(KEY_LOC_LON, java.lang.Double.doubleToRawLongBits(longitude))
+            .putLong(KEY_LOC_TIME, time)
+            .apply()
+    }
+
+    fun lastLatitude(): Double = java.lang.Double.longBitsToDouble(sp.getLong(KEY_LOC_LAT, 0L))
+    fun lastLongitude(): Double = java.lang.Double.longBitsToDouble(sp.getLong(KEY_LOC_LON, 0L))
+    fun lastLocationTime(): Long = sp.getLong(KEY_LOC_TIME, 0L)
+
+    private companion object {
+        const val KEY_MONITORING = "monitoring"
+        const val KEY_MODEL = "model_id"
+        const val KEY_AUTO_PAUSE = "auto_pause"
+        const val KEY_POPUP = "case_popup"
+        const val KEY_LOW_BATTERY = "low_battery"
+        const val KEY_CASE_FULL = "case_full"
+        const val KEY_SPEAK_INSERT = "speak_insert"
+        const val KEY_SPEAK_LOW = "speak_low"
+        const val KEY_NAME = "last_name"
+        const val KEY_LEFT = "last_left"
+        const val KEY_RIGHT = "last_right"
+        const val KEY_CASE = "last_case"
+        const val KEY_LEFT_CHG = "last_left_chg"
+        const val KEY_RIGHT_CHG = "last_right_chg"
+        const val KEY_CASE_CHG = "last_case_chg"
+        const val KEY_WEARING = "last_wearing"
+        const val KEY_SEEN = "last_seen"
+        const val KEY_LOC_LAT = "loc_lat"
+        const val KEY_LOC_LON = "loc_lon"
+        const val KEY_LOC_TIME = "loc_time"
+    }
+}
