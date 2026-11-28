@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">PodPal</string>
+
+    <string name="channel_monitor">Pod status</string>
+    <string name="channel_monitor_desc">Ongoing AirPods battery and connection state</string>
+    <string name="channel_alerts">AirPods alerts</string>
+    <string name="channel_alerts_desc">Case opened and low battery warnings</string>
+
+    <string name="left">Left</string>
+    <string name="right">Right</string>
+    <string name="case_label">Case</string>
+    <string name="unknown_battery">—</string>
+
+    <string name="status_waiting">Waiting for your AirPods…</string>
+    <string name="status_connected">Connected</string>
+    <string name="status_in_ear">In ear</string>
+    <string name="status_in_ear_both">In ear · both buds</string>
+    <string name="status_case_open">Case open</string>
+    <string name="status_paused">Monitoring paused</string>
+
+    <string name="start_monitoring">Start monitoring</string>
+    <string name="stop_monitoring">Stop monitoring</string>
+    <string name="permissions_needed">Bluetooth, notification and location permissions are required</string>
+    <string name="no_assistant">No voice assistant found on this device</string>
+    <string name="ring_pods">Ring</string>
+    <string name="low_battery_title">AirPods battery low</string>
+
+    <string name="find_title">Find my AirPods</string>
+    <string name="ringing">Ringing at full volume…</string>
+    <string name="ring_stopped">Not ringing</string>
+    <string name="no_location_yet">No location saved yet. PodPal records one when your AirPods disappear.</string>
+    <string name="location_permission_needed">Allow location so PodPal can remember where your AirPods were left.</string>
+    <string name="last_seen_at">Last seen %1$s near %2$s</string>
+    <string name="buds_not_visible">Not in range</string>
+    <string name="buds_in_ear">In your ears</string>
+    <string name="buds_case_open">In the case, lid open</string>
+    <string name="buds_connected">Connected</string>
+
+    <string name="settings_title">Settings</string>
+    <string name="section_behaviour">Behaviour</string>
+    <string name="section_device">Your AirPods</string>
+    <string name="section_system">System</string>
+    <string name="auto_pause_title">Pause when a bud is removed</string>
+    <string name="auto_pause_desc">Resumes when you put it back</string>
+    <string name="popup_title">Case open popup</string>
+    <string name="popup_desc">Show a card when the lid opens</string>
+    <string name="low_battery_switch">Low battery alert</string>
+    <string name="low_battery_desc">Warn at 20% or below</string>
+    <string name="model_label">Model</string>
+    <string name="model_title">AirPods model</string>
+    <string name="overlay_title">Draw popups over apps</string>
+    <string name="overlay_desc">Needed for the real card instead of a banner</string>
+    <string name="overlay_granted">Allowed</string>
+    <string name="overlay_needed">Needs permission</string>
+    <string name="battery_title">Ignore battery optimisation</string>
+    <string name="battery_desc">Stops Samsung from killing background scanning</string>
+    <string name="sound_title">Sound settings</string>
+    <string name="sound_desc">Dolby Atmos and equaliser live here</string>
+    <string name="about_text">PodPal reads the Bluetooth LE data your AirPods already broadcast. It cannot change firmware, EQ presets or spatial audio — those live inside Apple\u2019s firmware and services.</string>
+    <string name="hint_background">PodPal runs a small foreground service so the case-open popup keeps working with the app closed.</string>
+
+    <string name="assistant_button">Ask Gemini</string>
+    <string name="case_full_title">Case fully charged</string>
+    <string name="case_full_text">100% — you can unplug it</string>
+    <string name="case_low_title">Case battery low</string>
+    <string name="case_low_text">%1$d%% left in the case</string>
+    <string name="section_alerts">Notifications &amp; voice</string>
+    <string name="case_full_switch">Case fully charged alert</string>
+    <string name="case_full_desc">Tell me when the case reaches 100%</string>
+    <string name="speak_insert_title">Speak battery when inserted</string>
+    <string name="speak_insert_desc">Left, right and case levels in your ears</string>
+    <string name="speak_low_title">Spoken low battery warning</string>
+    <string name="speak_low_desc">At 20% and again at 10%</string>
+    <string name="tap_to_open">Tap to open PodPal</string>
+    <string name="ring_action">Ring the buds</string>
+    <string name="stop_ringing">Stop ringing</string>
+    <string name="open_in_maps">Open in Maps</string>
+    <string name="diag_scanning">Scan: running · %1$d packets · %2$d from Apple · %3$d AirPods status · %4$d decoded</string>
+    <string name="diag_stopped">Scan: stopped</string>
+    <string name="diag_config">Scan configuration: %1$s</string>
+    <string name="diag_config_history">Configurations tried:</string>
+    <string name="diag_aap">Direct connection: %1$s</string>
+    <string name="diag_link">AirPods link: %1$s</string>
+    <string name="diag_pairing_offline">That is the frame they broadcast while they are not connected to this phone, and it never carries battery. Connect them once (Bluetooth settings, or play something with them in your ears) and the full status frame follows within a second.</string>
+    <string name="diag_error">Scan: %1$s</string>
+    <string name="diag_no_packets">No Bluetooth LE packets at all. Check that Nearby devices is allowed and Bluetooth is on.</string>
+    <string name="diag_no_apple">Other LE devices are visible, but nothing from Apple. Take the AirPods out of the case (or open the lid) and keep them near the phone.</string>
+    <string name="diag_rejected">AirPods status packet arrived but was skipped: %1$s</string>
+    <string name="diag_no_proximity">No AirPods status packet has reached this phone yet.</string>
+    <string name="diag_retry">PodPal is cycling through scan configurations — keep the buds out of the case and leave this screen open for up to two minutes.</string>
+    <string name="diag_types">Apple traffic seen: %1$s</string>
+    <string name="diag_advertisers">Advertisers heard: %1$d. The AirPods should be one of the nearest names in this list while they are out of the case.</string>
+    <string name="diag_nearby">Nearby: %1$s — %2$s, %3$d dBm</string>
+    <string name="diag_paired">Paired with this phone: %1$s.</string>
+    <string name="diag_paired_many">Paired with this phone: %1$s.</string>
+    <string name="diag_reset">Scan counters reset</string>
+    <string name="diag_copied">Diagnostics copied</string>
+    <string name="diag_hex">Last Apple packet: %1$s</string>
+    <string name="diag_raw">Apple packets as received:</string>
+    <string name="diag_pairing_short">Your %1$s are being heard, but only the short pairing frame is arriving (07 0F 00 …). It carries no battery; the full 07 19 status frame is only broadcast while they are connected to this phone.</string>
+    <string name="diag_pairing_hint">Still zero? Open the lid and hold the button on the back of the case for 3 seconds until the light flashes white. In pairing mode the AirPods broadcast non-stop, so this settles whether the phone can hear them at all.</string>
+
+    <string name="find_hint">PodPal saves the place your phone last saw the AirPods. It cannot ask the earbuds for their own position — that needs Apple\u2019s Find My network.</string>
+
+    <string name="noise_control_title">NOISE CONTROL</string>
+    <string name="anc_noise_cancellation">Noise Cancellation</string>
+    <string name="anc_off">Off</string>
+    <string name="anc_transparency">Transparency</string>
+    <string name="placement_in_ear">In Ear</string>
+    <string name="placement_in_case">In Case</string>
+    <string name="placement_outside">Out of Case</string>
+    <string name="case_open">Lid Open</string>
+    <string name="case_closed">Lid Closed</string>
+    <string name="charging">Charging</string>
+    <string name="action_find_my">Find My AirPods</string>
+    <string name="action_find_my_sub">Play sound &amp; view last seen map</string>
+    <string name="action_auto_pause">In-Ear Detection</string>
+    <string name="action_auto_pause_sub">Auto pause when removed</string>
+    <string name="action_settings">AirPods Settings</string>
+    <string name="action_settings_sub">Popup, alerts &amp; battery readout</string>
+    <string name="action_assistant">Voice Assistant</string>
+    <string name="action_assistant_sub">Quick trigger Gemini / Assistant</string>
+    <string name="device_status_active">Active on this phone</string>
+</resources>

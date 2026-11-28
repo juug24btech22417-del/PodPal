@@ -1,0 +1,92 @@
+package com.podpal.ui
+
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import android.provider.Settings
+import androidx.appcompat.app.AppCompatActivity
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.podpal.R
+import com.podpal.core.PodModels
+import com.podpal.data.Prefs
+import com.podpal.databinding.ActivitySettingsBinding
+
+class SettingsActivity : AppCompatActivity() {
+
+    private lateinit var binding: ActivitySettingsBinding
+    private lateinit var prefs: Prefs
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        binding = ActivitySettingsBinding.inflate(layoutInflater)
+        setContentView(binding.root)
+        prefs = Prefs(this)
+
+        binding.toolbar.setNavigationOnClickListener { finish() }
+
+        binding.switchAutoPause.isChecked = prefs.autoPause
+        binding.switchPopup.isChecked = prefs.casePopup
+        binding.switchLowBattery.isChecked = prefs.lowBatteryAlert
+        binding.switchCaseFull.isChecked = prefs.caseFullAlert
+        binding.switchSpeakInsert.isChecked = prefs.speakOnInsert
+        binding.switchSpeakLow.isChecked = prefs.speakLowBattery
+
+        binding.switchAutoPause.setOnCheckedChangeListener { _, checked -> prefs.autoPause = checked }
+        binding.switchPopup.setOnCheckedChangeListener { _, checked -> prefs.casePopup = checked }
+        binding.switchLowBattery.setOnCheckedChangeListener { _, checked -> prefs.lowBatteryAlert = checked }
+        binding.switchCaseFull.setOnCheckedChangeListener { _, checked -> prefs.caseFullAlert = checked }
+        binding.switchSpeakInsert.setOnCheckedChangeListener { _, checked -> prefs.speakOnInsert = checked }
+        binding.switchSpeakLow.setOnCheckedChangeListener { _, checked -> prefs.speakLowBattery = checked }
+
+        binding.rowModel.setOnClickListener { pickModel() }
+        binding.rowOverlay.setOnClickListener { openOverlaySettings() }
+        binding.rowBattery.setOnClickListener { openBatterySettings() }
+        binding.rowSound.setOnClickListener {
+            startActivity(Intent(Settings.ACTION_SOUND_SETTINGS))
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        binding.rowModelValue.text = PodModels.nameOf(prefs.modelId)
+        binding.rowOverlayValue.setText(
+            if (Settings.canDrawOverlays(this)) R.string.overlay_granted else R.string.overlay_needed,
+        )
+    }
+
+    private fun pickModel() {
+        val models = PodModels.all
+        val labels = models.map { it.name }.toTypedArray()
+        val current = models.indexOfFirst { it.id == prefs.modelId }
+
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.model_title)
+            .setSingleChoiceItems(labels, current) { dialog, which ->
+                prefs.modelId = models[which].id
+                binding.rowModelValue.text = models[which].name
+                dialog.dismiss()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun openOverlaySettings() {
+        val intent = Intent(
+            Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+            Uri.parse("package:$packageName"),
+        )
+        try {
+            startActivity(intent)
+        } catch (e: Exception) {
+            startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION))
+        }
+    }
+
+    private fun openBatterySettings() {
+        try {
+            startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+        } catch (e: Exception) {
+            startActivity(Intent(Settings.ACTION_SETTINGS))
+        }
+    }
+}
