@@ -396,6 +396,7 @@ class MainActivity : AppCompatActivity() {
         binding.tvDeviceModel.text = "AirPods Pro (1st generation)"
 
         val green = ContextCompat.getColor(this, R.color.apple_green)
+        val blue = ContextCompat.getColor(this, R.color.apple_blue)
         val orange = ContextCompat.getColor(this, R.color.apple_orange)
         val secondary = ContextCompat.getColor(this, R.color.text_secondary)
 
@@ -430,13 +431,16 @@ class MainActivity : AppCompatActivity() {
         val leftCharging = state?.left?.charging ?: prefs.lastLeftCharging()
         binding.tvLeftPercent.text = if (left != null) "$left%" else getString(R.string.unknown_battery)
         binding.ivLeftBolt.visibility = if (leftCharging) View.VISIBLE else View.GONE
+        binding.pbLeftBattery.setIndicatorColor(if (leftCharging) green else blue)
         animateRing(binding.pbLeftBattery, left ?: 0)
 
         val (leftText, leftColor) = when {
+            leftCharging && state?.leftInEar != true ->
+                getString(R.string.charging) to green
             state?.leftPlacement == Placement.IN_EAR || state?.leftInEar == true ->
                 getString(R.string.placement_in_ear) to green
             state?.leftPlacement == Placement.IN_CASE || state?.leftInCase == true ->
-                getString(R.string.placement_in_case) to ContextCompat.getColor(this, R.color.apple_blue)
+                getString(R.string.placement_in_case) to blue
             state != null ->
                 getString(R.string.placement_outside) to secondary
             else -> getString(R.string.unknown_battery) to secondary
@@ -455,13 +459,16 @@ class MainActivity : AppCompatActivity() {
         val rightCharging = state?.right?.charging ?: prefs.lastRightCharging()
         binding.tvRightPercent.text = if (right != null) "$right%" else getString(R.string.unknown_battery)
         binding.ivRightBolt.visibility = if (rightCharging) View.VISIBLE else View.GONE
+        binding.pbRightBattery.setIndicatorColor(if (rightCharging) green else blue)
         animateRing(binding.pbRightBattery, right ?: 0)
 
         val (rightText, rightColor) = when {
+            rightCharging && state?.rightInEar != true ->
+                getString(R.string.charging) to green
             state?.rightPlacement == Placement.IN_EAR || state?.rightInEar == true ->
                 getString(R.string.placement_in_ear) to green
             state?.rightPlacement == Placement.IN_CASE || state?.rightInCase == true ->
-                getString(R.string.placement_in_case) to ContextCompat.getColor(this, R.color.apple_blue)
+                getString(R.string.placement_in_case) to blue
             state != null ->
                 getString(R.string.placement_outside) to secondary
             else -> getString(R.string.unknown_battery) to secondary
@@ -479,11 +486,11 @@ class MainActivity : AppCompatActivity() {
         val case = state?.caseBattery?.percent ?: prefs.lastCase().takeIf { it >= 0 }
         val caseCharging = state?.caseBattery?.charging ?: prefs.lastCaseCharging()
 
+        binding.pbCaseBattery.setIndicatorColor(if (caseCharging) green else blue)
         if (caseCharging) {
-            // Always show charging bolt even if percent is 0 or unknown
             binding.ivCaseBolt.visibility = View.VISIBLE
             binding.tvCasePercent.text = if (case != null) "$case%" else getString(R.string.charging)
-            animateBar(binding.pbCaseBattery, case ?: 0)
+            animateBar(binding.pbCaseBattery, case ?: 100)
         } else if (case != null) {
             binding.ivCaseBolt.visibility = View.GONE
             binding.tvCasePercent.text = "$case%"
@@ -495,6 +502,10 @@ class MainActivity : AppCompatActivity() {
         }
 
         val (lidText, lidColor) = when {
+            caseCharging && (state?.lidOpen == true || state?.anyInCase == true) ->
+                "${getString(R.string.case_open)} · ${getString(R.string.charging)}" to green
+            caseCharging ->
+                getString(R.string.charging) to green
             state?.lidOpen == true || state?.anyInCase == true ->
                 getString(R.string.case_open) to green
             state != null -> getString(R.string.case_closed) to secondary

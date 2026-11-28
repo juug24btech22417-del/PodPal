@@ -125,8 +125,9 @@ class PodMonitorService : Service() {
         aap = AapClient(this, ::onAdvertisement).also { it.start() }
     }
 
-    private fun onAdvertisement(state: PodState) {
+    private fun onAdvertisement(incoming: PodState) {
         val previous = lastState
+        val state = mergeStates(previous, incoming)
         lastState = state
         _state.value = state
 
@@ -148,6 +149,41 @@ class PodMonitorService : Service() {
         checkLowBattery(state)
         checkCaseCharging(state)
         checkSpokenLevels(state)
+    }
+
+    /**
+     * Merges BLE advertisements ([PodScanner]) and direct L2CAP ([AapClient])
+     * so neither source wipes out readings the other doesn't carry (e.g. AAP
+     * omits case battery while buds are in ear, whereas BLE carries case battery
+     * & charging in 10% steps).
+     */
+    private fun mergeStates(previous: PodState?, incoming: PodState): PodState {
+        if (previous == null) return incoming
+        val isBle = incoming.rssi != 0
+        val prevRecent = (incoming.updatedAt - previous.updatedAt) < 120_000L
+
+        val left = when {
+            incoming.left.percent == null && !incoming.left.charging && prevRecent -> previous.left
+            isBle && prevRecent && previous.rssi == 0 && previous.left.percent != null -> previous.left
+            else -> incoming.left
+        }
+        val right = when {
+            incoming.right.percent == null && !incoming.right.charging && prevRecent -> previous.right
+            isBle && prevRecent && previous.rssi == 0 && previous.right.percent != null -> previous.right
+            else -> incoming.right
+        }
+        val caseBattery = when {
+            incoming.caseBattery.percent == null && !incoming.caseBattery.charging -> previous.caseBattery
+            else -> incoming.caseBattery
+        }
+        val lidOpen = incoming.lidOpen ?: previous.lidOpen
+
+        return incoming.copy(
+            left = left,
+            right = right,
+            caseBattery = caseBattery,
+            lidOpen = lidOpen,
+        )
     }
 
     private fun scheduleEarCheck() {
