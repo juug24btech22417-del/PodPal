@@ -2,8 +2,8 @@
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape android:shape="ring"
-            android:innerRadiusRatio="2.6"
-            android:thicknessRatio="10"
+            android:innerRadiusRatio="2.45"
+            android:thicknessRatio="16"
             android:useLevel="false">
             <solid android:color="@color/ring_track" />
         </shape>
@@ -13,8 +13,8 @@
             android:fromDegrees="270"
             android:toDegrees="270">
             <shape android:shape="ring"
-                android:innerRadiusRatio="2.6"
-                android:thicknessRatio="10"
+                android:innerRadiusRatio="2.45"
+                android:thicknessRatio="16"
                 android:useLevel="true">
                 <solid android:color="@color/apple_green" />
             </shape>
