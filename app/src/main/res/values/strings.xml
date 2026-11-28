@@ -43,6 +43,8 @@
     <string name="section_system">System</string>
     <string name="auto_pause_title">Pause when a bud is removed</string>
     <string name="auto_pause_desc">Resumes when you put it back</string>
+    <string name="smart_battery_title">Smart battery estimation</string>
+    <string name="smart_battery_desc">Estimate remaining listening time from drain rate</string>
     <string name="popup_title">Case open popup</string>
     <string name="popup_desc">Show a card when the lid opens</string>
     <string name="low_battery_switch">Low battery alert</string>

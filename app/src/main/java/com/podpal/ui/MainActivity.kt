@@ -260,6 +260,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        binding.switchAutoPause.isChecked = prefs.autoPause
         render(PodMonitorService.state.value)
         diagnosticsJob?.cancel()
         diagnosticsJob = lifecycleScope.launch {
@@ -444,6 +445,10 @@ class MainActivity : AppCompatActivity() {
         binding.tvLeftPlacement.text = leftText
         binding.tvLeftPlacement.setTextColor(leftColor)
 
+        val leftEst = if (prefs.smartBattery && !leftCharging) PodMonitorService.leftEstimate(left) else null
+        binding.tvLeftEstimate.text = leftEst
+        binding.tvLeftEstimate.visibility = if (leftEst != null) View.VISIBLE else View.GONE
+
         // ── RIGHT POD ──
         val right = state?.right?.percent ?: prefs.lastRight().takeIf { it >= 0 }
         val rightCharging = state?.right?.charging ?: prefs.lastRightCharging()
@@ -462,6 +467,10 @@ class MainActivity : AppCompatActivity() {
         }
         binding.tvRightPlacement.text = rightText
         binding.tvRightPlacement.setTextColor(rightColor)
+
+        val rightEst = if (prefs.smartBattery && !rightCharging) PodMonitorService.rightEstimate(right) else null
+        binding.tvRightEstimate.text = rightEst
+        binding.tvRightEstimate.visibility = if (rightEst != null) View.VISIBLE else View.GONE
 
         // ── CASE ──
         val case = state?.caseBattery?.percent ?: prefs.lastCase().takeIf { it >= 0 }
@@ -490,6 +499,10 @@ class MainActivity : AppCompatActivity() {
         }
         binding.tvCaseLid.text = lidText
         binding.tvCaseLid.setTextColor(lidColor)
+
+        val caseEst = if (prefs.smartBattery && !caseCharging) PodMonitorService.caseEstimate(case) else null
+        binding.tvCaseEstimate.text = caseEst
+        binding.tvCaseEstimate.visibility = if (caseEst != null) View.VISIBLE else View.GONE
 
         // ── ANC sync from device ──
         state?.ancMode?.let { if (it != currentAncMode) selectAncMode(it, sendToAap = false) }
