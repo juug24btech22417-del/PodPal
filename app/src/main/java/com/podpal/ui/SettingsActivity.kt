@@ -5,11 +5,13 @@ import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.podpal.R
 import com.podpal.core.PodModels
 import com.podpal.data.Prefs
 import com.podpal.databinding.ActivitySettingsBinding
+import com.podpal.ui.widget.PodWidgetProvider
 
 class SettingsActivity : AppCompatActivity() {
 
@@ -46,10 +48,38 @@ class SettingsActivity : AppCompatActivity() {
         binding.rowSound.setOnClickListener {
             startActivity(Intent(Settings.ACTION_SOUND_SETTINGS))
         }
+
+        binding.tvThemeSystem.setOnClickListener { selectTheme(Appearance.SYSTEM) }
+        binding.tvThemeLight.setOnClickListener { selectTheme(Appearance.LIGHT) }
+        binding.tvThemeDark.setOnClickListener { selectTheme(Appearance.DARK) }
+    }
+
+    private fun selectTheme(mode: Int) {
+        if (prefs.themeMode == mode) return
+        prefs.themeMode = mode
+        renderTheme()
+        Appearance.apply(this, prefs)
+        PodWidgetProvider.refreshAll(this)
+    }
+
+    private fun renderTheme() {
+        val primary = ContextCompat.getColor(this, R.color.text_primary)
+        val secondary = ContextCompat.getColor(this, R.color.text_secondary)
+        val current = prefs.themeMode
+        listOf(
+            Appearance.SYSTEM to binding.tvThemeSystem,
+            Appearance.LIGHT to binding.tvThemeLight,
+            Appearance.DARK to binding.tvThemeDark,
+        ).forEach { (mode, view) ->
+            val selected = mode == current
+            view.setBackgroundResource(if (selected) R.drawable.bg_apple_segment_selected else 0)
+            view.setTextColor(if (selected) primary else secondary)
+        }
     }
 
     override fun onResume() {
         super.onResume()
+        renderTheme()
         binding.rowModelValue.text = PodModels.nameOf(prefs.modelId)
         binding.rowOverlayValue.setText(
             if (Settings.canDrawOverlays(this)) R.string.overlay_granted else R.string.overlay_needed,

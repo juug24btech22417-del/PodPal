@@ -41,6 +41,10 @@
     <string name="section_behaviour">Behaviour</string>
     <string name="section_device">Your AirPods</string>
     <string name="section_system">System</string>
+    <string name="section_appearance">Appearance</string>
+    <string name="appearance_system">System</string>
+    <string name="appearance_light">Light</string>
+    <string name="appearance_dark">Dark</string>
     <string name="auto_pause_title">Pause when a bud is removed</string>
     <string name="auto_pause_desc">Resumes when you put it back</string>
     <string name="smart_battery_title">Smart battery estimation</string>
@@ -106,6 +110,8 @@
     <string name="find_hint">PodPal saves the place your phone last saw the AirPods. It cannot ask the earbuds for their own position — that needs Apple\u2019s Find My network.</string>
 
     <string name="noise_control_title">NOISE CONTROL</string>
+    <string name="battery_drain_title">BATTERY DRAIN · 24 HOURS</string>
+    <string name="collecting_data">Collecting battery data…</string>
     <string name="anc_noise_cancellation">Noise Cancellation</string>
     <string name="anc_off">Off</string>
     <string name="anc_transparency">Transparency</string>

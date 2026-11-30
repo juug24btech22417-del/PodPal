@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Material You: follow the wallpaper palette on Android 12 and newer. -->
-    <color name="accent">@android:color/system_accent1_500</color>
+    <!-- Light mode keeps the iOS blue so bar fills stay legible on white cards. -->
+    <color name="accent">@color/apple_blue</color>
 </resources>

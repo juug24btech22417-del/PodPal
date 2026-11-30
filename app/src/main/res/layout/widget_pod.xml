@@ -79,8 +79,8 @@
                 android:layout_height="4dp"
                 android:layout_marginTop="4dp"
                 android:max="100"
-                android:progressBackgroundTint="@color/bar_track"
-                android:progressTint="@color/apple_blue" />
+                android:progressBackgroundTint="@color/widget_bar_track"
+                android:progressTint="@color/widget_bar_fill" />
 
             <TextView
                 android:id="@+id/widgetLeftLabel"
@@ -124,8 +124,8 @@
                 android:layout_height="4dp"
                 android:layout_marginTop="4dp"
                 android:max="100"
-                android:progressBackgroundTint="@color/bar_track"
-                android:progressTint="@color/apple_blue" />
+                android:progressBackgroundTint="@color/widget_bar_track"
+                android:progressTint="@color/widget_bar_fill" />
 
             <TextView
                 android:id="@+id/widgetRightLabel"
@@ -169,8 +169,8 @@
                 android:layout_height="4dp"
                 android:layout_marginTop="4dp"
                 android:max="100"
-                android:progressBackgroundTint="@color/bar_track"
-                android:progressTint="@color/apple_blue" />
+                android:progressBackgroundTint="@color/widget_bar_track"
+                android:progressTint="@color/widget_bar_fill" />
 
             <TextView
                 android:id="@+id/widgetCaseLabel"

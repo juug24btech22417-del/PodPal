@@ -18,6 +18,11 @@ class Prefs(context: Context) {
         get() = sp.getInt(KEY_MODEL, PodModels.AIRPODS_PRO_1)
         set(value) = sp.edit().putInt(KEY_MODEL, value).apply()
 
+    /** 0 = follow system, 1 = always light, 2 = always dark. */
+    var themeMode: Int
+        get() = sp.getInt(KEY_THEME_MODE, 0)
+        set(value) = sp.edit().putInt(KEY_THEME_MODE, value).apply()
+
     var autoPause: Boolean
         get() = sp.getBoolean(KEY_AUTO_PAUSE, true)
         set(value) = sp.edit().putBoolean(KEY_AUTO_PAUSE, value).apply()
@@ -85,6 +90,7 @@ class Prefs(context: Context) {
     private companion object {
         const val KEY_MONITORING = "monitoring"
         const val KEY_MODEL = "model_id"
+        const val KEY_THEME_MODE = "theme_mode"
         const val KEY_AUTO_PAUSE = "auto_pause"
         const val KEY_SMART_BATTERY = "smart_battery"
         const val KEY_POPUP = "case_popup"

@@ -1,39 +1,53 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Authentic Apple iOS Dark Mode Palette -->
-    <color name="bg">#FF000000</color>
-    <color name="surface">#FF1C1C1E</color>
-    <color name="apple_card_bg">#FF1C1C1E</color>
+    <!-- Authentic Apple iOS Light Mode Palette -->
+    <color name="bg">#FFF2F2F7</color>
+    <color name="surface">#FFFFFFFF</color>
+    <color name="apple_card_bg">#FFFFFFFF</color>
     <color name="apple_card_stroke">#00000000</color>
-    <color name="apple_segmented_bg">#FF1C1C1E</color>
-    <color name="apple_segment_thumb">#FF3A3A3C</color>
-    <color name="apple_pill_bg">#FF2C2C2E</color>
+    <color name="apple_segmented_bg">#FFE9E9EB</color>
+    <color name="apple_segment_thumb">#FFFFFFFF</color>
+    <color name="apple_pill_bg">#FFE9E9EB</color>
     <color name="apple_pill_stroke">#00000000</color>
 
     <!-- Typography (iOS label hierarchy) -->
-    <color name="text_primary">#FFFFFFFF</color>
-    <color name="text_secondary">#FF8E8E93</color>
-    <color name="text_tertiary">#FF636366</color>
+    <color name="text_primary">#FF1C1C1E</color>
+    <color name="text_secondary">#FF6C6C70</color>
+    <color name="text_tertiary">#FFAEAEB2</color>
 
     <!-- Apple System Accents -->
-    <color name="accent">#FF0A84FF</color>
-    <color name="apple_blue">#FF0A84FF</color>
-    <color name="apple_green">#FF30D158</color>
-    <color name="apple_orange">#FFFF9F0A</color>
-    <color name="apple_red">#FFFF453A</color>
-    <color name="apple_indigo">#FF5E5CE6</color>
-    <color name="apple_purple">#FFBF5AF2</color>
-    <color name="apple_yellow">#FFFFD60A</color>
+    <color name="accent">#FF007AFF</color>
+    <color name="apple_blue">#FF007AFF</color>
+    <color name="apple_green">#FF34C759</color>
+    <color name="apple_orange">#FFFF9500</color>
+    <color name="apple_red">#FFFF3B30</color>
+    <color name="apple_indigo">#FF5856D6</color>
+    <color name="apple_purple">#FFAF52DE</color>
+    <color name="apple_yellow">#FFFFCC00</color>
 
     <!-- Tracks & Separators -->
-    <color name="bar_track">#FF2C2C2E</color>
-    <color name="ring_track">#FF2C2C2E</color>
-    <color name="divider">#FF38383A</color>
-    <color name="widget_bg">#E61C1C1E</color>
-    <color name="widget_stroke">#1AFFFFFF</color>
+    <color name="bar_track">#FFE5E5EA</color>
+    <color name="ring_track">#FFE5E5EA</color>
+    <color name="divider">#FFC6C6C8</color>
+    <color name="widget_bg">#F2FFFFFF</color>
+    <color name="widget_stroke">#1A000000</color>
+
+    <!-- Controls -->
+    <color name="switch_thumb">#FFFFFFFF</color>
+    <color name="switch_track_off">#FFE9E9EB</color>
+    <color name="badge_icon">#FFFFFFFF</color>
 
     <!-- Alpha overlays -->
-    <color name="apple_blue_tint">#1F0A84FF</color>
-    <color name="apple_green_tint">#1F30D158</color>
-    <color name="apple_orange_tint">#1FFF9F0A</color>
+    <color name="apple_blue_tint">#1F007AFF</color>
+    <color name="apple_green_tint">#1F34C759</color>
+    <color name="apple_orange_tint">#1FFF9500</color>
+
+    <!-- Fixed widget colours: home screen widgets are inflated by the launcher, so these
+         never flip with the system theme. The widget code picks them explicitly. -->
+    <color name="widget_text_primary_light">#FF1C1C1E</color>
+    <color name="widget_text_secondary_light">#FF6C6C70</color>
+    <color name="widget_text_primary_dark">#FFF3F4F6</color>
+    <color name="widget_text_secondary_dark">#FF9AA0A6</color>
+    <color name="widget_bar_track">#3D8E8E93</color>
+    <color name="widget_bar_fill">#FF0A84FF</color>
 </resources>
