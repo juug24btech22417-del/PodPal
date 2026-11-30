@@ -4,6 +4,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/bg"
+    android:fitsSystemWindows="true"
     android:orientation="vertical">
 
     <com.google.android.material.appbar.MaterialToolbar
@@ -27,6 +28,65 @@
             android:paddingHorizontal="18dp"
             android:paddingBottom="40dp"
             android:paddingTop="8dp">
+
+            <!-- APPEARANCE SECTION -->
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingStart="4dp"
+                android:paddingBottom="8dp"
+                android:letterSpacing="0.08"
+                android:text="@string/section_appearance"
+                android:textColor="@color/text_secondary"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_apple_card"
+                android:orientation="vertical"
+                android:padding="12dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="40dp"
+                    android:background="@drawable/bg_apple_segmented"
+                    android:orientation="horizontal"
+                    android:padding="3dp">
+
+                    <TextView
+                        android:id="@+id/tvThemeSystem"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_apple_segment_selected"
+                        android:gravity="center"
+                        android:text="@string/appearance_system"
+                        android:textColor="@color/text_primary"
+                        android:textSize="13sp" />
+
+                    <TextView
+                        android:id="@+id/tvThemeLight"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:gravity="center"
+                        android:text="@string/appearance_light"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="13sp" />
+
+                    <TextView
+                        android:id="@+id/tvThemeDark"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:gravity="center"
+                        android:text="@string/appearance_dark"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="13sp" />
+                </LinearLayout>
+            </LinearLayout>
 
             <!-- BEHAVIOUR SECTION -->
             <TextView
@@ -82,8 +142,8 @@
                         android:id="@+id/switchAutoPause"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        app:thumbTint="@color/text_primary"
-                        app:trackTint="@color/apple_green" />
+                        app:thumbTint="@color/switch_thumb"
+                        app:trackTint="@color/switch_track" />
                 </LinearLayout>
 
                 <View
@@ -128,8 +188,8 @@
                         android:id="@+id/switchSmartBattery"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        app:thumbTint="@color/text_primary"
-                        app:trackTint="@color/apple_green" />
+                        app:thumbTint="@color/switch_thumb"
+                        app:trackTint="@color/switch_track" />
                 </LinearLayout>
 
                 <View
@@ -174,8 +234,8 @@
                         android:id="@+id/switchPopup"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        app:thumbTint="@color/text_primary"
-                        app:trackTint="@color/apple_green" />
+                        app:thumbTint="@color/switch_thumb"
+                        app:trackTint="@color/switch_track" />
                 </LinearLayout>
 
                 <View
@@ -220,8 +280,8 @@
                         android:id="@+id/switchLowBattery"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        app:thumbTint="@color/text_primary"
-                        app:trackTint="@color/apple_green" />
+                        app:thumbTint="@color/switch_thumb"
+                        app:trackTint="@color/switch_track" />
                 </LinearLayout>
             </LinearLayout>
 
@@ -280,8 +340,8 @@
                         android:id="@+id/switchCaseFull"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        app:thumbTint="@color/text_primary"
-                        app:trackTint="@color/apple_green" />
+                        app:thumbTint="@color/switch_thumb"
+                        app:trackTint="@color/switch_track" />
                 </LinearLayout>
 
                 <View
@@ -326,8 +386,8 @@
                         android:id="@+id/switchSpeakInsert"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        app:thumbTint="@color/text_primary"
-                        app:trackTint="@color/apple_green" />
+                        app:thumbTint="@color/switch_thumb"
+                        app:trackTint="@color/switch_track" />
                 </LinearLayout>
 
                 <View
@@ -372,8 +432,8 @@
                         android:id="@+id/switchSpeakLow"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        app:thumbTint="@color/text_primary"
-                        app:trackTint="@color/apple_green" />
+                        app:thumbTint="@color/switch_thumb"
+                        app:trackTint="@color/switch_track" />
                 </LinearLayout>
             </LinearLayout>
 

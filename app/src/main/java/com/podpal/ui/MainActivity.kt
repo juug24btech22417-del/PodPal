@@ -37,6 +37,7 @@ import com.podpal.core.Placement
 import com.podpal.core.PodState
 import com.podpal.core.ScanStats
 import com.podpal.core.SmartBatteryEstimator
+import com.podpal.data.BatteryHistory
 import com.podpal.data.Prefs
 import com.podpal.databinding.ActivityMainBinding
 import com.podpal.service.PodMonitorService
@@ -49,6 +50,7 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
     private lateinit var prefs: Prefs
+    private lateinit var history: BatteryHistory
     private var diagnosticsJob: Job? = null
     private var currentAncMode: AncMode = AncMode.OFF
     private var heroCardVisible = false
@@ -68,6 +70,8 @@ class MainActivity : AppCompatActivity() {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
         prefs = Prefs(this)
+        history = BatteryHistory(this)
+        history.seedLastKnown(prefs)
 
         setupAppleTouchInteractions()
         setupNoiseControls()
@@ -425,6 +429,8 @@ class MainActivity : AppCompatActivity() {
                 animateCardEntrance()
             }
         }
+
+        binding.batteryTimeline.setSamples(history.recent())
 
         // ── LEFT POD ──
         val left = state?.left?.percent ?: prefs.lastLeft().takeIf { it >= 0 }

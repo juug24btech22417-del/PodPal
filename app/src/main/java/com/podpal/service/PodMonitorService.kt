@@ -13,6 +13,7 @@ import com.podpal.core.AapClient
 import com.podpal.core.PodScanner
 import com.podpal.core.PodState
 import com.podpal.core.SmartBatteryEstimator
+import com.podpal.data.BatteryHistory
 import com.podpal.data.Prefs
 import com.podpal.ui.PopupActivity
 import com.podpal.ui.widget.PodWidgetProvider
@@ -28,6 +29,7 @@ import kotlinx.coroutines.flow.asStateFlow
 class PodMonitorService : Service() {
 
     private lateinit var prefs: Prefs
+    private lateinit var history: BatteryHistory
     private lateinit var notifier: Notifier
     private var scanner: PodScanner? = null
     private var aap: AapClient? = null
@@ -69,6 +71,7 @@ class PodMonitorService : Service() {
         super.onCreate()
         instance = this
         prefs = Prefs(this)
+        history = BatteryHistory(this)
         notifier = Notifier(this)
         Notifier.ensureChannels(this)
     }
@@ -132,6 +135,7 @@ class PodMonitorService : Service() {
         _state.value = state
 
         prefs.saveState(state)
+        history.record(state)
         notifier.updateMonitor(state)
         PodWidgetProvider.refreshAll(this)
         PodTileService.requestUpdate(this)

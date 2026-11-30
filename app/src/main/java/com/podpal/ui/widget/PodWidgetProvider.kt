@@ -7,10 +7,12 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.widget.RemoteViews
+import androidx.core.content.ContextCompat
 import com.podpal.R
 import com.podpal.core.AncMode
 import com.podpal.data.Prefs
 import com.podpal.service.PodMonitorService
+import com.podpal.ui.Appearance
 import com.podpal.ui.MainActivity
 
 /**
@@ -64,6 +66,52 @@ class PodWidgetProvider : AppWidgetProvider() {
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
 
+        /**
+         * The launcher inflates widget layouts itself, so their @color references follow the
+         * phone's system theme. When the user forced Light or Dark in the app, recolour the
+         * theme-dependent pieces explicitly so the widget matches the app.
+         */
+        internal fun styleForAppearance(
+            views: RemoteViews,
+            context: Context,
+            prefs: Prefs,
+            primary: IntArray,
+            secondary: IntArray,
+            pill: Int = 0,
+            backgroundLight: Int = R.drawable.bg_widget_light,
+            backgroundDark: Int = R.drawable.bg_widget_dark,
+        ) {
+            // Always set the theme-dependent colours explicitly: the launcher inflates widget
+            // layouts with its own configuration, so @color references can disagree with the app.
+            val dark = when (prefs.themeMode) {
+                Appearance.LIGHT -> false
+                Appearance.DARK -> true
+                else -> Appearance.isSystemDark()
+            }
+            views.setInt(
+                R.id.widgetRoot,
+                "setBackgroundResource",
+                if (dark) backgroundDark else backgroundLight,
+            )
+            val primaryColor = ContextCompat.getColor(
+                context,
+                if (dark) R.color.widget_text_primary_dark else R.color.widget_text_primary_light,
+            )
+            val secondaryColor = ContextCompat.getColor(
+                context,
+                if (dark) R.color.widget_text_secondary_dark else R.color.widget_text_secondary_light,
+            )
+            primary.forEach { views.setTextColor(it, primaryColor) }
+            secondary.forEach { views.setTextColor(it, secondaryColor) }
+            if (pill != 0) {
+                views.setInt(
+                    pill,
+                    "setBackgroundResource",
+                    if (dark) R.drawable.bg_widget_pill_dark else R.drawable.bg_widget_pill_light,
+                )
+            }
+        }
+
         private fun update(context: Context, manager: AppWidgetManager, id: Int) {
             val prefs = Prefs(context)
             val live = PodMonitorService.state.value
@@ -102,6 +150,25 @@ class PodWidgetProvider : AppWidgetProvider() {
             views.setTextViewText(R.id.widgetCaseValue, formatValue(case, caseChg))
             views.setProgressBar(R.id.widgetCaseBar, 100, case.coerceAtLeast(0), false)
 
+            styleForAppearance(
+                views,
+                context,
+                prefs,
+                primary = intArrayOf(
+                    R.id.widgetTitle,
+                    R.id.widgetAncPill,
+                    R.id.widgetLeftValue,
+                    R.id.widgetRightValue,
+                    R.id.widgetCaseValue,
+                ),
+                secondary = intArrayOf(
+                    R.id.widgetLeftLabel,
+                    R.id.widgetRightLabel,
+                    R.id.widgetCaseLabel,
+                ),
+                pill = R.id.widgetAncPill,
+            )
+
             views.setOnClickPendingIntent(R.id.widgetRoot, openAppPendingIntent(context, 200))
             manager.updateAppWidget(id, views)
         }
@@ -134,6 +201,15 @@ class PodSmallWidgetProvider : AppWidgetProvider() {
 
             views.setTextViewText(R.id.widgetLeftValue, PodWidgetProvider.formatValue(left, leftChg))
             views.setTextViewText(R.id.widgetRightValue, PodWidgetProvider.formatValue(right, rightChg))
+            PodWidgetProvider.styleForAppearance(
+                views,
+                context,
+                prefs,
+                primary = intArrayOf(R.id.widgetLeftValue, R.id.widgetRightValue),
+                secondary = intArrayOf(R.id.widgetLeftLabel, R.id.widgetRightLabel),
+                backgroundLight = R.drawable.bg_widget_small_light,
+                backgroundDark = R.drawable.bg_widget_small_dark,
+            )
             views.setOnClickPendingIntent(R.id.widgetRoot, PodWidgetProvider.openAppPendingIntent(context, 202))
             manager.updateAppWidget(id, views)
         }
@@ -169,6 +245,21 @@ class PodMediumWidgetProvider : AppWidgetProvider() {
             views.setTextViewText(R.id.widgetLeftValue, PodWidgetProvider.formatValue(left, leftChg))
             views.setTextViewText(R.id.widgetRightValue, PodWidgetProvider.formatValue(right, rightChg))
             views.setTextViewText(R.id.widgetCaseValue, PodWidgetProvider.formatValue(case, caseChg))
+            PodWidgetProvider.styleForAppearance(
+                views,
+                context,
+                prefs,
+                primary = intArrayOf(
+                    R.id.widgetLeftValue,
+                    R.id.widgetRightValue,
+                    R.id.widgetCaseValue,
+                ),
+                secondary = intArrayOf(
+                    R.id.widgetLeftLabel,
+                    R.id.widgetRightLabel,
+                    R.id.widgetCaseLabel,
+                ),
+            )
             views.setOnClickPendingIntent(R.id.widgetRoot, PodWidgetProvider.openAppPendingIntent(context, 203))
             manager.updateAppWidget(id, views)
         }
