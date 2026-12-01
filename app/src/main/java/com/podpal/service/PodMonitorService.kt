@@ -175,6 +175,9 @@ class PodMonitorService : Service() {
     }
 
     private fun onAdvertisement(incoming: PodState) {
+        if (incoming.rssi != 0) {
+            aap?.updatePrimaryIsLeft(incoming.primaryIsLeft)
+        }
         val previous = lastState
         val state = mergeStates(previous, incoming)
         lastState = state
