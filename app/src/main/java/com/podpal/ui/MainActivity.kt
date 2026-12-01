@@ -112,6 +112,7 @@ class MainActivity : AppCompatActivity() {
         setOnTouchListener { v, event ->
             when (event.action) {
                 MotionEvent.ACTION_DOWN -> {
+                    Haptics.tick(v)
                     v.animate()
                         .scaleX(0.97f).scaleY(0.97f).alpha(0.8f)
                         .setDuration(90)
@@ -119,13 +120,13 @@ class MainActivity : AppCompatActivity() {
                         .start()
                 }
                 MotionEvent.ACTION_UP -> {
+                    Haptics.tap(v)
                     v.animate()
                         .scaleX(1f).scaleY(1f).alpha(1f)
                         .setDuration(240)
                         .setInterpolator(iosSpring)
                         .withEndAction { onClick?.invoke() }
                         .start()
-                    v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                     v.performClick()
                 }
                 MotionEvent.ACTION_CANCEL -> {
@@ -156,6 +157,7 @@ class MainActivity : AppCompatActivity() {
             closeFloatingMenu()
             Toast.makeText(this, "Switching AirPods audio to this phone…", Toast.LENGTH_SHORT).show()
             PodMonitorService.quickSwitchToPhone(this) { ok ->
+                if (ok) Haptics.confirm(this)
                 val msg = if (ok) "Audio switch requested" else "Pair AirPods first to switch"
                 Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
             }

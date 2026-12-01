@@ -26,22 +26,37 @@ class SettingsActivity : AppCompatActivity() {
         setContentView(binding.root)
         prefs = Prefs(this)
 
-        binding.toolbar.setNavigationOnClickListener { finish() }
+        binding.toolbar.setNavigationOnClickListener {
+            Haptics.tick(it)
+            finish()
+        }
 
         binding.switchAutoPause.isChecked = prefs.autoPause
         binding.switchSmartBattery.isChecked = prefs.smartBattery
         binding.switchStemAssistant.isChecked = prefs.stemAssistant
+        binding.switchHaptics.isChecked = prefs.hapticsEnabled
         binding.switchPopup.isChecked = prefs.casePopup
         binding.switchLowBattery.isChecked = prefs.lowBatteryAlert
         binding.switchCaseFull.isChecked = prefs.caseFullAlert
         binding.switchSpeakInsert.isChecked = prefs.speakOnInsert
         binding.switchSpeakLow.isChecked = prefs.speakLowBattery
 
-        binding.switchAutoPause.setOnCheckedChangeListener { _, checked -> prefs.autoPause = checked }
-        binding.switchSmartBattery.setOnCheckedChangeListener { _, checked -> prefs.smartBattery = checked }
-        binding.switchStemAssistant.setOnCheckedChangeListener { _, checked ->
+        binding.switchAutoPause.setOnCheckedChangeListener { v, checked ->
+            prefs.autoPause = checked
+            Haptics.tick(v)
+        }
+        binding.switchSmartBattery.setOnCheckedChangeListener { v, checked ->
+            prefs.smartBattery = checked
+            Haptics.tick(v)
+        }
+        binding.switchStemAssistant.setOnCheckedChangeListener { v, checked ->
             prefs.stemAssistant = checked
             PodMonitorService.syncStemConfig()
+            Haptics.tick(v)
+        }
+        binding.switchHaptics.setOnCheckedChangeListener { v, checked ->
+            prefs.hapticsEnabled = checked
+            if (checked) Haptics.tap(v)
         }
         binding.rowStemGesture.setOnClickListener { pickStemGesture() }
         binding.rowStemAccessibility.setOnClickListener {
@@ -61,9 +76,9 @@ class SettingsActivity : AppCompatActivity() {
             startActivity(Intent(Settings.ACTION_SOUND_SETTINGS))
         }
 
-        binding.tvThemeSystem.setOnClickListener { selectTheme(Appearance.SYSTEM) }
-        binding.tvThemeLight.setOnClickListener { selectTheme(Appearance.LIGHT) }
-        binding.tvThemeDark.setOnClickListener { selectTheme(Appearance.DARK) }
+        binding.tvThemeSystem.setOnClickListener { Haptics.tick(it); selectTheme(Appearance.SYSTEM) }
+        binding.tvThemeLight.setOnClickListener { Haptics.tick(it); selectTheme(Appearance.LIGHT) }
+        binding.tvThemeDark.setOnClickListener { Haptics.tick(it); selectTheme(Appearance.DARK) }
     }
 
     private fun selectTheme(mode: Int) {

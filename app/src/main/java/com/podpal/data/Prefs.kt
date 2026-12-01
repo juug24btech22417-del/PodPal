@@ -76,6 +76,11 @@ class Prefs(context: Context) {
             .apply()
     }
 
+    /** Tactile haptic feedback across buttons, switches and ANC controls. */
+    var hapticsEnabled: Boolean
+        get() = sp.getBoolean(KEY_HAPTICS, true)
+        set(value) = sp.edit().putBoolean(KEY_HAPTICS, value).apply()
+
     /** Optional user-defined name; null/blank falls back to the AirPods' own name. */
     var customName: String?
         get() = sp.getString(KEY_CUSTOM_NAME, null)?.takeIf { it.isNotBlank() }
@@ -117,6 +122,7 @@ class Prefs(context: Context) {
         const val KEY_SMART_BATTERY = "smart_battery"
         const val KEY_STEM_ASSISTANT = "stem_assistant"
         const val KEY_STEM_TRIGGER = "stem_trigger"
+        const val KEY_HAPTICS = "haptics_enabled"
         const val KEY_POPUP = "case_popup"
         const val KEY_LOW_BATTERY = "low_battery"
         const val KEY_CASE_FULL = "case_full"
