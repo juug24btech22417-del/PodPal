@@ -76,6 +76,18 @@ class Prefs(context: Context) {
             .apply()
     }
 
+    /** Optional user-defined name; null/blank falls back to the AirPods' own name. */
+    var customName: String?
+        get() = sp.getString(KEY_CUSTOM_NAME, null)?.takeIf { it.isNotBlank() }
+        set(value) {
+            val trimmed = value?.trim()?.takeIf { it.isNotEmpty() }
+            if (trimmed == null) sp.edit().remove(KEY_CUSTOM_NAME).apply()
+            else sp.edit().putString(KEY_CUSTOM_NAME, trimmed).apply()
+        }
+
+    fun displayName(fallback: String? = null): String =
+        customName ?: fallback?.takeIf { it.isNotBlank() } ?: lastName()
+
     fun lastName(): String = sp.getString(KEY_NAME, null) ?: PodModels.nameOf(modelId)
     fun lastLeft(): Int = sp.getInt(KEY_LEFT, -1)
     fun lastRight(): Int = sp.getInt(KEY_RIGHT, -1)
@@ -111,6 +123,7 @@ class Prefs(context: Context) {
         const val KEY_SPEAK_INSERT = "speak_insert"
         const val KEY_SPEAK_LOW = "speak_low"
         const val KEY_NAME = "last_name"
+        const val KEY_CUSTOM_NAME = "custom_name"
         const val KEY_LEFT = "last_left"
         const val KEY_RIGHT = "last_right"
         const val KEY_CASE = "last_case"

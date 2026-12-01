@@ -50,6 +50,7 @@ class SettingsActivity : AppCompatActivity() {
         binding.switchSpeakInsert.setOnCheckedChangeListener { _, checked -> prefs.speakOnInsert = checked }
         binding.switchSpeakLow.setOnCheckedChangeListener { _, checked -> prefs.speakLowBattery = checked }
 
+        binding.rowName.setOnClickListener { editName() }
         binding.rowModel.setOnClickListener { pickModel() }
         binding.rowOverlay.setOnClickListener { openOverlaySettings() }
         binding.rowBattery.setOnClickListener { openBatterySettings() }
@@ -88,6 +89,7 @@ class SettingsActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         renderTheme()
+        binding.rowNameValue.text = prefs.displayName(PodMonitorService.state.value?.modelName)
         binding.rowModelValue.text = PodModels.nameOf(prefs.modelId)
         binding.rowStemGestureValue.text = stemGestureLabel(prefs.stemTriggerType)
         binding.rowOverlayValue.setText(
@@ -112,6 +114,33 @@ class SettingsActivity : AppCompatActivity() {
                 binding.rowStemGestureValue.text = options[which]
                 PodMonitorService.syncStemConfig()
                 dialog.dismiss()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun editName() {
+        val current = prefs.displayName(PodMonitorService.state.value?.modelName)
+        val input = android.widget.EditText(this).apply {
+            setText(current)
+            setSelection(text.length)
+            hint = "AirPods name"
+            setSingleLine(true)
+            val pad = (20 * resources.displayMetrics.density).toInt()
+            setPadding(pad, pad / 2, pad, pad / 2)
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle("AirPods Name")
+            .setView(input)
+            .setPositiveButton("Save") { _, _ ->
+                prefs.customName = input.text?.toString()
+                binding.rowNameValue.text = prefs.displayName(PodMonitorService.state.value?.modelName)
+                PodWidgetProvider.refreshAll(this)
+            }
+            .setNeutralButton("Reset") { _, _ ->
+                prefs.customName = null
+                binding.rowNameValue.text = prefs.displayName(PodMonitorService.state.value?.modelName)
+                PodWidgetProvider.refreshAll(this)
             }
             .setNegativeButton(android.R.string.cancel, null)
             .show()
