@@ -3,7 +3,8 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg">
+    android:background="@color/bg"
+    android:fitsSystemWindows="true">
 
 <ScrollView
     android:layout_width="match_parent"
@@ -54,11 +55,11 @@
 
             <ImageView
                 android:id="@+id/btnQuickSettings"
-                android:layout_width="34dp"
-                android:layout_height="34dp"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
                 android:background="@drawable/bg_apple_pill"
                 android:contentDescription="@string/settings_title"
-                android:padding="7dp"
+                android:padding="13dp"
                 android:src="@drawable/ic_gear"
                 app:tint="@color/text_secondary" />
         </LinearLayout>

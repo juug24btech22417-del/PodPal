@@ -63,14 +63,14 @@ class UsageTracker(context: Context) {
         return sp.getInt(KEY_CONNECTIONS, 0)
     }
 
-    fun addPlaybackMs(deltaMs: Long) {
+    fun addPlaybackMs(deltaMs: Long) = synchronized(lock) {
         if (deltaMs <= 0 || deltaMs > 120_000L) return
         ensureToday()
         val updated = sp.getLong(KEY_PLAYBACK_MS, 0L) + deltaMs
         sp.edit().putLong(KEY_PLAYBACK_MS, updated).apply()
     }
 
-    fun recordConnection(connected: Boolean, detail: String) {
+    fun recordConnection(connected: Boolean, detail: String) = synchronized(lock) {
         ensureToday()
         if (connected) {
             val count = sp.getInt(KEY_CONNECTIONS, 0) + 1
@@ -79,18 +79,18 @@ class UsageTracker(context: Context) {
         addEvent(if (connected) "Connected" else "Disconnected", detail)
     }
 
-    fun recordInterruption(detail: String) {
+    fun recordInterruption(detail: String) = synchronized(lock) {
         ensureToday()
         val count = sp.getInt(KEY_INTERRUPTIONS, 0) + 1
         sp.edit().putInt(KEY_INTERRUPTIONS, count).apply()
         addEvent("Interruption", detail)
     }
 
-    fun recordQuickSwitch(detail: String) {
+    fun recordQuickSwitch(detail: String) = synchronized(lock) {
         addEvent("Audio Switched", detail)
     }
 
-    fun recordChargingChange(detail: String) {
+    fun recordChargingChange(detail: String) = synchronized(lock) {
         addEvent("Charging", detail)
     }
 
@@ -130,7 +130,7 @@ class UsageTracker(context: Context) {
         }
     }
 
-    fun recordBatterySample(state: PodState) {
+    fun recordBatterySample(state: PodState) = synchronized(lock) {
         val now = state.updatedAt
         val l = state.left.percent ?: -1
         val r = state.right.percent ?: -1
@@ -253,6 +253,7 @@ class UsageTracker(context: Context) {
     }
 
     companion object {
+        private val lock = Any()
         private const val KEY_DATE = "usage_date"
         private const val KEY_PLAYBACK_MS = "playback_ms"
         private const val KEY_INTERRUPTIONS = "interruptions"
