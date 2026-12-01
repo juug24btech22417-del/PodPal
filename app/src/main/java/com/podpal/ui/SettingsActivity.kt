@@ -44,6 +44,9 @@ class SettingsActivity : AppCompatActivity() {
             PodMonitorService.syncStemConfig()
         }
         binding.rowStemGesture.setOnClickListener { pickStemGesture() }
+        binding.rowStemAccessibility.setOnClickListener {
+            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+        }
         binding.switchPopup.setOnCheckedChangeListener { _, checked -> prefs.casePopup = checked }
         binding.switchLowBattery.setOnCheckedChangeListener { _, checked -> prefs.lowBatteryAlert = checked }
         binding.switchCaseFull.setOnCheckedChangeListener { _, checked -> prefs.caseFullAlert = checked }
@@ -92,9 +95,23 @@ class SettingsActivity : AppCompatActivity() {
         binding.rowNameValue.text = prefs.displayName(PodMonitorService.state.value?.modelName)
         binding.rowModelValue.text = PodModels.nameOf(prefs.modelId)
         binding.rowStemGestureValue.text = stemGestureLabel(prefs.stemTriggerType)
+        val accEnabled = isStemAccessibilityEnabled()
+        binding.rowStemAccessibilityValue.text = if (accEnabled) "Enabled" else "Tap to enable"
+        binding.rowStemAccessibilityValue.setTextColor(
+            ContextCompat.getColor(this, if (accEnabled) R.color.apple_green else R.color.apple_orange),
+        )
         binding.rowOverlayValue.setText(
             if (Settings.canDrawOverlays(this)) R.string.overlay_granted else R.string.overlay_needed,
         )
+    }
+
+    private fun isStemAccessibilityEnabled(): Boolean {
+        val enabled = Settings.Secure.getString(
+            contentResolver,
+            Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
+        ) ?: return false
+        return enabled.contains("$packageName/.service.StemAccessibilityService") ||
+            enabled.contains("$packageName/com.podpal.service.StemAccessibilityService")
     }
 
     private fun stemGestureLabel(type: Int): String = when (type) {
