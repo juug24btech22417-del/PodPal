@@ -52,6 +52,7 @@
     <string name="stem_assistant_title">AirPods stem wakes Assistant</string>
     <string name="stem_assistant_desc">Launch Gemini or Google Assistant from your earbuds</string>
     <string name="stem_gesture_title">Assistant stem gesture</string>
+    <string name="stem_accessibility_desc">Lets PodPal intercept AirPods triple-press to wake Google Assistant or Gemini without restarting your song.</string>
     <string name="popup_title">Case open popup</string>
     <string name="popup_desc">Show a card when the lid opens</string>
     <string name="low_battery_switch">Low battery alert</string>
