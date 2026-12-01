@@ -136,6 +136,10 @@ class PodLink(context: Context) {
      */
     @SuppressLint("MissingPermission")
     fun requestConnect(device: BluetoothDevice): Boolean {
+        try {
+            com.podpal.core.l2cap.HiddenApiBypass.setExemptions("Landroid/bluetooth/")
+        } catch (_: Exception) {
+        }
         var asked = false
         val candidates = listOf(
             a2dp to "android.bluetooth.BluetoothA2dp",

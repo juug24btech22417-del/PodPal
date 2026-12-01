@@ -10,11 +10,13 @@ import android.provider.Settings
 import android.util.Log
 import androidx.core.content.ContextCompat
 import com.podpal.core.AapClient
+import com.podpal.core.PodLink
 import com.podpal.core.PodScanner
 import com.podpal.core.PodState
 import com.podpal.core.SmartBatteryEstimator
 import com.podpal.data.BatteryHistory
 import com.podpal.data.Prefs
+import com.podpal.data.UsageTracker
 import com.podpal.ui.PopupActivity
 import com.podpal.ui.widget.PodWidgetProvider
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,10 +32,14 @@ class PodMonitorService : Service() {
 
     private lateinit var prefs: Prefs
     private lateinit var history: BatteryHistory
+    private lateinit var usage: UsageTracker
     private lateinit var notifier: Notifier
     private var scanner: PodScanner? = null
     private var aap: AapClient? = null
     private var speaker: Speaker? = null
+    private var lastPlaybackTickAt = 0L
+    private var wasConnected = false
+    private var wasAnyCharging = false
 
     private val handler = Handler(Looper.getMainLooper())
 
@@ -72,6 +78,7 @@ class PodMonitorService : Service() {
         instance = this
         prefs = Prefs(this)
         history = BatteryHistory(this)
+        usage = UsageTracker(this)
         notifier = Notifier(this)
         Notifier.ensureChannels(this)
     }
@@ -136,12 +143,37 @@ class PodMonitorService : Service() {
 
         prefs.saveState(state)
         history.record(state)
+        usage.recordBatterySample(state)
         notifier.updateMonitor(state)
         PodWidgetProvider.refreshAll(this)
         PodTileService.requestUpdate(this)
 
-        // Feed smart battery estimators (only while not charging)
         val now = state.updatedAt
+        if (!wasConnected) {
+            wasConnected = true
+            usage.recordConnection(true, state.modelName)
+        }
+        val anyChg = state.left.charging || state.right.charging || state.caseBattery.charging
+        if (anyChg && !wasAnyCharging) {
+            usage.recordChargingChange(
+                when {
+                    state.caseBattery.charging -> "Case charging (${state.caseBattery.text()})"
+                    else -> "Buds charging (${state.left.text()} / ${state.right.text()})"
+                },
+            )
+        }
+        wasAnyCharging = anyChg
+
+        if (state.wearingAny && MediaKeys.isPlaying(this)) {
+            if (lastPlaybackTickAt > 0L) {
+                usage.addPlaybackMs(now - lastPlaybackTickAt)
+            }
+            lastPlaybackTickAt = now
+        } else {
+            lastPlaybackTickAt = 0L
+        }
+
+        // Feed smart battery estimators (only while not charging)
         if (!state.left.charging) state.left.percent?.let { estimatorLeft.record(it, now) }
             else estimatorLeft.reset()
         if (!state.right.charging) state.right.percent?.let { estimatorRight.record(it, now) }
@@ -213,6 +245,7 @@ class PodMonitorService : Service() {
             if (budRemoved && MediaKeys.isPlaying(this)) {
                 MediaKeys.pause(this)
                 pausedByUs = true
+                usage.recordInterruption("Paused · bud removed")
             } else if (budInserted && pausedByUs) {
                 MediaKeys.play(this)
                 pausedByUs = false
@@ -374,6 +407,29 @@ class PodMonitorService : Service() {
 
         fun setAncMode(mode: com.podpal.core.AncMode) {
             instance?.aap?.setAncMode(mode)
+        }
+
+        /**
+         * Dual-Device Quick Switch: pulls classic A2DP + HFP audio back
+         * to this phone from a laptop/iPad in 1 tap.
+         */
+        fun quickSwitchToPhone(context: Context, onResult: ((Boolean) -> Unit)? = null) {
+            val appCtx = context.applicationContext
+            val link = PodLink(appCtx)
+            link.start()
+            val h = Handler(Looper.getMainLooper())
+            h.postDelayed(
+                {
+                    val device = link.bondedPods()
+                    val ok = if (device != null) link.requestConnect(device) else false
+                    if (ok) {
+                        UsageTracker(appCtx).recordQuickSwitch(device?.name ?: "AirPods")
+                    }
+                    onResult?.invoke(ok)
+                    h.postDelayed({ link.stop() }, 2_000L)
+                },
+                450L,
+            )
         }
 
         fun leftEstimate(percent: Int?): String? =

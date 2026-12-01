@@ -39,6 +39,7 @@ import com.podpal.core.ScanStats
 import com.podpal.core.SmartBatteryEstimator
 import com.podpal.data.BatteryHistory
 import com.podpal.data.Prefs
+import com.podpal.data.UsageTracker
 import com.podpal.databinding.ActivityMainBinding
 import com.podpal.service.PodMonitorService
 import kotlinx.coroutines.Job
@@ -51,9 +52,11 @@ class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
     private lateinit var prefs: Prefs
     private lateinit var history: BatteryHistory
+    private lateinit var usage: UsageTracker
     private var diagnosticsJob: Job? = null
     private var currentAncMode: AncMode = AncMode.OFF
     private var heroCardVisible = false
+    private var menuOpen = false
 
     private val permissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
@@ -71,6 +74,7 @@ class MainActivity : AppCompatActivity() {
         setContentView(binding.root)
         prefs = Prefs(this)
         history = BatteryHistory(this)
+        usage = UsageTracker(this)
         history.seedLastKnown(prefs)
 
         setupAppleTouchInteractions()
@@ -139,17 +143,84 @@ class MainActivity : AppCompatActivity() {
         binding.btnQuickSettings.appleSpringEffect {
             startActivity(Intent(this, SettingsActivity::class.java))
         }
+        binding.cardTimeline.appleSpringEffect {
+            startActivity(Intent(this, InsightsActivity::class.java))
+        }
+        binding.btnInsights.appleSpringEffect {
+            closeFloatingMenu()
+            startActivity(Intent(this, InsightsActivity::class.java))
+        }
+        binding.btnQuickSwitch.appleSpringEffect {
+            closeFloatingMenu()
+            Toast.makeText(this, "Switching AirPods audio to this phone…", Toast.LENGTH_SHORT).show()
+            PodMonitorService.quickSwitchToPhone(this) { ok ->
+                val msg = if (ok) "Audio switch requested" else "Pair AirPods first to switch"
+                Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+            }
+        }
+        binding.btnMenuToggle.appleSpringEffect {
+            if (menuOpen) closeFloatingMenu() else openFloatingMenu()
+        }
+        binding.menuScrim.setOnClickListener { closeFloatingMenu() }
+
         binding.btnSettings.appleSpringEffect {
+            closeFloatingMenu()
             startActivity(Intent(this, SettingsActivity::class.java))
         }
         binding.btnRing.appleSpringEffect {
+            closeFloatingMenu()
             startActivity(Intent(this, FindActivity::class.java))
         }
-        binding.btnAssistant.appleSpringEffect { launchAssistant() }
-        binding.btnToggle.setOnClickListener { toggleMonitoring() }
+        binding.btnAssistant.appleSpringEffect {
+            closeFloatingMenu()
+            launchAssistant()
+        }
+        binding.btnToggleRow.appleSpringEffect {
+            closeFloatingMenu()
+            toggleMonitoring()
+        }
         binding.cardLeftPod.appleSpringEffect()
         binding.cardCase.appleSpringEffect()
         binding.cardRightPod.appleSpringEffect()
+    }
+
+    private fun openFloatingMenu() {
+        if (menuOpen) return
+        menuOpen = true
+        binding.menuScrim.visibility = View.VISIBLE
+        binding.menuScrim.animate().alpha(1f).setDuration(200).start()
+        binding.btnMenuToggle.animate().rotation(45f).setDuration(240).setInterpolator(iosSpring).start()
+
+        binding.floatingMenuStack.visibility = View.VISIBLE
+        val count = binding.floatingMenuStack.childCount
+        for (i in 0 until count) {
+            val child = binding.floatingMenuStack.getChildAt(i)
+            child.alpha = 0f
+            child.translationY = 28f
+            child.scaleX = 0.92f
+            child.scaleY = 0.92f
+            val reverseDelay = (count - 1 - i) * 32L
+            child.animate()
+                .alpha(1f).translationY(0f).scaleX(1f).scaleY(1f)
+                .setStartDelay(reverseDelay)
+                .setDuration(260)
+                .setInterpolator(iosSpring)
+                .start()
+        }
+    }
+
+    private fun closeFloatingMenu() {
+        if (!menuOpen) return
+        menuOpen = false
+        binding.btnMenuToggle.animate().rotation(0f).setDuration(220).setInterpolator(iosSpring).start()
+        binding.menuScrim.animate().alpha(0f).setDuration(180).withEndAction {
+            binding.menuScrim.visibility = View.GONE
+        }.start()
+        binding.floatingMenuStack.animate().alpha(0f).translationY(16f).setDuration(180).withEndAction {
+            binding.floatingMenuStack.visibility = View.GONE
+            binding.floatingMenuStack.alpha = 1f
+            binding.floatingMenuStack.translationY = 0f
+        }.start()
     }
 
     // ─── NOISE CONTROL ────────────────────────────────────────────────────────
@@ -220,13 +291,19 @@ class MainActivity : AppCompatActivity() {
     // ─── AUTO-PAUSE SWITCH ────────────────────────────────────────────────────
 
     private fun setupAutoPause() {
-        binding.switchAutoPause.isChecked = prefs.autoPause
-        binding.switchAutoPause.setOnCheckedChangeListener { _, isChecked ->
-            prefs.autoPause = isChecked
+        updateAutoPauseBadge()
+        binding.btnAutoPauseCard.appleSpringEffect {
+            prefs.autoPause = !prefs.autoPause
+            updateAutoPauseBadge()
         }
-        binding.btnAutoPauseCard.setOnClickListener {
-            binding.switchAutoPause.toggle()
-        }
+    }
+
+    private fun updateAutoPauseBadge() {
+        val on = prefs.autoPause
+        binding.tvAutoPauseBadge.text = if (on) "On" else "Off"
+        binding.tvAutoPauseBadge.setTextColor(
+            ContextCompat.getColor(this, if (on) R.color.apple_green else R.color.text_secondary),
+        )
     }
 
     // ─── PROGRESS RING ANIMATION ──────────────────────────────────────────────
@@ -246,7 +323,7 @@ class MainActivity : AppCompatActivity() {
     private fun animateCardEntrance() {
         if (heroCardVisible) return
         heroCardVisible = true
-        val cards = listOf(binding.heroCard, binding.ancContainer, binding.featuresCard)
+        val cards = listOf(binding.heroCard, binding.cardTimeline, binding.ancContainer)
         cards.forEachIndexed { index, view ->
             view.alpha = 0f
             view.translationY = 18f
@@ -263,7 +340,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        binding.switchAutoPause.isChecked = prefs.autoPause
+        updateAutoPauseBadge()
         render(PodMonitorService.state.value)
         diagnosticsJob?.cancel()
         diagnosticsJob = lifecycleScope.launch {
@@ -431,6 +508,10 @@ class MainActivity : AppCompatActivity() {
         }
 
         binding.batteryTimeline.setSamples(history.recent())
+        val play = UsageTracker.formatDuration(usage.playbackMsToday())
+        val intr = usage.interruptionsToday()
+        val conns = usage.connectionsToday()
+        binding.tvTimelineInsight.text = "Today: $play playback · $intr interruptions · $conns connections"
 
         // ── LEFT POD ──
         val left = state?.left?.percent ?: prefs.lastLeft().takeIf { it >= 0 }
