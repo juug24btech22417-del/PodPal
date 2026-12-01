@@ -361,61 +361,8 @@ class MainActivity : AppCompatActivity() {
     // ─── DIAGNOSTICS ──────────────────────────────────────────────────────────
 
     private fun renderDiagnostics() {
-        val view = binding.diagnostics
-        if (PodMonitorService.state.value != null) {
-            view.visibility = View.GONE; return
-        }
-        view.visibility = View.VISIBLE
-        val total = ScanStats.total.get()
-        val apple = ScanStats.apple.get()
-        val proximity = ScanStats.proximity.get()
-        val decoded = ScanStats.decoded.get()
-        val text = buildString {
-            append(
-                if (ScanStats.running) getString(R.string.diag_scanning, total, apple, proximity, decoded)
-                else getString(R.string.diag_stopped),
-            )
-            ScanStats.error?.let { append("\n").append(getString(R.string.diag_error, it)) }
-            ScanStats.config?.let { append("\n").append(getString(R.string.diag_config, it)) }
-            if (ScanStats.running) {
-                when {
-                    total == 0 -> append("\n").append(getString(R.string.diag_no_packets))
-                    proximity == 0 -> {
-                        append("\n").append(getString(R.string.diag_no_proximity))
-                        append("\n").append(getString(R.string.diag_retry))
-                        val types = ScanStats.typeSummary()
-                        if (types.isNotEmpty()) append("\n").append(getString(R.string.diag_types, types))
-                        append("\n").append(getString(R.string.diag_advertisers, NearbyLog.distinctCount()))
-                        NearbyLog.snapshot().sortedByDescending { it.rssi }.take(5).forEach { d ->
-                            append("\n").append(getString(R.string.diag_nearby, d.label(), d.typeLabel(), d.rssi))
-                        }
-                        pairedAirPodsHint()?.let { append("\n").append(it) }
-                        val raw = ScanStats.rawSummary()
-                        if (raw.isNotEmpty()) { append("\n").append(getString(R.string.diag_raw)); append("\n").append(raw) }
-                        append("\n").append(getString(R.string.diag_pairing_hint))
-                    }
-                    decoded == 0 -> {
-                        if (ScanStats.pairingMode.get() > 0 && ScanStats.linkStatus?.startsWith("paired") == true)
-                            append("\n").append(getString(R.string.diag_pairing_offline))
-                        if (ScanStats.pairingMode.get() > 0)
-                            append("\n").append(getString(R.string.diag_pairing_short, ScanStats.lastPairingModel ?: "AirPods"))
-                        else
-                            append("\n").append(getString(R.string.diag_rejected, ScanStats.lastReject ?: "unknown"))
-                        (ScanStats.lastProximityHex ?: ScanStats.lastAppleHex)?.let { h ->
-                            append("\n").append(getString(R.string.diag_hex, h))
-                        }
-                    }
-                }
-                ScanStats.linkStatus?.let { append("\n").append(getString(R.string.diag_link, it)) }
-                ScanStats.aapStatus?.let { append("\n").append(getString(R.string.diag_aap, it)) }
-                val history = ScanStats.configHistorySummary()
-                if (decoded == 0 && history.isNotEmpty()) {
-                    append("\n").append(getString(R.string.diag_config_history))
-                    append("\n").append(history)
-                }
-            }
-        }
-        view.text = text
+        // Keep the Apple-style dashboard clean; do not dump raw debug logs above the hero card.
+        binding.diagnostics.visibility = View.GONE
     }
 
     private var pairedHint: String? = null

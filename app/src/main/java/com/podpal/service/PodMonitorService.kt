@@ -102,6 +102,13 @@ class PodMonitorService : Service() {
             prefs.monitoring = true
             startScanning()
             handler.postDelayed(staleCheck, CHECK_INTERVAL_MS)
+        } else if (intent?.action == ACTION_KICK) {
+            // Bluetooth just connected: restart scanner/AAP immediately so there is no backoff wait.
+            scanner?.stop()
+            scanner = null
+            aap?.stop()
+            aap = null
+            startScanning()
         }
         return START_STICKY
     }
@@ -492,12 +499,18 @@ class PodMonitorService : Service() {
 
         const val ACTION_START = "com.podpal.action.START"
         const val ACTION_STOP = "com.podpal.action.STOP"
+        const val ACTION_KICK = "com.podpal.action.KICK"
 
         private val _state = MutableStateFlow<PodState?>(null)
         val state: StateFlow<PodState?> = _state.asStateFlow()
 
         fun start(context: Context) {
             val intent = Intent(context, PodMonitorService::class.java).setAction(ACTION_START)
+            ContextCompat.startForegroundService(context, intent)
+        }
+
+        fun kick(context: Context) {
+            val intent = Intent(context, PodMonitorService::class.java).setAction(ACTION_KICK)
             ContextCompat.startForegroundService(context, intent)
         }
 
