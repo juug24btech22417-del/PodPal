@@ -32,6 +32,16 @@ class Prefs(context: Context) {
         get() = sp.getBoolean(KEY_SMART_BATTERY, true)
         set(value) = sp.edit().putBoolean(KEY_SMART_BATTERY, value).apply()
 
+    /** Wake Google Assistant / Gemini when pressing the AirPods stem. */
+    var stemAssistant: Boolean
+        get() = sp.getBoolean(KEY_STEM_ASSISTANT, true)
+        set(value) = sp.edit().putBoolean(KEY_STEM_ASSISTANT, value).apply()
+
+    /** Wire press type: 0x07 = Triple Press (default), 0x08 = Long Press. */
+    var stemTriggerType: Int
+        get() = sp.getInt(KEY_STEM_TRIGGER, 0x07)
+        set(value) = sp.edit().putInt(KEY_STEM_TRIGGER, value).apply()
+
     var casePopup: Boolean
         get() = sp.getBoolean(KEY_POPUP, true)
         set(value) = sp.edit().putBoolean(KEY_POPUP, value).apply()
@@ -93,6 +103,8 @@ class Prefs(context: Context) {
         const val KEY_THEME_MODE = "theme_mode"
         const val KEY_AUTO_PAUSE = "auto_pause"
         const val KEY_SMART_BATTERY = "smart_battery"
+        const val KEY_STEM_ASSISTANT = "stem_assistant"
+        const val KEY_STEM_TRIGGER = "stem_trigger"
         const val KEY_POPUP = "case_popup"
         const val KEY_LOW_BATTERY = "low_battery"
         const val KEY_CASE_FULL = "case_full"

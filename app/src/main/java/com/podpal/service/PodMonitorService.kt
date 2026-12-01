@@ -132,7 +132,39 @@ class PodMonitorService : Service() {
         // Second source: the pods' direct AAP connection. On ROMs that hand a
         // bad advertisement to the app this is the only path that carries a
         // real battery percentage.
-        aap = AapClient(this, ::onAdvertisement).also { it.start() }
+        aap = AapClient(this, ::onAdvertisement, ::onStemPress).also { it.start() }
+    }
+
+    private fun onStemPress(pressType: Int, bud: Int) {
+        if (!prefs.stemAssistant) return
+        if (pressType != prefs.stemTriggerType) return
+        handler.post {
+            wakeAssistant()
+        }
+    }
+
+    private fun wakeAssistant() {
+        val candidates = listOf(
+            Intent(Intent.ACTION_VOICE_COMMAND),
+            Intent(Intent.ACTION_ASSIST),
+        )
+        for (intent in candidates) {
+            try {
+                startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                return
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    private fun applyStemConfig() {
+        val mask = if (!prefs.stemAssistant) {
+            0x00
+        } else when (prefs.stemTriggerType) {
+            AapClient.STEM_LONG -> 0x08
+            else -> 0x04 // Triple press
+        }
+        aap?.setStemConfig(mask)
     }
 
     private fun onAdvertisement(incoming: PodState) {
@@ -152,6 +184,7 @@ class PodMonitorService : Service() {
         if (!wasConnected) {
             wasConnected = true
             usage.recordConnection(true, state.modelName)
+            applyStemConfig()
         }
         val anyChg = state.left.charging || state.right.charging || state.caseBattery.charging
         if (anyChg && !wasAnyCharging) {
@@ -407,6 +440,10 @@ class PodMonitorService : Service() {
 
         fun setAncMode(mode: com.podpal.core.AncMode) {
             instance?.aap?.setAncMode(mode)
+        }
+
+        fun syncStemConfig() {
+            instance?.applyStemConfig()
         }
 
         /**
