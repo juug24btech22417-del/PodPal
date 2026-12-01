@@ -23,15 +23,20 @@ class PodWidgetProvider : AppWidgetProvider() {
 
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
-        if (intent.action == ACTION_CYCLE_ANC) {
-            val current = PodMonitorService.state.value?.ancMode ?: AncMode.OFF
-            val next = when (current) {
-                AncMode.NOISE_CANCELLATION -> AncMode.TRANSPARENCY
-                AncMode.TRANSPARENCY, AncMode.ADAPTIVE -> AncMode.OFF
-                AncMode.OFF -> AncMode.NOISE_CANCELLATION
+        when (intent.action) {
+            ACTION_CYCLE_ANC -> {
+                val current = PodMonitorService.state.value?.ancMode ?: AncMode.OFF
+                val next = when (current) {
+                    AncMode.NOISE_CANCELLATION -> AncMode.TRANSPARENCY
+                    AncMode.TRANSPARENCY, AncMode.ADAPTIVE -> AncMode.OFF
+                    AncMode.OFF -> AncMode.NOISE_CANCELLATION
+                }
+                PodMonitorService.setAncMode(next)
+                refreshAll(context)
             }
-            PodMonitorService.setAncMode(next)
-            refreshAll(context)
+            ACTION_QUICK_SWITCH -> {
+                PodMonitorService.quickSwitchToPhone(context)
+            }
         }
     }
 
@@ -41,6 +46,7 @@ class PodWidgetProvider : AppWidgetProvider() {
 
     companion object {
         const val ACTION_CYCLE_ANC = "com.podpal.widget.CYCLE_ANC"
+        const val ACTION_QUICK_SWITCH = "com.podpal.widget.QUICK_SWITCH"
 
         fun refreshAll(context: Context) {
             val manager = AppWidgetManager.getInstance(context)
@@ -133,6 +139,14 @@ class PodWidgetProvider : AppWidgetProvider() {
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
             views.setOnClickPendingIntent(R.id.widgetAncPill, ancIntent)
+
+            val switchIntent = PendingIntent.getBroadcast(
+                context,
+                204,
+                Intent(context, PodWidgetProvider::class.java).setAction(ACTION_QUICK_SWITCH),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+            views.setOnClickPendingIntent(R.id.widgetSwitchPill, switchIntent)
 
             val left = live?.left?.percent ?: prefs.lastLeft()
             val leftChg = live?.left?.charging ?: prefs.lastLeftCharging()
