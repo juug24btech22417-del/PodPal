@@ -34,6 +34,7 @@ import com.podpal.R
 import com.podpal.core.AncMode
 import com.podpal.core.NearbyLog
 import com.podpal.core.Placement
+import com.podpal.core.PodModels
 import com.podpal.core.PodState
 import com.podpal.core.ScanStats
 import com.podpal.core.SmartBatteryEstimator
@@ -473,8 +474,10 @@ class MainActivity : AppCompatActivity() {
     // ─── RENDER ───────────────────────────────────────────────────────────────
 
     private fun render(state: PodState?) {
+        val modelId = state?.modelId ?: prefs.modelId
+        val model = PodModels.byId(modelId)
         binding.title.text = state?.modelName ?: prefs.lastName()
-        binding.tvDeviceModel.text = "AirPods Pro (1st generation)"
+        binding.tvDeviceModel.text = model?.name ?: PodModels.nameOf(modelId)
 
         val green = ContextCompat.getColor(this, R.color.apple_green)
         val blue = ContextCompat.getColor(this, R.color.apple_blue)
@@ -534,6 +537,8 @@ class MainActivity : AppCompatActivity() {
         }
         binding.tvLeftPlacement.text = leftText
         binding.tvLeftPlacement.setTextColor(leftColor)
+        binding.cardLeftPod.contentDescription =
+            "Left AirPod ${if (left != null) "$left percent" else "unknown"}, $leftText"
 
         val leftEst = if (prefs.smartBattery && !leftCharging && left != null) {
             PodMonitorService.leftEstimate(left) ?: SmartBatteryEstimator.baselineEstimate(left, false)
@@ -562,6 +567,8 @@ class MainActivity : AppCompatActivity() {
         }
         binding.tvRightPlacement.text = rightText
         binding.tvRightPlacement.setTextColor(rightColor)
+        binding.cardRightPod.contentDescription =
+            "Right AirPod ${if (right != null) "$right percent" else "unknown"}, $rightText"
 
         val rightEst = if (prefs.smartBattery && !rightCharging && right != null) {
             PodMonitorService.rightEstimate(right) ?: SmartBatteryEstimator.baselineEstimate(right, false)
