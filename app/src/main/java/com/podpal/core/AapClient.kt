@@ -40,6 +40,7 @@ import java.io.IOException
 class AapClient(
     private val context: Context,
     private val onState: (PodState) -> Unit,
+    private val onStemPress: ((pressType: Int, bud: Int) -> Unit)? = null,
 ) {
 
     @Volatile
@@ -291,8 +292,28 @@ class AapClient(
             CMD_BATTERY -> handleBattery(payload)
             CMD_EAR_DETECTION -> handleEars(payload)
             CMD_SETTING -> handleSetting(payload)
+            CMD_STEM_PRESS -> handleStemPress(payload)
             else -> Unit
         }
+    }
+
+    private fun handleStemPress(payload: ByteArray) {
+        if (payload.size < 2) return
+        val pressType = payload[0].toInt() and 0xFF
+        val bud = payload[1].toInt() and 0xFF
+        Log.i(TAG, "AAP STEM_PRESS: type=0x%02X bud=0x%02X".format(pressType, bud))
+        onStemPress?.invoke(pressType, bud)
+    }
+
+    /** Claims/unclaims raw stem press notifications (0x39). mask: 0x04=Triple, 0x08=Long, 0x00=Stock. */
+    fun setStemConfig(claimedPressMask: Int) {
+        val packet = byteArrayOf(
+            0x04, 0x00, 0x04, 0x00,
+            0x09, 0x00,
+            SETTING_RAW_GESTURES, (claimedPressMask and 0x0F).toByte(),
+            0x00, 0x00, 0x00,
+        )
+        sendPacket(packet)
     }
 
     private fun handleSetting(payload: ByteArray) {
@@ -480,7 +501,7 @@ class AapClient(
         }
     }
 
-    private companion object {
+    companion object {
         const val TAG = "PodPalAap"
 
         /** AAP lives on this BR/EDR L2CAP PSM (CAPod's AapConnection.PSM). */
@@ -526,7 +547,14 @@ class AapClient(
         const val CMD_BATTERY = 0x0004
         const val CMD_EAR_DETECTION = 0x0006
         const val CMD_SETTING = 0x0009
+        const val CMD_STEM_PRESS = 0x0019
         const val SETTING_LISTEN_MODE = 0x0D
+        const val SETTING_RAW_GESTURES: Byte = 0x39
+
+        const val STEM_SINGLE = 0x05
+        const val STEM_DOUBLE = 0x06
+        const val STEM_TRIPLE = 0x07
+        const val STEM_LONG = 0x08
 
         const val BATTERY_SINGLE = 0x01
         const val BATTERY_RIGHT = 0x02

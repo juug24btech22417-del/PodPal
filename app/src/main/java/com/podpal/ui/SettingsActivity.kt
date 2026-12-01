@@ -8,9 +8,11 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.podpal.R
+import com.podpal.core.AapClient
 import com.podpal.core.PodModels
 import com.podpal.data.Prefs
 import com.podpal.databinding.ActivitySettingsBinding
+import com.podpal.service.PodMonitorService
 import com.podpal.ui.widget.PodWidgetProvider
 
 class SettingsActivity : AppCompatActivity() {
@@ -28,6 +30,7 @@ class SettingsActivity : AppCompatActivity() {
 
         binding.switchAutoPause.isChecked = prefs.autoPause
         binding.switchSmartBattery.isChecked = prefs.smartBattery
+        binding.switchStemAssistant.isChecked = prefs.stemAssistant
         binding.switchPopup.isChecked = prefs.casePopup
         binding.switchLowBattery.isChecked = prefs.lowBatteryAlert
         binding.switchCaseFull.isChecked = prefs.caseFullAlert
@@ -36,6 +39,11 @@ class SettingsActivity : AppCompatActivity() {
 
         binding.switchAutoPause.setOnCheckedChangeListener { _, checked -> prefs.autoPause = checked }
         binding.switchSmartBattery.setOnCheckedChangeListener { _, checked -> prefs.smartBattery = checked }
+        binding.switchStemAssistant.setOnCheckedChangeListener { _, checked ->
+            prefs.stemAssistant = checked
+            PodMonitorService.syncStemConfig()
+        }
+        binding.rowStemGesture.setOnClickListener { pickStemGesture() }
         binding.switchPopup.setOnCheckedChangeListener { _, checked -> prefs.casePopup = checked }
         binding.switchLowBattery.setOnCheckedChangeListener { _, checked -> prefs.lowBatteryAlert = checked }
         binding.switchCaseFull.setOnCheckedChangeListener { _, checked -> prefs.caseFullAlert = checked }
@@ -81,9 +89,32 @@ class SettingsActivity : AppCompatActivity() {
         super.onResume()
         renderTheme()
         binding.rowModelValue.text = PodModels.nameOf(prefs.modelId)
+        binding.rowStemGestureValue.text = stemGestureLabel(prefs.stemTriggerType)
         binding.rowOverlayValue.setText(
             if (Settings.canDrawOverlays(this)) R.string.overlay_granted else R.string.overlay_needed,
         )
+    }
+
+    private fun stemGestureLabel(type: Int): String = when (type) {
+        AapClient.STEM_LONG -> "Long Press"
+        else -> "Triple Press"
+    }
+
+    private fun pickStemGesture() {
+        val options = arrayOf("Triple Press", "Long Press")
+        val values = intArrayOf(AapClient.STEM_TRIPLE, AapClient.STEM_LONG)
+        val current = values.indexOf(prefs.stemTriggerType).coerceAtLeast(0)
+
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.stem_gesture_title)
+            .setSingleChoiceItems(options, current) { dialog, which ->
+                prefs.stemTriggerType = values[which]
+                binding.rowStemGestureValue.text = options[which]
+                PodMonitorService.syncStemConfig()
+                dialog.dismiss()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
     private fun pickModel() {
