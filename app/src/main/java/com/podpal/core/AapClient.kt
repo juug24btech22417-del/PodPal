@@ -59,6 +59,10 @@ class AapClient(
     private var rightInEar = false
     private var leftPlacement = Placement.OUTSIDE
     private var rightPlacement = Placement.OUTSIDE
+    @Volatile
+    private var primaryIsLeft = true
+    private var rawPrimaryPlacement = Placement.OUTSIDE
+    private var rawSecondaryPlacement = Placement.OUTSIDE
     private var ancMode = AncMode.OFF
 
     private var modelId = PodModels.ANY
@@ -291,6 +295,7 @@ class AapClient(
         when (command) {
             CMD_BATTERY -> handleBattery(payload)
             CMD_EAR_DETECTION -> handleEars(payload)
+            CMD_BUD_ROLE -> handleBudRole(payload)
             CMD_SETTING -> handleSetting(payload)
             CMD_STEM_PRESS -> handleStemPress(payload)
             else -> Unit
@@ -407,18 +412,44 @@ class AapClient(
         if (sawSomething) emit()
     }
 
+    private fun handleBudRole(payload: ByteArray) {
+        if (payload.size < 4) return
+        if ((payload[1].toInt() and 0xFF) != 0x00) return
+        val podId = payload[0].toInt() and 0xFF
+        val isLeft = when (podId) {
+            0x01 -> true
+            0x02 -> false
+            else -> return
+        }
+        if (primaryIsLeft != isLeft) {
+            primaryIsLeft = isLeft
+            applyMappedPlacements()
+            emit()
+        }
+    }
+
+    fun updatePrimaryIsLeft(isLeft: Boolean) {
+        if (primaryIsLeft != isLeft) {
+            primaryIsLeft = isLeft
+            applyMappedPlacements()
+        }
+    }
+
     private fun handleEars(payload: ByteArray) {
         if (payload.size < 2) return
         val primary = payload[0].toInt() and 0xFF
         val secondary = payload[1].toInt() and 0xFF
-        val pPlacement = decodePlacement(primary)
-        val sPlacement = decodePlacement(secondary)
-
-        leftPlacement = pPlacement
-        rightPlacement = sPlacement
-        leftInEar = pPlacement == Placement.IN_EAR
-        rightInEar = sPlacement == Placement.IN_EAR
+        rawPrimaryPlacement = decodePlacement(primary)
+        rawSecondaryPlacement = decodePlacement(secondary)
+        applyMappedPlacements()
         emit()
+    }
+
+    private fun applyMappedPlacements() {
+        leftPlacement = if (primaryIsLeft) rawPrimaryPlacement else rawSecondaryPlacement
+        rightPlacement = if (primaryIsLeft) rawSecondaryPlacement else rawPrimaryPlacement
+        leftInEar = leftPlacement == Placement.IN_EAR
+        rightInEar = rightPlacement == Placement.IN_EAR
     }
 
     private fun decodePlacement(wireValue: Int): Placement = when (wireValue) {
@@ -446,7 +477,7 @@ class AapClient(
                 left = l,
                 right = r,
                 caseBattery = c,
-                primaryIsLeft = true,
+                primaryIsLeft = primaryIsLeft,
                 leftInEar = leftInEar,
                 rightInEar = rightInEar,
                 lidOpen = lid,
@@ -546,6 +577,7 @@ class AapClient(
 
         const val CMD_BATTERY = 0x0004
         const val CMD_EAR_DETECTION = 0x0006
+        const val CMD_BUD_ROLE = 0x0008
         const val CMD_SETTING = 0x0009
         const val CMD_STEM_PRESS = 0x0019
         const val SETTING_LISTEN_MODE = 0x0D
