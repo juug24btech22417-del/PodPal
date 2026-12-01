@@ -123,7 +123,7 @@ class PodWidgetProvider : AppWidgetProvider() {
             val live = PodMonitorService.state.value
             val views = RemoteViews(context.packageName, R.layout.widget_pod)
 
-            views.setTextViewText(R.id.widgetTitle, live?.modelName ?: prefs.lastName())
+            views.setTextViewText(R.id.widgetTitle, prefs.displayName(live?.modelName))
 
             val ancLabel = when (live?.ancMode) {
                 AncMode.NOISE_CANCELLATION -> "ANC: On"

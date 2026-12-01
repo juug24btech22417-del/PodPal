@@ -144,6 +144,7 @@ class MainActivity : AppCompatActivity() {
         binding.btnQuickSettings.appleSpringEffect {
             startActivity(Intent(this, SettingsActivity::class.java))
         }
+        binding.title.setOnClickListener { showRenameDialog() }
         binding.cardTimeline.appleSpringEffect {
             startActivity(Intent(this, InsightsActivity::class.java))
         }
@@ -418,12 +419,39 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun showRenameDialog() {
+        val current = prefs.displayName(PodMonitorService.state.value?.modelName)
+        val input = android.widget.EditText(this).apply {
+            setText(current)
+            setSelection(text.length)
+            hint = "AirPods name"
+            setSingleLine(true)
+            val pad = (20 * resources.displayMetrics.density).toInt()
+            setPadding(pad, pad / 2, pad, pad / 2)
+        }
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+            .setTitle("AirPods Name")
+            .setView(input)
+            .setPositiveButton("Save") { _, _ ->
+                prefs.customName = input.text?.toString()
+                render(PodMonitorService.state.value)
+                com.podpal.ui.widget.PodWidgetProvider.refreshAll(this)
+            }
+            .setNeutralButton("Reset") { _, _ ->
+                prefs.customName = null
+                render(PodMonitorService.state.value)
+                com.podpal.ui.widget.PodWidgetProvider.refreshAll(this)
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
     // ─── RENDER ───────────────────────────────────────────────────────────────
 
     private fun render(state: PodState?) {
         val modelId = state?.modelId ?: prefs.modelId
         val model = PodModels.byId(modelId)
-        binding.title.text = state?.modelName ?: prefs.lastName()
+        binding.title.text = prefs.displayName(state?.modelName)
         binding.tvDeviceModel.text = model?.name ?: PodModels.nameOf(modelId)
 
         val green = ContextCompat.getColor(this, R.color.apple_green)
