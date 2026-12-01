@@ -30,7 +30,10 @@ class InsightsActivity : AppCompatActivity() {
         usage = UsageTracker(this)
         history = BatteryHistory(this)
 
-        binding.toolbar.setNavigationOnClickListener { finish() }
+        binding.toolbar.setNavigationOnClickListener {
+            Haptics.tick(it)
+            finish()
+        }
     }
 
     override fun onResume() {

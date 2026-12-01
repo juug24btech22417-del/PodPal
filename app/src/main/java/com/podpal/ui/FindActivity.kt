@@ -28,9 +28,13 @@ class FindActivity : AppCompatActivity() {
         setContentView(binding.root)
         prefs = Prefs(this)
 
-        binding.toolbar.setNavigationOnClickListener { finish() }
+        binding.toolbar.setNavigationOnClickListener {
+            Haptics.tick(it)
+            finish()
+        }
 
         binding.btnRing.setOnClickListener {
+            Haptics.confirm(this)
             sound.start()
             binding.btnRing.setEnabled(false)
             binding.btnStop.setEnabled(true)
@@ -38,9 +42,13 @@ class FindActivity : AppCompatActivity() {
             handler.postDelayed(stopRinging, MAX_RING_MS)
         }
 
-        binding.btnStop.setOnClickListener { stopSound() }
+        binding.btnStop.setOnClickListener {
+            Haptics.tap(it)
+            stopSound()
+        }
 
         binding.btnMaps.setOnClickListener {
+            Haptics.tap(it)
             val latitude = prefs.lastLatitude()
             val longitude = prefs.lastLongitude()
             if (latitude == 0.0 && longitude == 0.0) {
