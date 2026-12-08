@@ -1,5 +1,7 @@
 package com.podpal.ui
 
+import android.animation.ObjectAnimator
+import android.animation.ValueAnimator
 import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
@@ -7,6 +9,7 @@ import android.os.Looper
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.view.animation.AccelerateDecelerateInterpolator
 import android.view.animation.PathInterpolator
 import android.widget.ImageView
 import android.widget.TextView
@@ -17,6 +20,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.google.android.material.progressindicator.LinearProgressIndicator
 import com.podpal.R
+import com.podpal.core.PodColors
 import com.podpal.core.PodModels
 import com.podpal.core.PodState
 import com.podpal.data.Prefs
@@ -35,6 +39,7 @@ class PopupActivity : AppCompatActivity() {
     private val handler = Handler(Looper.getMainLooper())
     private val dismissRunnable = Runnable { animateOutAndFinish() }
     private val iosSpring = PathInterpolator(0.22f, 1f, 0.36f, 1f)
+    private val showcaseAnimators = mutableListOf<ObjectAnimator>()
     private var closing = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -81,16 +86,58 @@ class PopupActivity : AppCompatActivity() {
         binding.popupBackdrop.alpha = 0f
         binding.popupBackdrop.animate().alpha(1f).setDuration(240).start()
 
+        binding.popupCard.translationY = 420f
         binding.popupCard.alpha = 0f
-        binding.popupCard.scaleX = 0.96f
-        binding.popupCard.scaleY = 0.96f
         binding.popupCard.animate()
+            .translationY(0f)
             .alpha(1f)
-            .scaleX(1f)
-            .scaleY(1f)
-            .setDuration(300)
+            .setDuration(360)
             .setInterpolator(iosSpring)
             .start()
+
+        // Synchronized slow 3D axis turn + subtle hover on the original studio renders
+        startShowcase(binding.ivPopupLeft)
+        startShowcase(binding.ivPopupRight)
+        startShowcase(binding.ivPopupCase)
+        startShowcase(binding.ivPopupSingle)
+    }
+
+    private fun startShowcase(view: View) {
+        view.cameraDistance = 12000f * resources.displayMetrics.density
+        view.scaleX = 0.90f
+        view.scaleY = 0.90f
+        view.animate()
+            .scaleX(1f)
+            .scaleY(1f)
+            .setDuration(420)
+            .setInterpolator(iosSpring)
+            .start()
+
+        val ease = AccelerateDecelerateInterpolator()
+        val yawAnim = ObjectAnimator.ofFloat(view, View.ROTATION_Y, -22f, 22f).apply {
+            duration = 2800L
+            repeatCount = ValueAnimator.INFINITE
+            repeatMode = ValueAnimator.REVERSE
+            interpolator = ease
+            start()
+        }
+        val pitchAnim = ObjectAnimator.ofFloat(view, View.ROTATION_X, -4f, 4f).apply {
+            duration = 3400L
+            repeatCount = ValueAnimator.INFINITE
+            repeatMode = ValueAnimator.REVERSE
+            interpolator = ease
+            start()
+        }
+        val floatAnim = ObjectAnimator.ofFloat(view, View.TRANSLATION_Y, 0f, -8f).apply {
+            duration = 2200L
+            repeatCount = ValueAnimator.INFINITE
+            repeatMode = ValueAnimator.REVERSE
+            interpolator = ease
+            start()
+        }
+        showcaseAnimators += yawAnim
+        showcaseAnimators += pitchAnim
+        showcaseAnimators += floatAnim
     }
 
     private fun animateOutAndFinish() {
@@ -99,10 +146,9 @@ class PopupActivity : AppCompatActivity() {
         handler.removeCallbacks(dismissRunnable)
         binding.popupBackdrop.animate().alpha(0f).setDuration(180).start()
         binding.popupCard.animate()
+            .translationY(380f)
             .alpha(0f)
-            .scaleX(0.96f)
-            .scaleY(0.96f)
-            .setDuration(180)
+            .setDuration(200)
             .withEndAction { finish() }
             .start()
     }
@@ -122,7 +168,9 @@ class PopupActivity : AppCompatActivity() {
             else -> getString(R.string.status_connected)
         }
 
+        binding.popupDualShowcase.visibility = if (isSingle) View.GONE else View.VISIBLE
         binding.popupDualBatteries.visibility = if (isSingle) View.GONE else View.VISIBLE
+        binding.ivPopupSingle.visibility = if (isSingle) View.VISIBLE else View.GONE
         binding.popupSingleBattery.visibility = if (isSingle) View.VISIBLE else View.GONE
 
         val colorCode = state?.colorCode?.takeIf { it >= 0 } ?: prefs.lastColor()
@@ -131,14 +179,10 @@ class PopupActivity : AppCompatActivity() {
         } else {
             prefs.lastCaseCharging()
         }
-        binding.airpods3dView.setDevice(
-            model = model,
-            colorCode = colorCode,
-            lidOpen = state?.lidOpen ?: true,
-            caseCharging = cChg,
-        )
 
         if (isSingle) {
+            binding.ivPopupSingle.setImageResource(model?.singleIcon ?: R.drawable.pod_max)
+            PodColors.applyHeadsetTint(binding.ivPopupSingle, model, colorCode)
             val singleKnown = state?.left?.percent != null || state?.left?.charging == true ||
                 state?.right?.percent != null || state?.right?.charging == true
             val pct = state?.left?.percent ?: state?.right?.percent ?: prefs.lastLeft().takeIf { it >= 0 }
@@ -149,6 +193,10 @@ class PopupActivity : AppCompatActivity() {
             }
             bindMetric(binding.tvPopupSinglePct, binding.ivPopupSingleBolt, binding.pbPopupSingle, pct, chg)
         } else {
+            binding.ivPopupLeft.setImageResource(model?.leftIcon ?: R.drawable.pod_pro_left)
+            binding.ivPopupRight.setImageResource(model?.rightIcon ?: R.drawable.pod_pro_right)
+            binding.ivPopupCase.setImageResource(model?.caseIcon ?: R.drawable.pod_pro_case)
+
             val l = state?.left?.percent ?: prefs.lastLeft().takeIf { it >= 0 }
             val lChg = if (state?.left?.percent != null || state?.left?.charging == true) {
                 state.left.charging
@@ -188,18 +236,10 @@ class PopupActivity : AppCompatActivity() {
         bar.setProgressCompat(percent ?: if (charging) 100 else 0, true)
     }
 
-    override fun onResume() {
-        super.onResume()
-        binding.airpods3dView.onResume()
-    }
-
-    override fun onPause() {
-        binding.airpods3dView.onPause()
-        super.onPause()
-    }
-
     override fun onDestroy() {
         handler.removeCallbacks(dismissRunnable)
+        showcaseAnimators.forEach { it.cancel() }
+        showcaseAnimators.clear()
         super.onDestroy()
     }
 
