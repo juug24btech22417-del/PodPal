@@ -418,6 +418,40 @@
                     android:layout_marginHorizontal="16dp"
                     android:background="@color/divider" />
 
+                <!-- Preview Case Popup -->
+                <LinearLayout
+                    android:id="@+id/rowPreviewPopup"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="16dp"
+                    android:paddingVertical="14dp">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Preview case popup"
+                        android:textColor="@color/apple_blue"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <ImageView
+                        android:layout_width="14dp"
+                        android:layout_height="14dp"
+                        android:contentDescription="@null"
+                        android:rotation="180"
+                        android:src="@drawable/ic_back"
+                        app:tint="@color/text_tertiary" />
+                </LinearLayout>
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1px"
+                    android:layout_marginHorizontal="16dp"
+                    android:background="@color/divider" />
+
                 <!-- Low Battery -->
                 <LinearLayout
                     android:layout_width="match_parent"

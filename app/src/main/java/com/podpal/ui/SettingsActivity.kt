@@ -74,6 +74,10 @@ class SettingsActivity : AppCompatActivity() {
             Haptics.tap(it)
             startActivity(Intent(this, AboutPodsActivity::class.java))
         }
+        binding.rowPreviewPopup.setOnClickListener {
+            Haptics.tap(it)
+            startActivity(Intent(this, PopupActivity::class.java))
+        }
         binding.rowOverlay.setOnClickListener { openOverlaySettings() }
         binding.rowBattery.setOnClickListener { openBatterySettings() }
         binding.rowSound.setOnClickListener {
