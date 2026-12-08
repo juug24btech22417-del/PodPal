@@ -124,7 +124,7 @@ class Notifier(private val context: Context) {
                         ?: SmartBatteryEstimator.baselineEstimate(pct, isCase = false),
                 )
             } else null
-            views.setImageViewResource(R.id.notifIconLeft, R.drawable.ic_pod)
+            views.setImageViewResource(R.id.notifIconLeft, model?.singleIcon ?: R.drawable.pod_max)
             bindRow(
                 R.id.notifBarLeftBlue, R.id.notifBarLeftGreen,
                 R.id.notifTextLeft, R.id.notifBadgeLeft,
@@ -135,7 +135,9 @@ class Notifier(private val context: Context) {
             return views
         }
 
-        views.setImageViewResource(R.id.notifIconLeft, R.drawable.ic_airpod_left)
+        views.setImageViewResource(R.id.notifIconLeft, model?.leftIcon ?: R.drawable.pod_pro_left)
+        views.setImageViewResource(R.id.notifIconRight, model?.rightIcon ?: R.drawable.pod_pro_right)
+        views.setImageViewResource(R.id.notifIconCase, model?.caseIcon ?: R.drawable.pod_pro_case)
         views.setViewVisibility(R.id.notifRowRight, View.VISIBLE)
         views.setViewVisibility(R.id.notifRowCase, View.VISIBLE)
 

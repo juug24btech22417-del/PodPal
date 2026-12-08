@@ -43,11 +43,11 @@
 
         <ImageView
             android:id="@+id/notifIconLeft"
-            android:layout_width="18dp"
-            android:layout_height="18dp"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
             android:contentDescription="@null"
-            android:src="@drawable/ic_airpod_left"
-            android:tint="@color/text_primary" />
+            android:scaleType="fitCenter"
+            android:src="@drawable/pod_pro_left" />
 
         <FrameLayout
             android:layout_width="0dp"
@@ -107,11 +107,11 @@
 
         <ImageView
             android:id="@+id/notifIconRight"
-            android:layout_width="18dp"
-            android:layout_height="18dp"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
             android:contentDescription="@null"
-            android:src="@drawable/ic_airpod_right"
-            android:tint="@color/text_primary" />
+            android:scaleType="fitCenter"
+            android:src="@drawable/pod_pro_right" />
 
         <FrameLayout
             android:layout_width="0dp"
@@ -171,11 +171,11 @@
 
         <ImageView
             android:id="@+id/notifIconCase"
-            android:layout_width="18dp"
-            android:layout_height="18dp"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
             android:contentDescription="@null"
-            android:src="@drawable/ic_airpods_case"
-            android:tint="@color/text_primary" />
+            android:scaleType="fitCenter"
+            android:src="@drawable/pod_pro_case" />
 
         <FrameLayout
             android:layout_width="0dp"
