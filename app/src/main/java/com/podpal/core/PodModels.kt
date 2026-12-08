@@ -77,4 +77,52 @@ object PodModels {
     fun byId(id: Int): PodModel? = all.firstOrNull { it.id == id }
 
     fun nameOf(id: Int): String = byId(id)?.name ?: "AirPods (%04X)".format(id)
+
+    /** Resolves Apple hardware model numbers (from AAP 0x001D) to [PodModel]. */
+    fun byModelNumber(modelNumber: String?): PodModel? {
+        val code = modelNumber?.trim()?.uppercase() ?: return null
+        val id = when (code) {
+            "A1523", "A1722" -> 0x0220
+            "A2031", "A2032" -> 0x0F20
+            "A2564", "A2565" -> 0x1320
+            "A3050", "A3053", "A3054" -> 0x1920
+            "A3055", "A3056", "A3057" -> 0x1B20
+            "A2083", "A2084" -> AIRPODS_PRO_1
+            "A2698", "A2699", "A2931" -> 0x1420
+            "A3047", "A3048", "A3049" -> 0x2420
+            "A2096" -> 0x0A20
+            "A3184" -> 0x1F20
+            "A2047", "A2048" -> 0x0B20
+            "A2576", "A2577" -> 0x1120
+            "A2512", "A2513" -> 0x1020
+            "A2871", "A2872" -> 0x1220
+            "A2924" -> 0x1720
+            "A1881" -> 0x0C20
+            else -> return null
+        }
+        return byId(id)
+    }
+
+    /** Infers the closest [PodModel] from a Bluetooth/device name when [modelId] is unknown. */
+    fun inferFromName(name: String?): PodModel? {
+        val label = name?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        val id = when {
+            label.contains("Beats Studio Pro", ignoreCase = true) -> 0x1720
+            label.contains("Beats Solo Pro", ignoreCase = true) -> 0x0C20
+            label.contains("Beats Fit Pro", ignoreCase = true) -> 0x1120
+            label.contains("Beats Studio Buds +", ignoreCase = true) -> 0x1220
+            label.contains("Beats Studio Buds", ignoreCase = true) -> 0x1020
+            label.contains("Powerbeats Pro", ignoreCase = true) -> 0x0B20
+            label.contains("Max", ignoreCase = true) -> 0x0A20
+            label.contains("Pro 2", ignoreCase = true) || label.contains("Pro (2", ignoreCase = true) -> 0x1420
+            label.contains("Pro", ignoreCase = true) -> AIRPODS_PRO_1
+            label.contains("4", ignoreCase = true) && label.contains("ANC", ignoreCase = true) -> 0x1B20
+            label.contains("AirPods 4", ignoreCase = true) || label.contains("(4th", ignoreCase = true) -> 0x1920
+            label.contains("AirPods 3", ignoreCase = true) || label.contains("(3rd", ignoreCase = true) -> 0x1320
+            label.contains("AirPods 2", ignoreCase = true) || label.contains("(2nd", ignoreCase = true) -> 0x0F20
+            label.contains("AirPods", ignoreCase = true) -> 0x0220
+            else -> return null
+        }
+        return byId(id)
+    }
 }

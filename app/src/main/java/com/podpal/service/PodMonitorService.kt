@@ -290,8 +290,16 @@ class PodMonitorService : Service() {
             else -> incoming.caseBattery
         }
         val lidOpen = incoming.lidOpen ?: previous.lidOpen
+        val modelId = if (incoming.modelId != 0) incoming.modelId else previous.modelId
+        val modelName = when {
+            isBle && previous.rssi == 0 && previous.modelName.isNotBlank() -> previous.modelName
+            incoming.modelName.isNotBlank() -> incoming.modelName
+            else -> previous.modelName
+        }
 
         return incoming.copy(
+            modelId = modelId,
+            modelName = modelName,
             left = left,
             right = right,
             caseBattery = caseBattery,

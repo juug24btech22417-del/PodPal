@@ -127,13 +127,15 @@ class PopupActivity : AppCompatActivity() {
     }
 
     private fun render(state: PodState?) {
-        val modelId = state?.modelId ?: prefs.modelId
+        val modelId = state?.modelId?.takeIf { it != PodModels.ANY } ?: prefs.modelId
         val model = PodModels.byId(modelId)
+            ?: PodModels.inferFromName(state?.modelName ?: prefs.lastName())
         val isSingle = model?.isSingleHeadset == true
 
         binding.title.text = prefs.displayName(state?.modelName)
         binding.tvPopupSubtitle.text = when {
             state == null -> model?.name ?: PodModels.nameOf(modelId)
+            isSingle -> getString(R.string.status_connected)
             state.lidOpen == true -> getString(R.string.status_case_open)
             state.wearingAny -> getString(R.string.status_in_ear)
             else -> getString(R.string.status_connected)

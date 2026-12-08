@@ -69,6 +69,7 @@ class AapClient(
     private var ancMode = AncMode.OFF
 
     private var modelId = PodModels.ANY
+    private var deviceName: String? = null
     private var deviceAddress = ""
 
     /** Which socket factory worked, for the diagnostics line. */
@@ -125,6 +126,7 @@ class AapClient(
                 continue
             }
             deviceAddress = device.address
+            deviceName = device.name?.takeIf { it.isNotBlank() }
             modelId = modelIdFor(device.name)
 
             // The proxy is asynchronous; a false "disconnected" before it is up
@@ -318,7 +320,14 @@ class AapClient(
     private fun handleDeviceInfo(payload: ByteArray) {
         val info = DeviceInfoParser.parse(payload) ?: return
         Log.i(TAG, "AAP DEVICE_INFO: model=${info.modelNumber} fw=${info.firmwareVersion} sn=${info.serialNumber}")
+        if (info.name.isNotBlank()) {
+            deviceName = info.name
+        }
+        PodModels.byModelNumber(info.modelNumber)?.let { resolved ->
+            modelId = resolved.id
+        }
         onDeviceInfo?.invoke(info)
+        emit()
     }
 
     private fun handleStemPress(payload: ByteArray) {
@@ -492,7 +501,7 @@ class AapClient(
         onState(
             PodState(
                 modelId = modelId,
-                modelName = PodModels.nameOf(modelId),
+                modelName = deviceName?.takeIf { it.isNotBlank() } ?: PodModels.nameOf(modelId),
                 left = l,
                 right = r,
                 caseBattery = c,
@@ -542,19 +551,8 @@ class AapClient(
     private fun le16(data: ByteArray, offset: Int): Int =
         (data[offset].toInt() and 0xFF) or ((data[offset + 1].toInt() and 0xFF) shl 8)
 
-    private fun modelIdFor(name: String?): Int {
-        val label = name ?: return PodModels.ANY
-        return when {
-            label.contains("Max", ignoreCase = true) -> 0x0A20
-            label.contains("Pro 2", ignoreCase = true) -> 0x1420
-            label.contains("Pro", ignoreCase = true) -> 0x0E20
-            label.contains("AirPods 4", ignoreCase = true) -> 0x1B20
-            label.contains("AirPods 3", ignoreCase = true) -> 0x1320
-            label.contains("AirPods 2", ignoreCase = true) -> 0x0F20
-            label.contains("AirPods", ignoreCase = true) -> 0x0220
-            else -> PodModels.ANY
-        }
-    }
+    private fun modelIdFor(name: String?): Int =
+        PodModels.inferFromName(name)?.id ?: PodModels.ANY
 
     companion object {
         const val TAG = "PodPalAap"
