@@ -1,51 +1,67 @@
 package com.podpal.ui
 
+import android.animation.ObjectAnimator
+import android.animation.ValueAnimator
 import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.view.Gravity
+import android.view.View
 import android.view.ViewGroup
+import android.view.animation.DecelerateInterpolator
+import android.view.animation.PathInterpolator
+import android.widget.ImageView
+import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import com.google.android.material.progressindicator.LinearProgressIndicator
 import com.podpal.R
+import com.podpal.core.PodModels
+import com.podpal.core.PodState
+import com.podpal.data.Prefs
 import com.podpal.databinding.ActivityPopupBinding
 import com.podpal.service.PodMonitorService
+import kotlinx.coroutines.launch
 
-/** iOS-style card shown when the case lid opens. Dismisses itself. */
+/**
+ * Authentic iOS-style bottom-sheet AirPods popup shown when the case opens,
+ * with smooth sheet slide-up, floating 3D product animation, and live updates.
+ */
 class PopupActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityPopupBinding
+    private lateinit var prefs: Prefs
     private val handler = Handler(Looper.getMainLooper())
-    private val dismiss = Runnable { finish() }
+    private val dismissRunnable = Runnable { animateOutAndFinish() }
+    private val iosSpring = PathInterpolator(0.22f, 1f, 0.36f, 1f)
+    private val floatAnimators = mutableListOf<ObjectAnimator>()
+    private var closing = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityPopupBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        prefs = Prefs(this)
 
-        window?.setLayout(
-            ViewGroup.LayoutParams.MATCH_PARENT,
-            ViewGroup.LayoutParams.WRAP_CONTENT,
-        )
-
-        val state = PodMonitorService.state.value
-        if (state == null) {
-            finish()
-            return
+        window?.apply {
+            setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+            setGravity(Gravity.BOTTOM)
         }
 
-        binding.rowLeft.label.setText(R.string.left)
-        binding.rowRight.label.setText(R.string.right)
-        binding.rowCase.label.setText(R.string.case_label)
-        binding.rowLeft.icon.setImageResource(R.drawable.ic_pod)
-        binding.rowRight.icon.setImageResource(R.drawable.ic_pod)
-        binding.rowCase.icon.setImageResource(R.drawable.ic_case)
-
-        binding.title.text = state.modelName
-        bind(binding.rowLeft, state.left.percent, state.left.charging)
-        bind(binding.rowRight, state.right.percent, state.right.charging)
-        bind(binding.rowCase, state.caseBattery.percent, state.caseBattery.charging)
-
-        binding.root.setOnClickListener {
+        binding.popupBackdrop.setOnClickListener {
+            Haptics.tick(it)
+            animateOutAndFinish()
+        }
+        binding.btnClose.setOnClickListener {
+            Haptics.tick(it)
+            animateOutAndFinish()
+        }
+        binding.btnOpenApp.setOnClickListener {
+            Haptics.tap(it)
             startActivity(
                 Intent(this, MainActivity::class.java)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
@@ -53,24 +69,127 @@ class PopupActivity : AppCompatActivity() {
             finish()
         }
 
-        handler.postDelayed(dismiss, AUTO_DISMISS_MS)
+        render(PodMonitorService.state.value)
+        animateIn()
+
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                PodMonitorService.state.collect { render(it) }
+            }
+        }
+
+        handler.postDelayed(dismissRunnable, AUTO_DISMISS_MS)
     }
 
-    private fun bind(row: com.podpal.databinding.ViewBatteryBinding, percent: Int?, charging: Boolean) {
-        row.percent.text = when {
-            percent == null -> getString(R.string.unknown_battery)
-            charging -> "$percent% ⚡"
-            else -> "$percent%"
+    private fun animateIn() {
+        binding.popupBackdrop.alpha = 0f
+        binding.popupBackdrop.animate().alpha(1f).setDuration(240).start()
+
+        binding.popupCard.translationY = 420f
+        binding.popupCard.alpha = 0f
+        binding.popupCard.animate()
+            .translationY(0f)
+            .alpha(1f)
+            .setDuration(360)
+            .setInterpolator(iosSpring)
+            .start()
+
+        // Gentle Apple-like floating hover on the product renders
+        startFloat(binding.ivPopupLeft, -10f, 0L)
+        startFloat(binding.ivPopupRight, -10f, 350L)
+        startFloat(binding.ivPopupCase, -6f, 180L)
+        startFloat(binding.ivPopupSingle, -8f, 0L)
+    }
+
+    private fun startFloat(view: View, deltaY: Float, startDelayMs: Long) {
+        val anim = ObjectAnimator.ofFloat(view, View.TRANSLATION_Y, 0f, deltaY).apply {
+            duration = 1600
+            startDelay = startDelayMs
+            repeatCount = ValueAnimator.INFINITE
+            repeatMode = ValueAnimator.REVERSE
+            interpolator = DecelerateInterpolator()
+            start()
         }
-        row.bar.progress = percent ?: 0
+        floatAnimators += anim
+    }
+
+    private fun animateOutAndFinish() {
+        if (closing) return
+        closing = true
+        handler.removeCallbacks(dismissRunnable)
+        binding.popupBackdrop.animate().alpha(0f).setDuration(180).start()
+        binding.popupCard.animate()
+            .translationY(380f)
+            .alpha(0f)
+            .setDuration(200)
+            .withEndAction { finish() }
+            .start()
+    }
+
+    private fun render(state: PodState?) {
+        val modelId = state?.modelId ?: prefs.modelId
+        val model = PodModels.byId(modelId)
+        val isSingle = model?.isSingleHeadset == true
+
+        binding.title.text = prefs.displayName(state?.modelName)
+        binding.tvPopupSubtitle.text = when {
+            state == null -> model?.name ?: PodModels.nameOf(modelId)
+            state.lidOpen == true -> getString(R.string.status_case_open)
+            state.wearingAny -> getString(R.string.status_in_ear)
+            else -> getString(R.string.status_connected)
+        }
+
+        binding.popupDualShowcase.visibility = if (isSingle) View.GONE else View.VISIBLE
+        binding.popupDualBatteries.visibility = if (isSingle) View.GONE else View.VISIBLE
+        binding.ivPopupSingle.visibility = if (isSingle) View.VISIBLE else View.GONE
+        binding.popupSingleBattery.visibility = if (isSingle) View.VISIBLE else View.GONE
+
+        if (isSingle) {
+            binding.ivPopupSingle.setImageResource(model?.singleIcon ?: R.drawable.pod_max)
+            val pct = state?.left?.percent ?: state?.right?.percent ?: prefs.lastLeft().takeIf { it >= 0 }
+            val chg = state?.left?.charging ?: state?.right?.charging ?: prefs.lastLeftCharging()
+            bindMetric(binding.tvPopupSinglePct, binding.ivPopupSingleBolt, binding.pbPopupSingle, pct, chg)
+        } else {
+            binding.ivPopupLeft.setImageResource(model?.leftIcon ?: R.drawable.pod_pro_left)
+            binding.ivPopupRight.setImageResource(model?.rightIcon ?: R.drawable.pod_pro_right)
+            binding.ivPopupCase.setImageResource(model?.caseIcon ?: R.drawable.pod_pro_case)
+
+            val l = state?.left?.percent ?: prefs.lastLeft().takeIf { it >= 0 }
+            val lChg = state?.left?.charging ?: prefs.lastLeftCharging()
+            val r = state?.right?.percent ?: prefs.lastRight().takeIf { it >= 0 }
+            val rChg = state?.right?.charging ?: prefs.lastRightCharging()
+            val c = state?.caseBattery?.percent ?: prefs.lastCase().takeIf { it >= 0 }
+            val cChg = state?.caseBattery?.charging ?: prefs.lastCaseCharging()
+
+            bindMetric(binding.tvPopupLeftPct, binding.ivPopupLeftBolt, binding.pbPopupLeft, l, lChg)
+            bindMetric(binding.tvPopupRightPct, binding.ivPopupRightBolt, binding.pbPopupRight, r, rChg)
+            bindMetric(binding.tvPopupCasePct, binding.ivPopupCaseBolt, binding.pbPopupCase, c, cChg)
+        }
+    }
+
+    private fun bindMetric(
+        text: TextView,
+        bolt: ImageView,
+        bar: LinearProgressIndicator,
+        percent: Int?,
+        charging: Boolean,
+    ) {
+        val green = ContextCompat.getColor(this, R.color.apple_green)
+        val blue = ContextCompat.getColor(this, R.color.apple_blue)
+        text.text = if (percent != null) "$percent%" else getString(R.string.unknown_battery)
+        bolt.visibility = if (charging) View.VISIBLE else View.GONE
+        bar.setIndicatorColor(if (charging) green else blue)
+        bar.setProgressCompat(percent ?: 0, true)
     }
 
     override fun onDestroy() {
-        handler.removeCallbacks(dismiss)
+        handler.removeCallbacks(dismissRunnable)
+        floatAnimators.forEach { it.cancel() }
+        floatAnimators.clear()
         super.onDestroy()
     }
 
     private companion object {
-        const val AUTO_DISMISS_MS = 5000L
+        const val AUTO_DISMISS_MS = 7000L
     }
 }
