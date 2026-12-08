@@ -1,7 +1,5 @@
 package com.podpal.ui
 
-import android.animation.ObjectAnimator
-import android.animation.ValueAnimator
 import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
@@ -9,7 +7,6 @@ import android.os.Looper
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
-import android.view.animation.AccelerateDecelerateInterpolator
 import android.view.animation.PathInterpolator
 import android.widget.ImageView
 import android.widget.TextView
@@ -39,7 +36,6 @@ class PopupActivity : AppCompatActivity() {
     private val handler = Handler(Looper.getMainLooper())
     private val dismissRunnable = Runnable { animateOutAndFinish() }
     private val iosSpring = PathInterpolator(0.22f, 1f, 0.36f, 1f)
-    private val showcaseAnimators = mutableListOf<ObjectAnimator>()
     private var closing = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -94,50 +90,6 @@ class PopupActivity : AppCompatActivity() {
             .setDuration(360)
             .setInterpolator(iosSpring)
             .start()
-
-        // Synchronized slow 3D axis turn + subtle hover on the original studio renders
-        startShowcase(binding.ivPopupLeft)
-        startShowcase(binding.ivPopupRight)
-        startShowcase(binding.ivPopupCase)
-        startShowcase(binding.ivPopupSingle)
-    }
-
-    private fun startShowcase(view: View) {
-        view.cameraDistance = 12000f * resources.displayMetrics.density
-        view.scaleX = 0.90f
-        view.scaleY = 0.90f
-        view.animate()
-            .scaleX(1f)
-            .scaleY(1f)
-            .setDuration(420)
-            .setInterpolator(iosSpring)
-            .start()
-
-        val ease = AccelerateDecelerateInterpolator()
-        val yawAnim = ObjectAnimator.ofFloat(view, View.ROTATION_Y, -22f, 22f).apply {
-            duration = 2800L
-            repeatCount = ValueAnimator.INFINITE
-            repeatMode = ValueAnimator.REVERSE
-            interpolator = ease
-            start()
-        }
-        val pitchAnim = ObjectAnimator.ofFloat(view, View.ROTATION_X, -4f, 4f).apply {
-            duration = 3400L
-            repeatCount = ValueAnimator.INFINITE
-            repeatMode = ValueAnimator.REVERSE
-            interpolator = ease
-            start()
-        }
-        val floatAnim = ObjectAnimator.ofFloat(view, View.TRANSLATION_Y, 0f, -8f).apply {
-            duration = 2200L
-            repeatCount = ValueAnimator.INFINITE
-            repeatMode = ValueAnimator.REVERSE
-            interpolator = ease
-            start()
-        }
-        showcaseAnimators += yawAnim
-        showcaseAnimators += pitchAnim
-        showcaseAnimators += floatAnim
     }
 
     private fun animateOutAndFinish() {
@@ -238,8 +190,6 @@ class PopupActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         handler.removeCallbacks(dismissRunnable)
-        showcaseAnimators.forEach { it.cancel() }
-        showcaseAnimators.clear()
         super.onDestroy()
     }
 
