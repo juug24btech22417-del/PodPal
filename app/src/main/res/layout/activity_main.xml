@@ -6,20 +6,14 @@
     android:background="@color/bg"
     android:fitsSystemWindows="true">
 
-<ScrollView
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:fillViewport="true"
-    android:overScrollMode="never">
-
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="match_parent"
         android:animateLayoutChanges="true"
         android:orientation="vertical"
         android:paddingHorizontal="16dp"
-        android:paddingTop="18dp"
-        android:paddingBottom="110dp">
+        android:paddingTop="12dp"
+        android:paddingBottom="88dp">
 
         <!-- ===== TOP BAR ===== -->
         <LinearLayout
@@ -102,12 +96,12 @@
             android:id="@+id/heroCard"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="18dp"
+            android:layout_marginTop="12dp"
             android:background="@drawable/bg_apple_card"
             android:orientation="vertical"
             android:paddingHorizontal="16dp"
-            android:paddingTop="22dp"
-            android:paddingBottom="18dp">
+            android:paddingTop="16dp"
+            android:paddingBottom="14dp">
 
             <!-- Single-Headset Layout (AirPods Max / Over-Ear Headphones) -->
             <LinearLayout
@@ -619,7 +613,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="16dp"
-            android:layout_marginTop="24dp"
+            android:layout_marginTop="14dp"
             android:letterSpacing="0.06"
             android:text="@string/battery_drain_title"
             android:textColor="@color/text_secondary"
@@ -628,15 +622,16 @@
         <LinearLayout
             android:id="@+id/cardTimeline"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_height="0dp"
+            android:layout_marginTop="6dp"
+            android:layout_weight="1"
             android:background="@drawable/bg_apple_card"
             android:clickable="true"
             android:focusable="true"
             android:orientation="vertical"
             android:paddingHorizontal="16dp"
-            android:paddingTop="14dp"
-            android:paddingBottom="12dp">
+            android:paddingTop="12dp"
+            android:paddingBottom="10dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -692,8 +687,9 @@
             <com.podpal.ui.BatteryTimelineView
                 android:id="@+id/batteryTimeline"
                 android:layout_width="match_parent"
-                android:layout_height="164dp"
-                android:layout_marginTop="10dp" />
+                android:layout_height="0dp"
+                android:layout_marginTop="8dp"
+                android:layout_weight="1" />
 
             <View
                 android:layout_width="match_parent"
@@ -731,7 +727,6 @@
         </LinearLayout>
 
     </LinearLayout>
-</ScrollView>
 
     <!-- ===== FLOATING MENU SCRIM ===== -->
     <View
