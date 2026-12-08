@@ -68,6 +68,14 @@ class PodMonitorService : Service() {
 
     private val staleCheck = object : Runnable {
         override fun run() {
+            val st = lastState
+            val now = System.currentTimeMillis()
+            if (st != null && st.wearingAny && MediaKeys.isPlaying(this@PodMonitorService)) {
+                if (lastPlaybackTickAt > 0L) {
+                    usage.addPlaybackMs(now - lastPlaybackTickAt)
+                }
+                lastPlaybackTickAt = now
+            }
             checkStale()
             handler.postDelayed(this, CHECK_INTERVAL_MS)
         }

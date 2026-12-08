@@ -145,9 +145,9 @@ class UsageTracker(context: Context) {
                 last.caseCharging != state.caseBattery.charging
             )
         val levelChanged = last != null && (
-            kotlin.math.abs(last.left - l) >= 2 ||
-                kotlin.math.abs(last.right - r) >= 2 ||
-                kotlin.math.abs(last.casePct - c) >= 2
+            kotlin.math.abs(last.left - l) >= 1 ||
+                kotlin.math.abs(last.right - r) >= 1 ||
+                kotlin.math.abs(last.casePct - c) >= 1
             )
         val elapsed = if (last == null) Long.MAX_VALUE else now - last.timeMs
         if (last != null && !chargingChanged && !levelChanged && elapsed < SAMPLE_INTERVAL_MS) return
@@ -207,46 +207,64 @@ class UsageTracker(context: Context) {
     }
 
     /** Generates human-readable insights from the recorded charging & battery samples. */
-    fun buildInsights(): List<String> {
+    fun buildInsights(context: Context? = null): List<String> {
         val samples = batterySamples()
         val insights = mutableListOf<String>()
 
-        val playMins = playbackMsToday() / 60_000L
+        val playMs = playbackMsToday()
         val interrupts = interruptionsToday()
+        val conns = connectionsToday()
         insights += when {
-            playMins >= 60 -> "Listened for ${playMins / 60}h ${playMins % 60}m today with $interrupts interruption(s)."
-            playMins > 0 -> "Listened for ${playMins}m today with $interrupts interruption(s)."
-            else -> "No active playback recorded yet today."
+            playMs >= 60_000L -> "Playback: ${formatDuration(playMs)} today · $interrupts interruption(s) · $conns connection(s)."
+            else -> "Session ready · $conns connection(s) and $interrupts interruption(s) logged today."
         }
 
-        if (samples.size >= 2) {
-            val chargingSamples = samples.filter { it.leftCharging || it.rightCharging || it.caseCharging }
-            if (chargingSamples.size >= 2) {
-                val first = chargingSamples.first()
-                val last = chargingSamples.last()
-                val hrs = (last.timeMs - first.timeMs) / 3_600_000.0
-                if (hrs > 0.05) {
-                    val gain = ((last.left - first.left).coerceAtLeast(0) + (last.right - first.right).coerceAtLeast(0)) / 2.0
-                    if (gain >= 2.0) {
-                        val rate = (gain / hrs).toInt().coerceAtMost(200)
-                        insights += "Charging speed averaging ~$rate% per hour during recent top-ups."
-                    } else {
-                        insights += "Charging detected — buds are topped up or maintaining charge."
-                    }
+        val chargingSamples = samples.filter { it.leftCharging || it.rightCharging || it.caseCharging }
+        if (chargingSamples.size >= 2) {
+            val first = chargingSamples.first()
+            val last = chargingSamples.last()
+            val hrs = (last.timeMs - first.timeMs) / 3_600_000.0
+            if (hrs > 0.02) {
+                val gain = ((last.left - first.left).coerceAtLeast(0) + (last.right - first.right).coerceAtLeast(0)) / 2.0
+                if (gain >= 1.0) {
+                    val rate = (gain / hrs).toInt().coerceIn(5, 200)
+                    insights += "Charging speed averaging ~$rate%/hr during recent top-ups."
+                } else {
+                    insights += "Charging active — buds/case are topped up or maintaining full charge."
                 }
             }
+        }
 
-            val latest = samples.last()
-            if (latest.left >= 0 && latest.right >= 0) {
-                val diff = kotlin.math.abs(latest.left - latest.right)
-                insights += when {
-                    diff <= 3 -> "Left & Right buds are discharging evenly (${latest.left}% vs ${latest.right}%)."
-                    latest.left < latest.right -> "Left bud is ${diff}% lower than Right — likely carrying primary mic duties."
-                    else -> "Right bud is ${diff}% lower than Left — likely carrying primary mic duties."
-                }
+        // Drain rate insight across discharging samples
+        val discharging = samples.filter { !it.leftCharging && !it.rightCharging && it.left >= 0 && it.right >= 0 }
+        if (discharging.size >= 2) {
+            val first = discharging.first()
+            val last = discharging.last()
+            val hrs = (last.timeMs - first.timeMs) / 3_600_000.0
+            val avgDrop = ((first.left - last.left) + (first.right - last.right)) / 2.0
+            if (hrs >= 0.05 && avgDrop >= 1.0) {
+                val ratePerHr = (avgDrop / hrs).toInt().coerceIn(1, 60)
+                insights += "Live drain rate: ~$ratePerHr%/hr while listening."
             }
-        } else {
-            insights += "Keep AirPods connected for a few minutes to populate live charging & drain trends."
+        }
+
+        val latest = samples.lastOrNull()
+        val lPct = latest?.left?.takeIf { it >= 0 } ?: context?.let { Prefs(it).lastLeft().takeIf { p -> p >= 0 } }
+        val rPct = latest?.right?.takeIf { it >= 0 } ?: context?.let { Prefs(it).lastRight().takeIf { p -> p >= 0 } }
+        val cPct = latest?.casePct?.takeIf { it >= 0 } ?: context?.let { Prefs(it).lastCase().takeIf { p -> p >= 0 } }
+
+        if (lPct != null && rPct != null) {
+            val diff = kotlin.math.abs(lPct - rPct)
+            insights += when {
+                diff <= 3 -> "Left & Right buds are balanced ($lPct% vs $rPct%)."
+                lPct < rPct -> "Left bud is ${diff}% lower than Right ($lPct% vs $rPct%) — carrying primary mic."
+                else -> "Right bud is ${diff}% lower than Left ($rPct% vs $lPct%) — carrying primary mic."
+            }
+        }
+
+        if (cPct != null) {
+            val topUps = (cPct / 25.0).let { String.format(Locale.US, "%.1f", it) }
+            insights += "Case at $cPct% — roughly $topUps full earbud recharges remaining."
         }
 
         return insights
@@ -262,7 +280,7 @@ class UsageTracker(context: Context) {
         private const val KEY_SAMPLES = "battery_samples"
         private const val MAX_EVENTS = 30
         private const val MAX_SAMPLES = 120
-        private const val SAMPLE_INTERVAL_MS = 3 * 60_000L
+        private const val SAMPLE_INTERVAL_MS = 60_000L
         private const val WINDOW_MS = 24 * 60 * 60_000L
 
         fun formatDuration(ms: Long): String {

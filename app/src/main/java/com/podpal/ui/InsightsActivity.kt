@@ -49,7 +49,7 @@ class InsightsActivity : AppCompatActivity() {
         history.seedLastKnown(Prefs(this))
         binding.batteryGraph.setSamples(history.recent())
 
-        val insights = usage.buildInsights()
+        val insights = usage.buildInsights(this)
         binding.tvInsightsList.text = insights.joinToString("\n") { "• $it" }
 
         renderHistoryList(usage.events())
