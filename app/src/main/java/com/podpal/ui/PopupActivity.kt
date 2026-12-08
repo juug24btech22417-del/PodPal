@@ -10,6 +10,7 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.view.animation.DecelerateInterpolator
+import android.view.animation.LinearInterpolator
 import android.view.animation.PathInterpolator
 import android.widget.ImageView
 import android.widget.TextView
@@ -39,7 +40,7 @@ class PopupActivity : AppCompatActivity() {
     private val handler = Handler(Looper.getMainLooper())
     private val dismissRunnable = Runnable { animateOutAndFinish() }
     private val iosSpring = PathInterpolator(0.22f, 1f, 0.36f, 1f)
-    private val floatAnimators = mutableListOf<ObjectAnimator>()
+    private val showcaseAnimators = mutableListOf<ObjectAnimator>()
     private var closing = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -95,15 +96,26 @@ class PopupActivity : AppCompatActivity() {
             .setInterpolator(iosSpring)
             .start()
 
-        // Gentle Apple-like floating hover on the product renders
-        startFloat(binding.ivPopupLeft, -10f, 0L)
-        startFloat(binding.ivPopupRight, -10f, 350L)
-        startFloat(binding.ivPopupCase, -6f, 180L)
-        startFloat(binding.ivPopupSingle, -8f, 0L)
+        // Apple-like 3D turntable rotation + gentle floating hover on the product renders
+        startShowcase(binding.ivPopupLeft, -8f, 0L)
+        startShowcase(binding.ivPopupRight, -8f, 140L)
+        startShowcase(binding.ivPopupCase, -6f, 260L)
+        startShowcase(binding.ivPopupSingle, -8f, 0L)
     }
 
-    private fun startFloat(view: View, deltaY: Float, startDelayMs: Long) {
-        val anim = ObjectAnimator.ofFloat(view, View.TRANSLATION_Y, 0f, deltaY).apply {
+    private fun startShowcase(view: View, deltaY: Float, startDelayMs: Long) {
+        view.cameraDistance = 8000f * resources.displayMetrics.density
+        view.scaleX = 0.88f
+        view.scaleY = 0.88f
+        view.animate()
+            .scaleX(1f)
+            .scaleY(1f)
+            .setDuration(420)
+            .setStartDelay(startDelayMs)
+            .setInterpolator(iosSpring)
+            .start()
+
+        val floatAnim = ObjectAnimator.ofFloat(view, View.TRANSLATION_Y, 0f, deltaY).apply {
             duration = 1600
             startDelay = startDelayMs
             repeatCount = ValueAnimator.INFINITE
@@ -111,7 +123,16 @@ class PopupActivity : AppCompatActivity() {
             interpolator = DecelerateInterpolator()
             start()
         }
-        floatAnimators += anim
+        val spinAnim = ObjectAnimator.ofFloat(view, View.ROTATION_Y, 0f, 360f).apply {
+            duration = 4200
+            startDelay = startDelayMs
+            repeatCount = ValueAnimator.INFINITE
+            repeatMode = ValueAnimator.RESTART
+            interpolator = LinearInterpolator()
+            start()
+        }
+        showcaseAnimators += floatAnim
+        showcaseAnimators += spinAnim
     }
 
     private fun animateOutAndFinish() {
@@ -211,8 +232,8 @@ class PopupActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         handler.removeCallbacks(dismissRunnable)
-        floatAnimators.forEach { it.cancel() }
-        floatAnimators.clear()
+        showcaseAnimators.forEach { it.cancel() }
+        showcaseAnimators.clear()
         super.onDestroy()
     }
 
