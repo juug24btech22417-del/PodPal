@@ -205,13 +205,15 @@ class Notifier(private val context: Context) {
         manager?.notify(ID_POPUP, notification)
     }
 
-    fun showLowBattery(state: PodState) {
+    fun showLowBattery(state: PodState, detail: String? = null) {
         if (!canNotify()) return
+        val body = detail ?: summary(state, Prefs(context))
         val notification = NotificationCompat.Builder(context, CHANNEL_ALERTS)
             .setSmallIcon(R.drawable.ic_stat_pod)
             .setContentTitle(context.getString(R.string.low_battery_title))
-            .setContentText(summary(state))
-            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setContentText(body)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_STATUS)
             .setAutoCancel(true)
             .setContentIntent(openApp())
             .build()

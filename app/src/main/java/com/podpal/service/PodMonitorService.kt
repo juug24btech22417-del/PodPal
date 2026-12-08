@@ -57,11 +57,12 @@ class PodMonitorService : Service() {
     private var lastLidOpen: Boolean? = null
     private var lastPopupAt = 0L
     private var lastStaleSaveAt = 0L
-    private var lastLowBatteryAt = 0L
-    private var lastCaseLowAt = 0L
     private var lastInsertSpokenAt = 0L
     private var lastSpokenWarningAt = 0L
-    private var caseFullNotified = false
+    private val alertTracker = BatteryAlertTracker(
+        lowThreshold = LOW_BATTERY_THRESHOLD,
+        lowCooldownMs = LOW_BATTERY_COOLDOWN_MS,
+    )
     private val warnedBudLevels = mutableSetOf<String>()
     private var running = false
 
@@ -389,22 +390,8 @@ class PodMonitorService : Service() {
 
     private fun checkCaseCharging(state: PodState) {
         if (!prefs.caseFullAlert) return
-        val percent = state.caseBattery.percent
-        val charging = state.caseBattery.charging
-
-        if (!charging || percent != 100) caseFullNotified = false
-
-        if (charging && percent == 100 && !caseFullNotified) {
-            caseFullNotified = true
+        if (alertTracker.evaluateCaseFull(state)) {
             notifier.showCaseFull()
-        }
-
-        if (percent != null && percent <= CASE_LOW_THRESHOLD && !charging) {
-            val now = System.currentTimeMillis()
-            if (now - lastCaseLowAt > CASE_LOW_COOLDOWN_MS) {
-                lastCaseLowAt = now
-                notifier.showCaseLow(percent)
-            }
         }
     }
 
@@ -445,13 +432,10 @@ class PodMonitorService : Service() {
 
     private fun checkLowBattery(state: PodState) {
         if (!prefs.lowBatteryAlert) return
-        val levels = listOfNotNull(state.left.percent, state.right.percent, state.caseBattery.percent)
-        if (levels.isEmpty() || levels.min() > LOW_BATTERY_THRESHOLD) return
-
-        val now = System.currentTimeMillis()
-        if (now - lastLowBatteryAt < LOW_BATTERY_COOLDOWN_MS) return
-        lastLowBatteryAt = now
-        notifier.showLowBattery(state)
+        val items = alertTracker.evaluateLowBattery(state, System.currentTimeMillis())
+        if (items.isEmpty()) return
+        val detail = items.joinToString(" · ") { "${it.label} at ${it.percent}%" }
+        notifier.showLowBattery(state, detail)
     }
 
     private fun speak(text: String) {
