@@ -522,9 +522,10 @@ class AapClient(
     private fun modelIdFor(name: String?): Int {
         val label = name ?: return PodModels.ANY
         return when {
+            label.contains("Max", ignoreCase = true) -> 0x0A20
             label.contains("Pro 2", ignoreCase = true) -> 0x1420
             label.contains("Pro", ignoreCase = true) -> 0x0E20
-            label.contains("Max", ignoreCase = true) -> 0x0A20
+            label.contains("AirPods 4", ignoreCase = true) -> 0x1B20
             label.contains("AirPods 3", ignoreCase = true) -> 0x1320
             label.contains("AirPods 2", ignoreCase = true) -> 0x0F20
             label.contains("AirPods", ignoreCase = true) -> 0x0220

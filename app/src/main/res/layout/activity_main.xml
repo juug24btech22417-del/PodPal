@@ -109,6 +109,91 @@
             android:paddingTop="22dp"
             android:paddingBottom="18dp">
 
+            <!-- Single-Headset Layout (AirPods Max / Over-Ear Headphones) -->
+            <LinearLayout
+                android:id="@+id/singleHeadsetLayout"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_horizontal"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <FrameLayout
+                    android:layout_width="136dp"
+                    android:layout_height="136dp"
+                    android:gravity="center">
+
+                    <com.google.android.material.progressindicator.CircularProgressIndicator
+                        android:id="@+id/pbSingleBattery"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center"
+                        android:max="100"
+                        android:progress="0"
+                        app:indicatorColor="@color/apple_blue"
+                        app:indicatorDirectionCircular="clockwise"
+                        app:indicatorSize="132dp"
+                        app:trackColor="@color/ring_track"
+                        app:trackCornerRadius="100dp"
+                        app:trackThickness="8dp" />
+
+                    <ImageView
+                        android:id="@+id/ivSinglePod"
+                        android:layout_width="78dp"
+                        android:layout_height="78dp"
+                        android:layout_gravity="center"
+                        android:contentDescription="@string/app_name"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/pod_max" />
+
+                    <ImageView
+                        android:id="@+id/ivSingleBolt"
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:layout_gravity="bottom|end"
+                        android:layout_margin="8dp"
+                        android:contentDescription="@null"
+                        android:src="@drawable/ic_bolt"
+                        android:visibility="gone" />
+                </FrameLayout>
+
+                <TextView
+                    android:id="@+id/tvSinglePercent"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:fontFamily="sans-serif-medium"
+                    android:text="—"
+                    android:textColor="@color/text_primary"
+                    android:textSize="24sp" />
+
+                <TextView
+                    android:id="@+id/tvSinglePlacement"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:fontFamily="sans-serif-medium"
+                    android:text="@string/status_connected"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="13sp" />
+
+                <TextView
+                    android:id="@+id/tvSingleEstimate"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="11sp"
+                    android:visibility="gone" />
+            </LinearLayout>
+
+            <!-- Dual-Earbud Layout (AirPods 1/2/3/4/Pro) -->
+            <LinearLayout
+                android:id="@+id/dualPodLayout"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -396,10 +481,12 @@
                     </LinearLayout>
                 </LinearLayout>
             </LinearLayout>
+            </LinearLayout>
         </LinearLayout>
 
         <!-- ===== NOISE CONTROL (iOS Segmented Pill with Sliding Thumb) ===== -->
         <TextView
+            android:id="@+id/tvNoiseControlHeader"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="16dp"

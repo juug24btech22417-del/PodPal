@@ -456,6 +456,22 @@ class MainActivity : AppCompatActivity() {
         binding.title.text = prefs.displayName(state?.modelName)
         binding.tvDeviceModel.text = model?.name ?: PodModels.nameOf(modelId)
 
+        val isSingle = model?.isSingleHeadset == true
+        binding.singleHeadsetLayout.visibility = if (isSingle) View.VISIBLE else View.GONE
+        binding.dualPodLayout.visibility = if (isSingle) View.GONE else View.VISIBLE
+
+        val showAnc = model?.hasAnc ?: true
+        binding.tvNoiseControlHeader.visibility = if (showAnc) View.VISIBLE else View.GONE
+        binding.ancContainer.visibility = if (showAnc) View.VISIBLE else View.GONE
+
+        if (!isSingle) {
+            binding.ivLeftPod.setImageResource(model?.leftIcon ?: R.drawable.pod_pro_left)
+            binding.ivRightPod.setImageResource(model?.rightIcon ?: R.drawable.pod_pro_right)
+            binding.ivCase.setImageResource(model?.caseIcon ?: R.drawable.pod_pro_case)
+        } else {
+            binding.ivSinglePod.setImageResource(model?.singleIcon ?: R.drawable.pod_max)
+        }
+
         val green = ContextCompat.getColor(this, R.color.apple_green)
         val blue = ContextCompat.getColor(this, R.color.apple_blue)
         val orange = ContextCompat.getColor(this, R.color.apple_orange)
@@ -492,6 +508,29 @@ class MainActivity : AppCompatActivity() {
         val intr = usage.interruptionsToday()
         val conns = usage.connectionsToday()
         binding.tvTimelineInsight.text = "Today: $play playback · $intr interruptions · $conns connections"
+
+        // ── SINGLE HEADSET (AirPods Max) ──
+        if (isSingle) {
+            val pct = state?.left?.percent ?: state?.right?.percent ?: prefs.lastLeft().takeIf { it >= 0 }
+            val chg = state?.left?.charging ?: state?.right?.charging ?: prefs.lastLeftCharging()
+            binding.tvSinglePercent.text = if (pct != null) "$pct%" else getString(R.string.unknown_battery)
+            binding.ivSingleBolt.visibility = if (chg) View.VISIBLE else View.GONE
+            binding.pbSingleBattery.setIndicatorColor(if (chg) green else blue)
+            animateRing(binding.pbSingleBattery, pct ?: 0)
+            val (singleText, singleColor) = when {
+                chg -> getString(R.string.charging) to green
+                state?.wearingAny == true -> "On Head" to green
+                state != null -> getString(R.string.status_connected) to secondary
+                else -> getString(R.string.unknown_battery) to secondary
+            }
+            binding.tvSinglePlacement.text = singleText
+            binding.tvSinglePlacement.setTextColor(singleColor)
+            val singleEst = if (prefs.smartBattery && !chg && pct != null) {
+                PodMonitorService.caseEstimate(pct) ?: SmartBatteryEstimator.baselineEstimate(pct, true)
+            } else null
+            binding.tvSingleEstimate.text = singleEst
+            binding.tvSingleEstimate.visibility = if (singleEst != null) View.VISIBLE else View.GONE
+        }
 
         // ── LEFT POD ──
         val left = state?.left?.percent ?: prefs.lastLeft().takeIf { it >= 0 }

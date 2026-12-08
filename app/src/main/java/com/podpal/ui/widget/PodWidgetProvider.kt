@@ -10,6 +10,7 @@ import android.widget.RemoteViews
 import androidx.core.content.ContextCompat
 import com.podpal.R
 import com.podpal.core.AncMode
+import com.podpal.core.PodModels
 import com.podpal.data.Prefs
 import com.podpal.service.PodMonitorService
 import com.podpal.ui.Appearance
@@ -155,6 +156,20 @@ class PodWidgetProvider : AppWidgetProvider() {
             val case = live?.caseBattery?.percent ?: prefs.lastCase()
             val caseChg = live?.caseBattery?.charging ?: prefs.lastCaseCharging()
 
+            val model = PodModels.byId(live?.modelId ?: prefs.modelId)
+            views.setImageViewResource(
+                R.id.widgetLeftIcon,
+                if (model?.isSingleHeadset == true) model.singleIcon else (model?.leftIcon ?: R.drawable.pod_pro_left),
+            )
+            views.setImageViewResource(
+                R.id.widgetRightIcon,
+                if (model?.isSingleHeadset == true) model.singleIcon else (model?.rightIcon ?: R.drawable.pod_pro_right),
+            )
+            views.setImageViewResource(
+                R.id.widgetCaseIcon,
+                if (model?.isSingleHeadset == true) model.singleIcon else (model?.caseIcon ?: R.drawable.pod_pro_case),
+            )
+
             views.setTextViewText(R.id.widgetLeftValue, formatValue(left, leftChg))
             views.setProgressBar(R.id.widgetLeftBar, 100, left.coerceAtLeast(0), false)
 
@@ -213,6 +228,16 @@ class PodSmallWidgetProvider : AppWidgetProvider() {
             val right = live?.right?.percent ?: prefs.lastRight()
             val rightChg = live?.right?.charging ?: prefs.lastRightCharging()
 
+            val model = PodModels.byId(live?.modelId ?: prefs.modelId)
+            views.setImageViewResource(
+                R.id.widgetLeftIcon,
+                if (model?.isSingleHeadset == true) model.singleIcon else (model?.leftIcon ?: R.drawable.pod_pro_left),
+            )
+            views.setImageViewResource(
+                R.id.widgetRightIcon,
+                if (model?.isSingleHeadset == true) model.singleIcon else (model?.rightIcon ?: R.drawable.pod_pro_right),
+            )
+
             views.setTextViewText(R.id.widgetLeftValue, PodWidgetProvider.formatValue(left, leftChg))
             views.setTextViewText(R.id.widgetRightValue, PodWidgetProvider.formatValue(right, rightChg))
             PodWidgetProvider.styleForAppearance(
@@ -255,6 +280,20 @@ class PodMediumWidgetProvider : AppWidgetProvider() {
             val rightChg = live?.right?.charging ?: prefs.lastRightCharging()
             val case = live?.caseBattery?.percent ?: prefs.lastCase()
             val caseChg = live?.caseBattery?.charging ?: prefs.lastCaseCharging()
+
+            val model = PodModels.byId(live?.modelId ?: prefs.modelId)
+            views.setImageViewResource(
+                R.id.widgetLeftIcon,
+                if (model?.isSingleHeadset == true) model.singleIcon else (model?.leftIcon ?: R.drawable.pod_pro_left),
+            )
+            views.setImageViewResource(
+                R.id.widgetRightIcon,
+                if (model?.isSingleHeadset == true) model.singleIcon else (model?.rightIcon ?: R.drawable.pod_pro_right),
+            )
+            views.setImageViewResource(
+                R.id.widgetCaseIcon,
+                if (model?.isSingleHeadset == true) model.singleIcon else (model?.caseIcon ?: R.drawable.pod_pro_case),
+            )
 
             views.setTextViewText(R.id.widgetLeftValue, PodWidgetProvider.formatValue(left, leftChg))
             views.setTextViewText(R.id.widgetRightValue, PodWidgetProvider.formatValue(right, rightChg))
