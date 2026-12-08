@@ -41,6 +41,7 @@ class AapClient(
     private val context: Context,
     private val onState: (PodState) -> Unit,
     private val onStemPress: ((pressType: Int, bud: Int) -> Unit)? = null,
+    private val onDeviceInfo: ((PodDeviceInfo) -> Unit)? = null,
 ) {
 
     @Volatile
@@ -298,8 +299,15 @@ class AapClient(
             CMD_BUD_ROLE -> handleBudRole(payload)
             CMD_SETTING -> handleSetting(payload)
             CMD_STEM_PRESS -> handleStemPress(payload)
+            CMD_INFORMATION -> handleDeviceInfo(payload)
             else -> Unit
         }
+    }
+
+    private fun handleDeviceInfo(payload: ByteArray) {
+        val info = DeviceInfoParser.parse(payload) ?: return
+        Log.i(TAG, "AAP DEVICE_INFO: model=${info.modelNumber} fw=${info.firmwareVersion} sn=${info.serialNumber}")
+        onDeviceInfo?.invoke(info)
     }
 
     private fun handleStemPress(payload: ByteArray) {
@@ -581,6 +589,7 @@ class AapClient(
         const val CMD_BUD_ROLE = 0x0008
         const val CMD_SETTING = 0x0009
         const val CMD_STEM_PRESS = 0x0019
+        const val CMD_INFORMATION = 0x001D
         const val SETTING_LISTEN_MODE = 0x0D
         const val SETTING_RAW_GESTURES: Byte = 0x39
 

@@ -10,6 +10,7 @@ import android.provider.Settings
 import android.util.Log
 import androidx.core.content.ContextCompat
 import com.podpal.core.AapClient
+import com.podpal.core.PodDeviceInfo
 import com.podpal.core.PodLink
 import com.podpal.core.PodScanner
 import com.podpal.core.PodState
@@ -147,7 +148,12 @@ class PodMonitorService : Service() {
         // Second source: the pods' direct AAP connection. On ROMs that hand a
         // bad advertisement to the app this is the only path that carries a
         // real battery percentage.
-        aap = AapClient(this, ::onAdvertisement, ::onStemPress).also { it.start() }
+        aap = AapClient(
+            this,
+            ::onAdvertisement,
+            ::onStemPress,
+            onDeviceInfo = { _deviceInfo.value = it },
+        ).also { it.start() }
     }
 
     private fun onStemPress(pressType: Int, bud: Int) {
@@ -514,6 +520,9 @@ class PodMonitorService : Service() {
 
         private val _state = MutableStateFlow<PodState?>(null)
         val state: StateFlow<PodState?> = _state.asStateFlow()
+
+        private val _deviceInfo = MutableStateFlow<PodDeviceInfo?>(null)
+        val deviceInfo: StateFlow<PodDeviceInfo?> = _deviceInfo.asStateFlow()
 
         fun start(context: Context) {
             val intent = Intent(context, PodMonitorService::class.java).setAction(ACTION_START)

@@ -68,8 +68,12 @@ class SettingsActivity : AppCompatActivity() {
         binding.switchSpeakInsert.setOnCheckedChangeListener { _, checked -> prefs.speakOnInsert = checked }
         binding.switchSpeakLow.setOnCheckedChangeListener { _, checked -> prefs.speakLowBattery = checked }
 
-        binding.rowName.setOnClickListener { editName() }
-        binding.rowModel.setOnClickListener { pickModel() }
+        binding.rowName.setOnClickListener { Haptics.tick(it); editName() }
+        binding.rowModel.setOnClickListener { Haptics.tick(it); pickModel() }
+        binding.rowAbout.setOnClickListener {
+            Haptics.tap(it)
+            startActivity(Intent(this, AboutPodsActivity::class.java))
+        }
         binding.rowOverlay.setOnClickListener { openOverlaySettings() }
         binding.rowBattery.setOnClickListener { openBatterySettings() }
         binding.rowSound.setOnClickListener {

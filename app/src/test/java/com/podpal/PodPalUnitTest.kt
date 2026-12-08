@@ -3,6 +3,7 @@ package com.podpal
 import com.podpal.core.AdvResult
 import com.podpal.core.AirPodsAdv
 import com.podpal.core.Battery
+import com.podpal.core.DeviceInfoParser
 import com.podpal.core.Placement
 import com.podpal.core.PodModels
 import com.podpal.core.PodState
@@ -93,5 +94,37 @@ class PodPalUnitTest {
         assertFalse(state.leftInCase)
         assertTrue(state.rightInCase)
         assertTrue(state.anyInCase)
+    }
+
+    @Test
+    fun deviceInfoParser_decodesMetadataAndBondedTimestamps() {
+        val header = byteArrayOf(0x02, 0x00, 0x00, 0x04, 0x00)
+        val strings = listOf(
+            "Dhruv's AirPods Pro", // 0 name
+            "A2084",               // 1 modelNumber
+            "Apple Inc.",          // 2 manufacturer
+            "GX6D1234LKKT",        // 3 serialNumber
+            "6F21",                // 4 firmwareVersion (build)
+            "6F21",                // 5 pending/alt firmware
+            "1.0",                 // 6 hardwareVersion
+            "com.apple.accessory", // 7 eaProtocol
+            "L1234567",            // 8 leftSerial
+            "R7654321",            // 9 rightSerial
+            "6F21",                // 10 marketingVersion
+        ).joinToString("\u0000").toByteArray(Charsets.UTF_8) + byteArrayOf(0x00)
+        val uuids = ByteArray(34) { 0x11 }
+        val paired = "1700000000\u00001700000500\u0000".toByteArray(Charsets.UTF_8)
+
+        val info = DeviceInfoParser.parse(header + strings + uuids + paired)
+        assertNotNull(info)
+        assertEquals("A2084", info!!.modelNumber)
+        assertEquals("Apple Inc.", info.manufacturer)
+        assertEquals("GX6D1234LKKT", info.serialNumber)
+        assertEquals("6F21", info.firmwareVersion)
+        assertEquals("1.0", info.hardwareVersion)
+        assertEquals("L1234567", info.leftSerial)
+        assertEquals("R7654321", info.rightSerial)
+        assertEquals(1700000000L, info.leftFirstPairedSec)
+        assertEquals(1700000500L, info.rightFirstPairedSec)
     }
 }

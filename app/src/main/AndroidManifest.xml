@@ -62,6 +62,11 @@
             android:exported="false"
             android:parentActivityName=".ui.MainActivity" />
 
+        <activity
+            android:name=".ui.AboutPodsActivity"
+            android:exported="false"
+            android:parentActivityName=".ui.SettingsActivity" />
+
         <service
             android:name=".service.PodMonitorService"
             android:exported="false"
