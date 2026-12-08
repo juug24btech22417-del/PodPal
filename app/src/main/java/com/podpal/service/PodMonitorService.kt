@@ -118,6 +118,10 @@ class PodMonitorService : Service() {
             } else {
                 aap?.kick()
             }
+        } else if (intent?.action == ACTION_DISCONNECT) {
+            wasConnected = false
+            lastLidOpen = null
+            lastPopupAt = 0L
         }
         return START_STICKY
     }
@@ -218,6 +222,10 @@ class PodMonitorService : Service() {
             wasConnected = true
             usage.recordConnection(true, state.modelName)
             applyStemConfig()
+            if (prefs.casePopup && now - lastPopupAt >= POPUP_COOLDOWN_MS) {
+                lastPopupAt = now
+                showCasePopup(state)
+            }
         }
         val anyChg = state.left.charging || state.right.charging || state.caseBattery.charging
         if (anyChg && !wasAnyCharging) {
@@ -528,6 +536,7 @@ class PodMonitorService : Service() {
         const val ACTION_START = "com.podpal.action.START"
         const val ACTION_STOP = "com.podpal.action.STOP"
         const val ACTION_KICK = "com.podpal.action.KICK"
+        const val ACTION_DISCONNECT = "com.podpal.action.DISCONNECT"
 
         private val _state = MutableStateFlow<PodState?>(null)
         val state: StateFlow<PodState?> = _state.asStateFlow()
@@ -543,6 +552,15 @@ class PodMonitorService : Service() {
         fun kick(context: Context) {
             val intent = Intent(context, PodMonitorService::class.java).setAction(ACTION_KICK)
             ContextCompat.startForegroundService(context, intent)
+        }
+
+        fun disconnect(context: Context) {
+            if (instance == null) return
+            val intent = Intent(context, PodMonitorService::class.java).setAction(ACTION_DISCONNECT)
+            try {
+                context.startService(intent)
+            } catch (_: Exception) {
+            }
         }
 
         fun stop(context: Context) {

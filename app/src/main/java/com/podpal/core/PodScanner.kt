@@ -242,6 +242,7 @@ class PodScanner(
                 ScanStats.decoded.incrementAndGet()
                 ScanStats.lastReject = null
                 val state = decoded.state
+                Log.i(TAG, "DECODED (${VARIANTS[variantIndex].label}): L=${state.left} R=${state.right} C=${state.caseBattery} lid=${state.lidOpen} hex=$hex")
                 handler.post { onState(state) }
             }
         }
@@ -379,8 +380,8 @@ class PodScanner(
             this[1] = STATUS_RECORD_BODY_LENGTH.toByte()
         }
         val mask = ByteArray(STATUS_RECORD_LENGTH).apply {
-            this[0] = 1
-            this[1] = 1
+            this[0] = 0xFF.toByte()
+            this[1] = 0xFF.toByte()
         }
         return ScanFilter.Builder()
             .setManufacturerData(AirPodsAdv.APPLE_COMPANY_ID, data, mask)
@@ -496,12 +497,19 @@ class PodScanner(
 
     /** Tries the next settings combination; called when a config looks wrong. */
     private fun nextVariant() {
+        val pkts = ScanStats.total.get() - cfgPackets
+        val prox = ScanStats.proximity.get() - cfgProximity
+        val dec = ScanStats.decoded.get() - cfgDecoded
+        Log.i(
+            TAG,
+            "leaving '${VARIANTS[variantIndex].label}': pkts=$pkts apple=${ScanStats.apple.get()} prox=$prox dec=$dec reject=${ScanStats.lastReject} lastApple=${ScanStats.lastAppleHex}",
+        )
         // Record what the configuration being abandoned actually achieved.
         ScanStats.closeConfig(
             label = VARIANTS[variantIndex].label,
-            packets = ScanStats.total.get() - cfgPackets,
-            proximity = ScanStats.proximity.get() - cfgProximity,
-            decoded = ScanStats.decoded.get() - cfgDecoded,
+            packets = pkts,
+            proximity = prox,
+            decoded = dec,
             error = ScanStats.error,
         )
         variantIndex = (variantIndex + 1) % VARIANTS.size
@@ -605,24 +613,22 @@ class PodScanner(
         const val STATUS_RECORD_BODY_LENGTH = 25
 
         val VARIANTS = listOf(
-            // CAPod's default. The controller does the matching, which is what
-            // makes this phone deliver the 27-byte status frame rather than the
-            // short pairing variant an open scan gets.
+            // Apple company filter with duplicate filtering off — receives every
+            // Apple frame including multi-record blobs where 0x07 is not at offset 0.
+            ScanVariant(
+                "Apple filter, every advertisement",
+                filter = FilterKind.APPLE_COMPANY,
+                maxReports = true,
+            ),
+            // Plain open scan without controller filters.
+            ScanVariant("plain open scan"),
+            // Controller-matched 07 19 proximity filter.
             ScanVariant(
                 "proximity filter (controller), every advertisement",
                 filter = FilterKind.PROXIMITY_STATUS,
                 maxReports = true,
             ),
             ScanVariant("proximity filter (controller)", filter = FilterKind.PROXIMITY_STATUS),
-            // The configuration every other AirPods app uses. Plain on purpose.
-            ScanVariant("plain open scan"),
-            // CAPod's own default: Apple filter plus every advertisement
-            // reported, i.e. the controller's duplicate filter turned off.
-            ScanVariant(
-                "Apple filter, every advertisement",
-                filter = FilterKind.APPLE_COMPANY,
-                maxReports = true,
-            ),
             // Hardware filtering by company id, i.e. CAPod's default.
             ScanVariant("Apple hardware filter", filter = FilterKind.APPLE_COMPANY),
             ScanVariant("AirPods status filter", filter = FilterKind.AIRPODS_TYPE),

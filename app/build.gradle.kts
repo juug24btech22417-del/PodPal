@@ -11,8 +11,8 @@ android {
         applicationId = "com.podpal"
         minSdk = 29
         targetSdk = 35
-        versionCode = 43
-        versionName = "2.31"
+        versionCode = 44
+        versionName = "2.32"
     }
 
     buildFeatures {
