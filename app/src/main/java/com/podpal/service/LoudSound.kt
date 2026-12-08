@@ -2,8 +2,10 @@ package com.podpal.service
 
 import android.content.Context
 import android.media.AudioAttributes
+import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.media.MediaPlayer
+import android.os.Build
 import java.io.BufferedOutputStream
 import java.io.DataOutputStream
 import java.io.File
@@ -23,9 +25,10 @@ class LoudSound(private val context: Context) {
 
     val isPlaying: Boolean get() = player != null
 
-    fun start() {
+    fun start(): Boolean {
         stop()
-        val audio = context.getSystemService(AudioManager::class.java) ?: return
+        val audio = context.getSystemService(AudioManager::class.java) ?: return false
+        val btDevice = findBluetoothOutput(audio) ?: return false
 
         previousVolume = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
         val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
@@ -43,12 +46,34 @@ class LoudSound(private val context: Context) {
                 setDataSource(file.absolutePath)
                 isLooping = true
                 prepare()
+                // Force output strictly to the Bluetooth headset so it never plays on the phone speaker.
+                setPreferredDevice(btDevice)
                 start()
             }
         } catch (e: Exception) {
             null
         }
-        if (player == null) restoreVolume()
+        if (player == null) {
+            restoreVolume()
+            return false
+        }
+        return true
+    }
+
+    companion object {
+        fun isBluetoothAudioConnected(context: Context): Boolean {
+            val audio = context.getSystemService(AudioManager::class.java) ?: return false
+            return findBluetoothOutput(audio) != null
+        }
+
+        private fun findBluetoothOutput(audio: AudioManager): AudioDeviceInfo? {
+            val outputs = audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
+            return outputs.firstOrNull { dev ->
+                dev.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP ||
+                    (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                        dev.type == AudioDeviceInfo.TYPE_BLE_HEADSET)
+            }
+        }
     }
 
     fun stop() {

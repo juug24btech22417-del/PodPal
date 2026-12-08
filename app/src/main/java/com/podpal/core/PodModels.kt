@@ -11,6 +11,7 @@ data class PodModel(
     val name: String,
     val hasAnc: Boolean = false,
     val isSingleHeadset: Boolean = false,
+    val hasCaseSpeaker: Boolean = false,
     val leftIcon: Int = R.drawable.pod_pro_left,
     val rightIcon: Int = R.drawable.pod_pro_right,
     val caseIcon: Int = R.drawable.pod_pro_case,
@@ -39,7 +40,7 @@ object PodModels {
             leftIcon = R.drawable.pod_gen4_left, rightIcon = R.drawable.pod_gen4_right, caseIcon = R.drawable.pod_gen4_case,
         ),
         PodModel(
-            0x1B20, "AirPods 4 (ANC)", hasAnc = true,
+            0x1B20, "AirPods 4 (ANC)", hasAnc = true, hasCaseSpeaker = true,
             leftIcon = R.drawable.pod_gen4_left, rightIcon = R.drawable.pod_gen4_right, caseIcon = R.drawable.pod_gen4_case,
         ),
         PodModel(
@@ -47,11 +48,11 @@ object PodModels {
             leftIcon = R.drawable.pod_pro_left, rightIcon = R.drawable.pod_pro_right, caseIcon = R.drawable.pod_pro_case,
         ),
         PodModel(
-            0x1420, "AirPods Pro (2nd gen)", hasAnc = true,
+            0x1420, "AirPods Pro (2nd gen)", hasAnc = true, hasCaseSpeaker = true,
             leftIcon = R.drawable.pod_pro_left, rightIcon = R.drawable.pod_pro_right, caseIcon = R.drawable.pod_pro_case,
         ),
         PodModel(
-            0x2420, "AirPods Pro 2 (USB-C)", hasAnc = true,
+            0x2420, "AirPods Pro 2 (USB-C)", hasAnc = true, hasCaseSpeaker = true,
             leftIcon = R.drawable.pod_pro_left, rightIcon = R.drawable.pod_pro_right, caseIcon = R.drawable.pod_pro_case,
         ),
         PodModel(

@@ -34,8 +34,11 @@ class FindActivity : AppCompatActivity() {
         }
 
         binding.btnRing.setOnClickListener {
+            if (!sound.start()) {
+                updateRingAvailability()
+                return@setOnClickListener
+            }
             Haptics.confirm(this)
-            sound.start()
             binding.btnRing.setEnabled(false)
             binding.btnStop.setEnabled(true)
             binding.ringStatus.setText(R.string.ringing)
@@ -96,6 +99,31 @@ class FindActivity : AppCompatActivity() {
             },
         )
         binding.btnMaps.setEnabled(prefs.lastLocationTime() != 0L)
+        updateRingAvailability()
+    }
+
+    private fun updateRingAvailability() {
+        if (sound.isPlaying) return
+        val state = com.podpal.service.PodMonitorService.state.value
+        val model = com.podpal.core.PodModels.byId(state?.modelId ?: prefs.modelId)
+        val btAudioReady = LoudSound.isBluetoothAudioConnected(this)
+        val bothInClosedCase = state != null && state.leftInCase && state.rightInCase && state.lidOpen == false
+
+        if (btAudioReady && !bothInClosedCase) {
+            binding.btnRing.isEnabled = true
+            binding.ringStatus.text = "Ready — rings through your earbuds over Bluetooth"
+        } else {
+            binding.btnRing.isEnabled = false
+            val name = model?.name ?: "Your AirPods"
+            binding.ringStatus.text = when {
+                model?.hasCaseSpeaker == true ->
+                    "$name case speaker requires Apple's Find My network. Take a bud out of the case to ring it."
+                model?.isSingleHeadset == true ->
+                    "Connect $name over Bluetooth to ring the headphones."
+                else ->
+                    "$name case has no speaker. Ringing only works when at least one bud is out of the case and connected."
+            }
+        }
     }
 
     private fun stopSound() {
