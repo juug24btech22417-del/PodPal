@@ -39,6 +39,7 @@ data class PodState(
     val leftPlacement: Placement = if (leftInEar) Placement.IN_EAR else Placement.OUTSIDE,
     val rightPlacement: Placement = if (rightInEar) Placement.IN_EAR else Placement.OUTSIDE,
     val ancMode: AncMode = AncMode.OFF,
+    val colorCode: Int = -1,
 ) {
     val wearingAny: Boolean get() = leftInEar || rightInEar
 
@@ -57,7 +58,8 @@ data class PodState(
         other.lidOpen == lidOpen &&
         other.leftPlacement == leftPlacement &&
         other.rightPlacement == rightPlacement &&
-        other.ancMode == ancMode
+        other.ancMode == ancMode &&
+        other.colorCode == colorCode
 }
 
 /** Result of decoding one manufacturer-data blob. */
@@ -259,6 +261,7 @@ object AirPodsAdv {
         // case, or when both pods are. An out-of-case pod sends a stale lid
         // byte that reads as a permanently open lid (CAPod reports UNKNOWN).
         val lidOpen = if (thisPodInCase || bothPodsInCase) (lidByte and 0x08) == 0 else null
+        val colorCode = if (pkt.size > 9) pkt.u8(9) else -1
 
         return AdvResult.Decoded(
             PodState(
@@ -274,6 +277,7 @@ object AirPodsAdv {
                 address = address,
                 rssi = rssi,
                 updatedAt = now,
+                colorCode = colorCode,
             ),
         )
     }

@@ -20,6 +20,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.google.android.material.progressindicator.LinearProgressIndicator
 import com.podpal.R
+import com.podpal.core.PodColors
 import com.podpal.core.PodModels
 import com.podpal.core.PodState
 import com.podpal.data.Prefs
@@ -148,6 +149,8 @@ class PopupActivity : AppCompatActivity() {
 
         if (isSingle) {
             binding.ivPopupSingle.setImageResource(model?.singleIcon ?: R.drawable.pod_max)
+            val colorCode = state?.colorCode?.takeIf { it >= 0 } ?: prefs.lastColor()
+            PodColors.applyHeadsetTint(binding.ivPopupSingle, model, colorCode)
             val singleKnown = state?.left?.percent != null || state?.left?.charging == true ||
                 state?.right?.percent != null || state?.right?.charging == true
             val pct = state?.left?.percent ?: state?.right?.percent ?: prefs.lastLeft().takeIf { it >= 0 }

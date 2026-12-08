@@ -34,6 +34,7 @@ import com.podpal.R
 import com.podpal.core.AncMode
 import com.podpal.core.NearbyLog
 import com.podpal.core.Placement
+import com.podpal.core.PodColors
 import com.podpal.core.PodModels
 import com.podpal.core.PodState
 import com.podpal.core.ScanStats
@@ -451,8 +452,9 @@ class MainActivity : AppCompatActivity() {
     // ─── RENDER ───────────────────────────────────────────────────────────────
 
     private fun render(state: PodState?) {
-        val modelId = state?.modelId ?: prefs.modelId
+        val modelId = state?.modelId?.takeIf { it != PodModels.ANY } ?: prefs.modelId
         val model = PodModels.byId(modelId)
+            ?: PodModels.inferFromName(state?.modelName ?: prefs.lastName())
         binding.title.text = prefs.displayName(state?.modelName)
         binding.tvDeviceModel.text = model?.name ?: PodModels.nameOf(modelId)
 
@@ -470,6 +472,8 @@ class MainActivity : AppCompatActivity() {
             binding.ivCase.setImageResource(model?.caseIcon ?: R.drawable.pod_pro_case)
         } else {
             binding.ivSinglePod.setImageResource(model?.singleIcon ?: R.drawable.pod_max)
+            val colorCode = state?.colorCode?.takeIf { it >= 0 } ?: prefs.lastColor()
+            PodColors.applyHeadsetTint(binding.ivSinglePod, model, colorCode)
         }
 
         val green = ContextCompat.getColor(this, R.color.apple_green)

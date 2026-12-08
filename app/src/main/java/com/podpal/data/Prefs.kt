@@ -80,6 +80,9 @@ class Prefs(context: Context) {
             editor.putInt(KEY_CASE, state.caseBattery.percent ?: -1)
             editor.putBoolean(KEY_CASE_CHG, state.caseBattery.charging)
         }
+        if (state.colorCode >= 0) {
+            editor.putInt(KEY_COLOR, state.colorCode)
+        }
         editor.apply()
     }
 
@@ -111,6 +114,7 @@ class Prefs(context: Context) {
     fun lastLeftCharging(): Boolean = sp.getBoolean(KEY_LEFT_CHG, false)
     fun lastRightCharging(): Boolean = sp.getBoolean(KEY_RIGHT_CHG, false)
     fun lastCaseCharging(): Boolean = sp.getBoolean(KEY_CASE_CHG, false)
+    fun lastColor(): Int = sp.getInt(KEY_COLOR, -1)
     fun lastSeen(): Long = sp.getLong(KEY_SEEN, 0L)
 
     fun saveLocation(latitude: Double, longitude: Double, time: Long) {
@@ -153,5 +157,6 @@ class Prefs(context: Context) {
         const val KEY_LOC_LON = "loc_lon"
         const val KEY_LOC_TIME = "loc_time"
         const val KEY_SCAN_VARIANT = "scan_variant"
+        const val KEY_COLOR = "last_color"
     }
 }

@@ -296,6 +296,7 @@ class PodMonitorService : Service() {
             incoming.modelName.isNotBlank() -> incoming.modelName
             else -> previous.modelName
         }
+        val colorCode = if (incoming.colorCode >= 0) incoming.colorCode else previous.colorCode
 
         return incoming.copy(
             modelId = modelId,
@@ -304,6 +305,7 @@ class PodMonitorService : Service() {
             right = right,
             caseBattery = caseBattery,
             lidOpen = lidOpen,
+            colorCode = colorCode,
         )
     }
 
