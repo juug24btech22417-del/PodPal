@@ -1,5 +1,6 @@
 package com.podpal.service
 
+import com.podpal.core.PodModels
 import com.podpal.core.PodState
 
 /**
@@ -18,11 +19,17 @@ class BatteryAlertTracker(
     data class LowItem(val label: String, val percent: Int)
 
     fun evaluateLowBattery(state: PodState, nowMs: Long): List<LowItem> {
-        val candidates = listOf(
-            "Left AirPod" to state.left,
-            "Right AirPod" to state.right,
-            "Charging case" to state.caseBattery,
-        )
+        val model = PodModels.byId(state.modelId) ?: PodModels.inferFromName(state.modelName)
+        val candidates = if (model?.isSingleHeadset == true) {
+            val single = if (state.left.percent != null || state.left.charging) state.left else state.right
+            listOf("Headphones" to single)
+        } else {
+            listOf(
+                "Left AirPod" to state.left,
+                "Right AirPod" to state.right,
+                "Charging case" to state.caseBattery,
+            )
+        }
         val triggered = mutableListOf<LowItem>()
         for ((label, battery) in candidates) {
             val pct = battery.percent ?: continue

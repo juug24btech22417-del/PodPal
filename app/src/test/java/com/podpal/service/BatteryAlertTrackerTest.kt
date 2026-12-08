@@ -75,4 +75,17 @@ class BatteryAlertTrackerTest {
         assertFalse(tracker.evaluateCaseFull(state(caseBattery = Battery(100, false))))
         assertTrue(tracker.evaluateCaseFull(state(caseBattery = Battery(100, true))))
     }
+
+    @Test
+    fun triggersHeadphonesAlertForAirPodsMax() {
+        val tracker = BatteryAlertTracker()
+        val maxState = state(
+            left = Battery(20, false),
+            right = Battery(20, false),
+            caseBattery = Battery(null, false),
+        ).copy(modelId = 0x0A20, modelName = "AirPods Max")
+
+        val items = tracker.evaluateLowBattery(maxState, nowMs = 1_000L)
+        assertEquals(listOf(BatteryAlertTracker.LowItem("Headphones", 20)), items)
+    }
 }

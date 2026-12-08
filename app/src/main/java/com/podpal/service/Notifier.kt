@@ -193,10 +193,11 @@ class Notifier(private val context: Context) {
     /** Used when the app may not draw over other apps, so the popup falls back to a heads-up alert. */
     fun showCasePopup(state: PodState) {
         if (!canNotify()) return
+        val prefs = Prefs(context)
         val notification = NotificationCompat.Builder(context, CHANNEL_ALERTS)
             .setSmallIcon(R.drawable.ic_stat_pod)
-            .setContentTitle(state.modelName)
-            .setContentText(summary(state))
+            .setContentTitle(prefs.displayName(state.modelName))
+            .setContentText(summary(state, prefs))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_STATUS)
             .setAutoCancel(true)
@@ -297,6 +298,17 @@ class Notifier(private val context: Context) {
         }
 
         fun summary(state: PodState, prefs: Prefs? = null): String {
+            val model = PodModels.byId(state.modelId) ?: PodModels.inferFromName(state.modelName)
+            if (model?.isSingleHeadset == true) {
+                val pct = state.left.percent ?: state.right.percent
+                val chg = state.left.charging || state.right.charging
+                return when {
+                    pct != null && chg -> "$pct% · Charging"
+                    pct != null -> "$pct%"
+                    chg -> "Charging"
+                    else -> "Connected"
+                }
+            }
             val parts = mutableListOf<String>()
             state.left.percent?.let { parts += "L $it%" }
             state.right.percent?.let { parts += "R $it%" }
