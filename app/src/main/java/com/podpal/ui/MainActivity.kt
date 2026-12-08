@@ -35,6 +35,7 @@ import com.podpal.core.AncMode
 import com.podpal.core.NearbyLog
 import com.podpal.core.Placement
 import com.podpal.core.PodColors
+import com.podpal.core.PodLink
 import com.podpal.core.PodModels
 import com.podpal.core.PodState
 import com.podpal.core.ScanStats
@@ -176,6 +177,10 @@ class MainActivity : AppCompatActivity() {
             closeFloatingMenu()
             startActivity(Intent(this, FindActivity::class.java))
         }
+        binding.btnDevices.appleSpringEffect {
+            closeFloatingMenu()
+            showDeviceProfileDialog()
+        }
         binding.btnAssistant.appleSpringEffect {
             closeFloatingMenu()
             launchAssistant()
@@ -192,6 +197,7 @@ class MainActivity : AppCompatActivity() {
     private fun openFloatingMenu() {
         if (menuOpen) return
         menuOpen = true
+        updateDeviceProfileBadge()
         binding.menuScrim.visibility = View.VISIBLE
         binding.menuScrim.animate().alpha(1f).setDuration(200).start()
         binding.btnMenuToggle.animate().rotation(45f).setDuration(240).setInterpolator(iosSpring).start()
@@ -226,6 +232,51 @@ class MainActivity : AppCompatActivity() {
             binding.floatingMenuStack.alpha = 1f
             binding.floatingMenuStack.translationY = 0f
         }.start()
+    }
+
+    private fun updateDeviceProfileBadge() {
+        val activeAddr = prefs.activeDeviceAddress
+        val label = if (activeAddr == null) {
+            "Auto"
+        } else {
+            prefs.customNameFor(activeAddr)
+                ?: PodLink(this).allBondedPods().firstOrNull { it.address == activeAddr }?.name
+                ?: "Selected"
+        }
+        binding.tvDeviceProfileBadge.text = label
+    }
+
+    private fun showDeviceProfileDialog() {
+        val link = PodLink(this)
+        val bonded = link.allBondedPods()
+        val entries = mutableListOf<Pair<String?, String>>()
+        entries += null to "Auto (any connected AirPods)"
+        for (dev in bonded) {
+            val custom = prefs.customNameFor(dev.address)
+            val baseName = dev.name ?: dev.address
+            val label = if (custom != null && custom != baseName) "$custom ($baseName)" else baseName
+            entries += dev.address to label
+        }
+
+        val labels = entries.map { it.second }.toTypedArray()
+        val currentAddr = prefs.activeDeviceAddress
+        val checked = entries.indexOfFirst { it.first == currentAddr }.coerceAtLeast(0)
+
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+            .setTitle("AirPods Profiles")
+            .setSingleChoiceItems(labels, checked) { dialog, which ->
+                val chosenAddr = entries[which].first
+                prefs.activeDeviceAddress = chosenAddr
+                updateDeviceProfileBadge()
+                PodMonitorService.switchDeviceProfile()
+                render(PodMonitorService.state.value)
+                dialog.dismiss()
+            }
+            .setNeutralButton("Rename active") { _, _ ->
+                showRenameDialog()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
     // ─── NOISE CONTROL ────────────────────────────────────────────────────────
@@ -436,12 +487,17 @@ class MainActivity : AppCompatActivity() {
             .setTitle("AirPods Name")
             .setView(input)
             .setPositiveButton("Save") { _, _ ->
-                prefs.customName = input.text?.toString()
+                val text = input.text?.toString()
+                val activeAddr = prefs.activeDeviceAddress
+                if (activeAddr != null) prefs.setCustomNameFor(activeAddr, text)
+                else prefs.customName = text
                 render(PodMonitorService.state.value)
                 com.podpal.ui.widget.PodWidgetProvider.refreshAll(this)
             }
             .setNeutralButton("Reset") { _, _ ->
-                prefs.customName = null
+                val activeAddr = prefs.activeDeviceAddress
+                if (activeAddr != null) prefs.setCustomNameFor(activeAddr, null)
+                else prefs.customName = null
                 render(PodMonitorService.state.value)
                 com.podpal.ui.widget.PodWidgetProvider.refreshAll(this)
             }

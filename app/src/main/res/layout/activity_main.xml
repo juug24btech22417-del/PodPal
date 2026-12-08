@@ -751,6 +751,54 @@
         android:orientation="vertical"
         android:visibility="gone">
 
+        <!-- Multi-Device Profile Pill -->
+        <LinearLayout
+            android:id="@+id/btnDevices"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="10dp"
+            android:background="@drawable/bg_floating_dock"
+            android:clickable="true"
+            android:elevation="8dp"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="16dp"
+            android:paddingVertical="11dp">
+
+            <TextView
+                android:id="@+id/tvDeviceProfileBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp"
+                android:ellipsize="end"
+                android:fontFamily="sans-serif-medium"
+                android:maxEms="8"
+                android:maxLines="1"
+                android:text="Auto"
+                android:textColor="@color/apple_blue"
+                android:textSize="12sp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="sans-serif-medium"
+                android:text="Devices"
+                android:textColor="@color/text_primary"
+                android:textSize="14sp" />
+
+            <ImageView
+                android:layout_width="26dp"
+                android:layout_height="26dp"
+                android:layout_marginStart="12dp"
+                android:background="@drawable/bg_ios_icon_badge"
+                android:backgroundTint="@color/apple_blue"
+                android:contentDescription="@null"
+                android:padding="5dp"
+                android:src="@drawable/ic_pod"
+                app:tint="@color/badge_icon" />
+        </LinearLayout>
+
         <!-- Find My AirPods -->
         <LinearLayout
             android:id="@+id/btnRing"

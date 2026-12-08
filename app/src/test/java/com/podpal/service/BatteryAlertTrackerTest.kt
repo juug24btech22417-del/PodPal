@@ -88,4 +88,16 @@ class BatteryAlertTrackerTest {
         val items = tracker.evaluateLowBattery(maxState, nowMs = 1_000L)
         assertEquals(listOf(BatteryAlertTracker.LowItem("Headphones", 20)), items)
     }
+
+    @Test
+    fun respectsCustomLowBatteryThreshold() {
+        val tracker = BatteryAlertTracker()
+        val at25 = state(left = Battery(25, false), right = Battery(60, false), caseBattery = Battery(70, false))
+
+        assertTrue(tracker.evaluateLowBattery(at25, nowMs = 1_000L, threshold = 20).isEmpty())
+        assertEquals(
+            listOf(BatteryAlertTracker.LowItem("Left AirPod", 25)),
+            tracker.evaluateLowBattery(at25, nowMs = 2_000L, threshold = 25),
+        )
+    }
 }

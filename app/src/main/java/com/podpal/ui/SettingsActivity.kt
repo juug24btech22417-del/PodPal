@@ -64,6 +64,7 @@ class SettingsActivity : AppCompatActivity() {
         }
         binding.switchPopup.setOnCheckedChangeListener { _, checked -> prefs.casePopup = checked }
         binding.switchLowBattery.setOnCheckedChangeListener { _, checked -> prefs.lowBatteryAlert = checked }
+        binding.rowLowBatteryThreshold.setOnClickListener { Haptics.tick(it); pickLowBatteryThreshold() }
         binding.switchCaseFull.setOnCheckedChangeListener { _, checked -> prefs.caseFullAlert = checked }
         binding.switchSpeakInsert.setOnCheckedChangeListener { _, checked -> prefs.speakOnInsert = checked }
         binding.switchSpeakLow.setOnCheckedChangeListener { _, checked -> prefs.speakLowBattery = checked }
@@ -126,6 +127,28 @@ class SettingsActivity : AppCompatActivity() {
         binding.rowOverlayValue.setText(
             if (Settings.canDrawOverlays(this)) R.string.overlay_granted else R.string.overlay_needed,
         )
+        refreshThresholdSummary()
+    }
+
+    private fun refreshThresholdSummary() {
+        val pct = prefs.lowBatteryThreshold
+        binding.tvLowBatteryDesc.text = "Warn at $pct% or below"
+        binding.tvLowBatteryThreshold.text = "$pct% ›"
+    }
+
+    private fun pickLowBatteryThreshold() {
+        val options = arrayOf(10, 15, 20, 25, 30)
+        val labels = options.map { "$it%" }.toTypedArray()
+        val current = options.indexOf(prefs.lowBatteryThreshold).coerceAtLeast(0)
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Low battery threshold")
+            .setSingleChoiceItems(labels, current) { dialog, which ->
+                prefs.lowBatteryThreshold = options[which]
+                refreshThresholdSummary()
+                dialog.dismiss()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
     private fun isStemAccessibilityEnabled(): Boolean {

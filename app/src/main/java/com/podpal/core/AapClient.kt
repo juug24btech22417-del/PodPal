@@ -110,6 +110,13 @@ class AapClient(
         }
     }
 
+    /** Forces an immediate reconnect to the newly selected multi-device profile. */
+    fun switchDevice() {
+        if (!running) return
+        closeQuietly()
+        synchronized(sleepLock) { sleepLock.notifyAll() }
+    }
+
     private fun loop() {
         if (adapter() == null) {
             ScanStats.aapStatus = "AAP: no Bluetooth adapter"
@@ -117,8 +124,9 @@ class AapClient(
         }
         link.start()
         var lastConnectAsk = 0L
+        val prefs = com.podpal.data.Prefs(context)
         while (running) {
-            val device = link.bondedPods()
+            val device = link.bondedPods(prefs.activeDeviceAddress)
             if (device == null) {
                 ScanStats.aapStatus = "AAP: no paired AirPods on this phone"
                 ScanStats.linkStatus = "no paired AirPods"

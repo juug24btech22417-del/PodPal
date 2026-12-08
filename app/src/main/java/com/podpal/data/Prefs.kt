@@ -50,6 +50,10 @@ class Prefs(context: Context) {
         get() = sp.getBoolean(KEY_LOW_BATTERY, true)
         set(value) = sp.edit().putBoolean(KEY_LOW_BATTERY, value).apply()
 
+    var lowBatteryThreshold: Int
+        get() = sp.getInt(KEY_LOW_BATTERY_THRESHOLD, 20).coerceIn(10, 30)
+        set(value) = sp.edit().putInt(KEY_LOW_BATTERY_THRESHOLD, value.coerceIn(10, 30)).apply()
+
     var caseFullAlert: Boolean
         get() = sp.getBoolean(KEY_CASE_FULL, true)
         set(value) = sp.edit().putBoolean(KEY_CASE_FULL, value).apply()
@@ -104,8 +108,30 @@ class Prefs(context: Context) {
             else sp.edit().putString(KEY_CUSTOM_NAME, trimmed).apply()
         }
 
+    var activeDeviceAddress: String?
+        get() = sp.getString(KEY_ACTIVE_DEVICE, null)?.takeIf { it.isNotBlank() }
+        set(value) {
+            if (value.isNullOrBlank()) sp.edit().remove(KEY_ACTIVE_DEVICE).apply()
+            else sp.edit().putString(KEY_ACTIVE_DEVICE, value).apply()
+        }
+
+    fun customNameFor(address: String?): String? {
+        if (address.isNullOrBlank()) return null
+        return sp.getString("${KEY_PROFILE_NAME_PREFIX}$address", null)?.takeIf { it.isNotBlank() }
+    }
+
+    fun setCustomNameFor(address: String, name: String?) {
+        val trimmed = name?.trim()?.takeIf { it.isNotEmpty() }
+        val key = "${KEY_PROFILE_NAME_PREFIX}$address"
+        if (trimmed == null) sp.edit().remove(key).apply()
+        else sp.edit().putString(key, trimmed).apply()
+    }
+
     fun displayName(fallback: String? = null): String =
-        customName ?: fallback?.takeIf { it.isNotBlank() } ?: lastName()
+        customNameFor(activeDeviceAddress)
+            ?: customName
+            ?: fallback?.takeIf { it.isNotBlank() }
+            ?: lastName()
 
     fun lastName(): String = sp.getString(KEY_NAME, null) ?: PodModels.nameOf(modelId)
     fun lastLeft(): Int = sp.getInt(KEY_LEFT, -1)
@@ -140,6 +166,9 @@ class Prefs(context: Context) {
         const val KEY_HAPTICS = "haptics_enabled"
         const val KEY_POPUP = "case_popup"
         const val KEY_LOW_BATTERY = "low_battery"
+        const val KEY_LOW_BATTERY_THRESHOLD = "low_battery_threshold"
+        const val KEY_ACTIVE_DEVICE = "active_device_address"
+        const val KEY_PROFILE_NAME_PREFIX = "profile_name_"
         const val KEY_CASE_FULL = "case_full"
         const val KEY_SPEAK_INSERT = "speak_insert"
         const val KEY_SPEAK_LOW = "speak_low"

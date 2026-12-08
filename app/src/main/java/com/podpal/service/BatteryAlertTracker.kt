@@ -18,7 +18,12 @@ class BatteryAlertTracker(
 
     data class LowItem(val label: String, val percent: Int)
 
-    fun evaluateLowBattery(state: PodState, nowMs: Long): List<LowItem> {
+    fun evaluateLowBattery(
+        state: PodState,
+        nowMs: Long,
+        threshold: Int = lowThreshold,
+    ): List<LowItem> {
+        val resetAt = (threshold + 5).coerceAtMost(95)
         val model = PodModels.byId(state.modelId) ?: PodModels.inferFromName(state.modelName)
         val candidates = if (model?.isSingleHeadset == true) {
             val single = if (state.left.percent != null || state.left.charging) state.left else state.right
@@ -33,11 +38,11 @@ class BatteryAlertTracker(
         val triggered = mutableListOf<LowItem>()
         for ((label, battery) in candidates) {
             val pct = battery.percent ?: continue
-            if (battery.charging || pct >= lowResetThreshold) {
+            if (battery.charging || pct >= resetAt) {
                 lastLowAt.remove(label)
                 continue
             }
-            if (pct <= lowThreshold) {
+            if (pct <= threshold) {
                 val prev = lastLowAt[label]
                 if (prev == null || nowMs - prev >= lowCooldownMs) {
                     lastLowAt[label] = nowMs

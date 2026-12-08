@@ -210,6 +210,7 @@ class PodMonitorService : Service() {
         val state = mergeStates(previous, incoming)
         lastState = state
         _state.value = state
+        if (incoming.rssi != 0) _lastRssi.value = incoming.rssi
 
         prefs.saveState(state)
         history.record(state)
@@ -432,7 +433,11 @@ class PodMonitorService : Service() {
 
     private fun checkLowBattery(state: PodState) {
         if (!prefs.lowBatteryAlert) return
-        val items = alertTracker.evaluateLowBattery(state, System.currentTimeMillis())
+        val items = alertTracker.evaluateLowBattery(
+            state = state,
+            nowMs = System.currentTimeMillis(),
+            threshold = prefs.lowBatteryThreshold,
+        )
         if (items.isEmpty()) return
         val detail = items.joinToString(" · ") { "${it.label} at ${it.percent}%" }
         notifier.showLowBattery(state, detail)
@@ -481,6 +486,10 @@ class PodMonitorService : Service() {
 
         fun syncStemConfig() {
             instance?.applyStemConfig()
+        }
+
+        fun switchDeviceProfile() {
+            instance?.aap?.switchDevice()
         }
 
         /**
@@ -534,6 +543,9 @@ class PodMonitorService : Service() {
 
         private val _state = MutableStateFlow<PodState?>(null)
         val state: StateFlow<PodState?> = _state.asStateFlow()
+
+        private val _lastRssi = MutableStateFlow<Int?>(null)
+        val lastRssi: StateFlow<Int?> = _lastRssi.asStateFlow()
 
         private val _deviceInfo = MutableStateFlow<PodDeviceInfo?>(null)
         val deviceInfo: StateFlow<PodDeviceInfo?> = _deviceInfo.asStateFlow()

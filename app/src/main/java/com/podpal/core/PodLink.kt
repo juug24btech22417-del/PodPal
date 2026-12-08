@@ -97,19 +97,32 @@ class PodLink(context: Context) {
     }
 
     /**
+     * All bonded AirPods / Beats pairs on this phone, for multi-device switching.
+     */
+    @SuppressLint("MissingPermission")
+    fun allBondedPods(): List<BluetoothDevice> = try {
+        adapter?.bondedDevices?.filter { device ->
+            val name = device.name ?: ""
+            name.contains("AirPods", ignoreCase = true) ||
+                name.contains("Beats", ignoreCase = true)
+        }?.sortedBy { it.name ?: "" } ?: emptyList()
+    } catch (e: Exception) {
+        Log.w(TAG, "could not read bonded devices", e)
+        emptyList()
+    }
+
+    /**
      * The bonded pair, which is the only stable handle: the pods rotate their
      * BLE address, and AAP needs the bonded device anyway.
      */
     @SuppressLint("MissingPermission")
-    fun bondedPods(): BluetoothDevice? = try {
-        adapter?.bondedDevices?.firstOrNull { device ->
-            val name = device.name ?: ""
-            name.contains("AirPods", ignoreCase = true) ||
-                name.contains("Beats", ignoreCase = true)
+    fun bondedPods(preferredAddress: String? = null): BluetoothDevice? {
+        val list = allBondedPods()
+        if (list.isEmpty()) return null
+        if (!preferredAddress.isNullOrBlank()) {
+            list.firstOrNull { it.address == preferredAddress }?.let { return it }
         }
-    } catch (e: Exception) {
-        Log.w(TAG, "could not read bonded devices", e)
-        null
+        return list.firstOrNull { isConnected(it) } ?: list.firstOrNull()
     }
 
     /** True only while the phone holds a classic link to this device. */
