@@ -47,6 +47,8 @@ class AapClient(
     @Volatile
     private var running = false
 
+    private val sleepLock = Object()
+
     private var worker: Thread? = null
 
     @Volatile
@@ -91,11 +93,20 @@ class AapClient(
     fun stop() {
         running = false
         closeQuietly()
+        synchronized(sleepLock) { sleepLock.notifyAll() }
         worker?.interrupt()
         worker = null
         link.stop()
         ScanStats.aapStatus = null
         ScanStats.linkStatus = null
+    }
+
+    /** Wakes the worker out of its retry/idle sleep when Bluetooth just connected. */
+    fun kick() {
+        if (!running) return
+        if (socket == null) {
+            synchronized(sleepLock) { sleepLock.notifyAll() }
+        }
     }
 
     private fun loop() {
@@ -517,10 +528,14 @@ class AapClient(
     }
 
     private fun sleep(millis: Long) {
-        try {
-            Thread.sleep(millis)
-        } catch (e: InterruptedException) {
-            Thread.currentThread().interrupt()
+        if (!running) return
+        synchronized(sleepLock) {
+            if (!running) return
+            try {
+                sleepLock.wait(millis)
+            } catch (e: InterruptedException) {
+                if (!running) Thread.currentThread().interrupt()
+            }
         }
     }
 

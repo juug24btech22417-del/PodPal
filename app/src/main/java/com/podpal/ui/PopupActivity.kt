@@ -146,8 +146,14 @@ class PopupActivity : AppCompatActivity() {
 
         if (isSingle) {
             binding.ivPopupSingle.setImageResource(model?.singleIcon ?: R.drawable.pod_max)
+            val singleKnown = state?.left?.percent != null || state?.left?.charging == true ||
+                state?.right?.percent != null || state?.right?.charging == true
             val pct = state?.left?.percent ?: state?.right?.percent ?: prefs.lastLeft().takeIf { it >= 0 }
-            val chg = state?.left?.charging ?: state?.right?.charging ?: prefs.lastLeftCharging()
+            val chg = if (singleKnown) {
+                state?.left?.charging == true || state?.right?.charging == true
+            } else {
+                prefs.lastLeftCharging()
+            }
             bindMetric(binding.tvPopupSinglePct, binding.ivPopupSingleBolt, binding.pbPopupSingle, pct, chg)
         } else {
             binding.ivPopupLeft.setImageResource(model?.leftIcon ?: R.drawable.pod_pro_left)
@@ -155,11 +161,23 @@ class PopupActivity : AppCompatActivity() {
             binding.ivPopupCase.setImageResource(model?.caseIcon ?: R.drawable.pod_pro_case)
 
             val l = state?.left?.percent ?: prefs.lastLeft().takeIf { it >= 0 }
-            val lChg = state?.left?.charging ?: prefs.lastLeftCharging()
+            val lChg = if (state?.left?.percent != null || state?.left?.charging == true) {
+                state.left.charging
+            } else {
+                prefs.lastLeftCharging()
+            }
             val r = state?.right?.percent ?: prefs.lastRight().takeIf { it >= 0 }
-            val rChg = state?.right?.charging ?: prefs.lastRightCharging()
+            val rChg = if (state?.right?.percent != null || state?.right?.charging == true) {
+                state.right.charging
+            } else {
+                prefs.lastRightCharging()
+            }
             val c = state?.caseBattery?.percent ?: prefs.lastCase().takeIf { it >= 0 }
-            val cChg = state?.caseBattery?.charging ?: prefs.lastCaseCharging()
+            val cChg = if (state?.caseBattery?.percent != null || state?.caseBattery?.charging == true) {
+                state.caseBattery.charging
+            } else {
+                prefs.lastCaseCharging()
+            }
 
             bindMetric(binding.tvPopupLeftPct, binding.ivPopupLeftBolt, binding.pbPopupLeft, l, lChg)
             bindMetric(binding.tvPopupRightPct, binding.ivPopupRightBolt, binding.pbPopupRight, r, rChg)
@@ -176,10 +194,14 @@ class PopupActivity : AppCompatActivity() {
     ) {
         val green = ContextCompat.getColor(this, R.color.apple_green)
         val blue = ContextCompat.getColor(this, R.color.apple_blue)
-        text.text = if (percent != null) "$percent%" else getString(R.string.unknown_battery)
+        text.text = when {
+            percent != null -> "$percent%"
+            charging -> getString(R.string.charging)
+            else -> getString(R.string.unknown_battery)
+        }
         bolt.visibility = if (charging) View.VISIBLE else View.GONE
         bar.setIndicatorColor(if (charging) green else blue)
-        bar.setProgressCompat(percent ?: 0, true)
+        bar.setProgressCompat(percent ?: if (charging) 100 else 0, true)
     }
 
     override fun onDestroy() {

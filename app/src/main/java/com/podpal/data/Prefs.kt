@@ -63,18 +63,29 @@ class Prefs(context: Context) {
         set(value) = sp.edit().putBoolean(KEY_SPEAK_LOW, value).apply()
 
     fun saveState(state: PodState) {
-        sp.edit()
+        val editor = sp.edit()
             .putString(KEY_NAME, state.modelName)
-            .putInt(KEY_LEFT, state.left.percent ?: -1)
-            .putBoolean(KEY_LEFT_CHG, state.left.charging)
-            .putInt(KEY_RIGHT, state.right.percent ?: -1)
-            .putBoolean(KEY_RIGHT_CHG, state.right.charging)
-            .putInt(KEY_CASE, state.caseBattery.percent ?: -1)
-            .putBoolean(KEY_CASE_CHG, state.caseBattery.charging)
             .putBoolean(KEY_WEARING, state.wearingAny)
             .putLong(KEY_SEEN, state.updatedAt)
-            .apply()
+
+        if (state.left.percent != null || state.left.charging) {
+            editor.putInt(KEY_LEFT, state.left.percent ?: -1)
+            editor.putBoolean(KEY_LEFT_CHG, state.left.charging)
+        }
+        if (state.right.percent != null || state.right.charging) {
+            editor.putInt(KEY_RIGHT, state.right.percent ?: -1)
+            editor.putBoolean(KEY_RIGHT_CHG, state.right.charging)
+        }
+        if (state.caseBattery.percent != null || state.caseBattery.charging) {
+            editor.putInt(KEY_CASE, state.caseBattery.percent ?: -1)
+            editor.putBoolean(KEY_CASE_CHG, state.caseBattery.charging)
+        }
+        editor.apply()
     }
+
+    var lastScanVariant: Int
+        get() = sp.getInt(KEY_SCAN_VARIANT, 0)
+        set(value) = sp.edit().putInt(KEY_SCAN_VARIANT, value).apply()
 
     /** Tactile haptic feedback across buttons, switches and ANC controls. */
     var hapticsEnabled: Boolean
@@ -141,5 +152,6 @@ class Prefs(context: Context) {
         const val KEY_LOC_LAT = "loc_lat"
         const val KEY_LOC_LON = "loc_lon"
         const val KEY_LOC_TIME = "loc_time"
+        const val KEY_SCAN_VARIANT = "scan_variant"
     }
 }

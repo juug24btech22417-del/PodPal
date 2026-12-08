@@ -112,12 +112,12 @@ class PodMonitorService : Service() {
             startScanning()
             handler.postDelayed(staleCheck, CHECK_INTERVAL_MS)
         } else if (intent?.action == ACTION_KICK) {
-            // Bluetooth just connected: restart scanner/AAP immediately so there is no backoff wait.
-            scanner?.stop()
-            scanner = null
-            aap?.stop()
-            aap = null
-            startScanning()
+            // Bluetooth just connected: keep any live BLE scan running, and wake AAP if it's sleeping.
+            if (scanner == null || aap == null) {
+                startScanning()
+            } else {
+                aap?.kick()
+            }
         }
         return START_STICKY
     }
@@ -143,17 +143,26 @@ class PodMonitorService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     private fun startScanning() {
-        if (scanner != null) return
-        scanner = PodScanner(this, { prefs.modelId }, ::onAdvertisement).also { it.start() }
+        if (scanner == null) {
+            scanner = PodScanner(
+                context = this,
+                modelFilter = { prefs.modelId },
+                onState = ::onAdvertisement,
+                initialVariant = { prefs.lastScanVariant },
+                onVariantLocked = { prefs.lastScanVariant = it },
+            ).also { it.start() }
+        }
         // Second source: the pods' direct AAP connection. On ROMs that hand a
         // bad advertisement to the app this is the only path that carries a
         // real battery percentage.
-        aap = AapClient(
-            this,
-            ::onAdvertisement,
-            ::onStemPress,
-            onDeviceInfo = { _deviceInfo.value = it },
-        ).also { it.start() }
+        if (aap == null) {
+            aap = AapClient(
+                this,
+                ::onAdvertisement,
+                ::onStemPress,
+                onDeviceInfo = { _deviceInfo.value = it },
+            ).also { it.start() }
+        }
     }
 
     private fun onStemPress(pressType: Int, bud: Int) {
@@ -268,6 +277,8 @@ class PodMonitorService : Service() {
         }
         val caseBattery = when {
             incoming.caseBattery.percent == null && !incoming.caseBattery.charging -> previous.caseBattery
+            incoming.caseBattery.percent == null && previous.caseBattery.percent != null ->
+                incoming.caseBattery.copy(percent = previous.caseBattery.percent)
             else -> incoming.caseBattery
         }
         val lidOpen = incoming.lidOpen ?: previous.lidOpen

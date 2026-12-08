@@ -534,7 +534,11 @@ class MainActivity : AppCompatActivity() {
 
         // ── LEFT POD ──
         val left = state?.left?.percent ?: prefs.lastLeft().takeIf { it >= 0 }
-        val leftCharging = state?.left?.charging ?: prefs.lastLeftCharging()
+        val leftCharging = if (state?.left?.percent != null || state?.left?.charging == true) {
+            state.left.charging
+        } else {
+            prefs.lastLeftCharging()
+        }
         binding.tvLeftPercent.text = if (left != null) "$left%" else getString(R.string.unknown_battery)
         binding.ivLeftBolt.visibility = if (leftCharging) View.VISIBLE else View.GONE
         binding.pbLeftBattery.setIndicatorColor(if (leftCharging) green else blue)
@@ -564,7 +568,11 @@ class MainActivity : AppCompatActivity() {
 
         // ── RIGHT POD ──
         val right = state?.right?.percent ?: prefs.lastRight().takeIf { it >= 0 }
-        val rightCharging = state?.right?.charging ?: prefs.lastRightCharging()
+        val rightCharging = if (state?.right?.percent != null || state?.right?.charging == true) {
+            state.right.charging
+        } else {
+            prefs.lastRightCharging()
+        }
         binding.tvRightPercent.text = if (right != null) "$right%" else getString(R.string.unknown_battery)
         binding.ivRightBolt.visibility = if (rightCharging) View.VISIBLE else View.GONE
         binding.pbRightBattery.setIndicatorColor(if (rightCharging) green else blue)
@@ -594,7 +602,11 @@ class MainActivity : AppCompatActivity() {
 
         // ── CASE ──
         val case = state?.caseBattery?.percent ?: prefs.lastCase().takeIf { it >= 0 }
-        val caseCharging = state?.caseBattery?.charging ?: prefs.lastCaseCharging()
+        val caseCharging = if (state?.caseBattery?.percent != null || state?.caseBattery?.charging == true) {
+            state.caseBattery.charging
+        } else {
+            prefs.lastCaseCharging()
+        }
 
         binding.pbCaseBattery.setIndicatorColor(if (caseCharging) green else blue)
         if (caseCharging) {

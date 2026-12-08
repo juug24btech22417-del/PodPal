@@ -47,6 +47,8 @@ class PodScanner(
     private val context: Context,
     private val modelFilter: () -> Int,
     private val onState: (PodState) -> Unit,
+    private val initialVariant: () -> Int = { 0 },
+    private val onVariantLocked: (Int) -> Unit = {},
 ) {
 
     private val handler = Handler(Looper.getMainLooper())
@@ -134,7 +136,7 @@ class PodScanner(
     fun start() {
         if (wanted) return
         wanted = true
-        variantIndex = 0
+        variantIndex = initialVariant().coerceIn(0, VARIANTS.lastIndex)
         locked = false
         ScanStats.reset()
         if (scanThread == null) {
@@ -228,7 +230,10 @@ class PodScanner(
             is AdvResult.Decoded -> {
                 // Only a real status frame proves the configuration is right.
                 lastDecodedAt = now
-                locked = true
+                if (!locked) {
+                    locked = true
+                    onVariantLocked(variantIndex)
+                }
                 val want = modelFilter()
                 if (want != PodModels.ANY && want != decoded.state.modelId) {
                     ScanStats.lastReject = "other model ${decoded.state.modelName}"
