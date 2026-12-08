@@ -72,14 +72,30 @@ class PodMonitorService : Service() {
         override fun run() {
             val st = lastState
             val now = System.currentTimeMillis()
-            if (st != null && st.wearingAny && MediaKeys.isPlaying(this@PodMonitorService)) {
-                if (lastPlaybackTickAt > 0L) {
-                    usage.addPlaybackMs(now - lastPlaybackTickAt)
-                }
-                lastPlaybackTickAt = now
-            }
+            tickPlayback(now, st)
             checkStale()
             handler.postDelayed(this, CHECK_INTERVAL_MS)
+        }
+    }
+
+    private var wasPlayingAudio = false
+
+    private fun tickPlayback(now: Long, st: PodState?) {
+        val btAudio = LoudSound.isBluetoothAudioConnected(this)
+        val inCase = st != null && st.leftInCase && st.rightInCase
+        val active = st != null && wasConnected && btAudio && !inCase && MediaKeys.isPlaying(this)
+        if (active) {
+            if (lastPlaybackTickAt > 0L) {
+                usage.addPlaybackMs((now - lastPlaybackTickAt).coerceIn(0L, 45_000L))
+            }
+            lastPlaybackTickAt = now
+            wasPlayingAudio = true
+        } else {
+            if (wasPlayingAudio && wasConnected && st?.wearingAny == true && !MediaKeys.isPlaying(this)) {
+                usage.recordInterruption("Playback paused")
+            }
+            wasPlayingAudio = false
+            lastPlaybackTickAt = 0L
         }
     }
 
@@ -120,6 +136,11 @@ class PodMonitorService : Service() {
                 aap?.kick()
             }
         } else if (intent?.action == ACTION_DISCONNECT) {
+            if (wasPlayingAudio) {
+                usage.recordInterruption("Disconnected during playback")
+            }
+            wasPlayingAudio = false
+            lastPlaybackTickAt = 0L
             wasConnected = false
             lastLidOpen = null
             lastPopupAt = 0L
@@ -240,14 +261,7 @@ class PodMonitorService : Service() {
         }
         wasAnyCharging = anyChg
 
-        if (state.wearingAny && MediaKeys.isPlaying(this)) {
-            if (lastPlaybackTickAt > 0L) {
-                usage.addPlaybackMs(now - lastPlaybackTickAt)
-            }
-            lastPlaybackTickAt = now
-        } else {
-            lastPlaybackTickAt = 0L
-        }
+        tickPlayback(now, state)
 
         // Feed smart battery estimators (only while not charging)
         if (!state.left.charging) state.left.percent?.let { estimatorLeft.record(it, now) }
@@ -328,12 +342,14 @@ class PodMonitorService : Service() {
         previousLeftInEar = state.leftInEar
         previousRightInEar = state.rightInEar
 
-        // Auto ear-pause: pause when a bud is taken out; resume when put back.
+        // Auto ear-pause & interruption tracking: pause when a bud is taken out; resume when put back.
+        if (budRemoved && (MediaKeys.isPlaying(this) || wasPlayingAudio)) {
+            usage.recordInterruption("Paused · bud removed")
+        }
         if (prefs.autoPause) {
             if (budRemoved && MediaKeys.isPlaying(this)) {
                 MediaKeys.pause(this)
                 pausedByUs = true
-                usage.recordInterruption("Paused · bud removed")
             } else if (budInserted && pausedByUs) {
                 MediaKeys.play(this)
                 pausedByUs = false
@@ -528,7 +544,7 @@ class PodMonitorService : Service() {
         const val STALE_AFTER_MS = 120_000L
         const val STALE_WINDOW_MS = 6 * 60 * 60 * 1000L
         const val POPUP_COOLDOWN_MS = 8_000L
-        const val CHECK_INTERVAL_MS = 30_000L
+        const val CHECK_INTERVAL_MS = 10_000L
         const val LOW_BATTERY_COOLDOWN_MS = 30 * 60 * 1000L
         const val LOW_BATTERY_THRESHOLD = 20
         const val CASE_LOW_THRESHOLD = 15

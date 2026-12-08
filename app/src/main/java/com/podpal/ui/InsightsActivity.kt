@@ -63,6 +63,22 @@ class InsightsActivity : AppCompatActivity() {
         val insights = usage.buildInsights(this)
         binding.tvInsightsList.text = insights.joinToString("\n") { "• $it" }
 
+        val drift = usage.batteryHealthDrift()
+        binding.tvDriftStatus.text = drift.status
+        val statusColor = when (drift.status) {
+            "Healthy" -> R.color.apple_green
+            "Mild Drift" -> R.color.apple_orange
+            "Uneven Wear" -> R.color.apple_orange
+            else -> R.color.text_secondary
+        }
+        binding.tvDriftStatus.setTextColor(ContextCompat.getColor(this, statusColor))
+        binding.tvDriftRates.text = if (drift.avgLeftRate != null && drift.avgRightRate != null) {
+            "Left: ~${kotlin.math.round(drift.avgLeftRate).toInt()}%/hr  ·  Right: ~${kotlin.math.round(drift.avgRightRate).toInt()}%/hr  ·  Drift ${drift.driftPercent}%"
+        } else {
+            "Left: —  ·  Right: —"
+        }
+        binding.tvDriftSummary.text = drift.summary
+
         renderHistoryList(usage.events())
     }
 

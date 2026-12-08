@@ -376,31 +376,133 @@ class UsageTracker(context: Context) {
         val rightPts = session.mapNotNull { s ->
             if (!s.rightCharging && s.right >= 0) s.timeMs to s.right.toDouble() else null
         }
-        val lRate = linearDrainPerHour(leftPts)?.let { kotlin.math.round(it).toInt().coerceIn(1, 60) }
-        val rRate = linearDrainPerHour(rightPts)?.let { kotlin.math.round(it).toInt().coerceIn(1, 60) }
+        val lRate = linearDrainPerHour(leftPts)
+        val rRate = linearDrainPerHour(rightPts)
+        if (lRate != null && rRate != null) {
+            recordDrainSession(session.last().timeMs, lRate, rRate)
+        }
+        val lRounded = lRate?.let { kotlin.math.round(it).toInt().coerceIn(1, 60) }
+        val rRounded = rRate?.let { kotlin.math.round(it).toInt().coerceIn(1, 60) }
 
         val prefix = if (currentlyCharging) "Last session drain" else "Live drain rate"
-        val breakdown = if (lRate != null && rRate != null && kotlin.math.abs(lRate - rRate) >= 1) {
-            " (L ~$lRate%/hr · R ~$rRate%/hr)"
+        val breakdown = if (lRounded != null && rRounded != null && kotlin.math.abs(lRounded - rRounded) >= 1) {
+            " (L ~$lRounded%/hr · R ~$rRounded%/hr)"
         } else {
             ""
         }
         return "$prefix: ~$rounded%/hr while listening$breakdown."
     }
 
+    private fun recordDrainSession(timeMs: Long, leftRate: Double, rightRate: Double) = synchronized(lock) {
+        val list = drainHistory().toMutableList()
+        val last = list.lastOrNull()
+        if (last != null && kotlin.math.abs(timeMs - last.timeMs) < 10 * 60_000L) {
+            list[list.lastIndex] = DrainSession(timeMs, leftRate, rightRate)
+        } else {
+            list.add(DrainSession(timeMs, leftRate, rightRate))
+        }
+        val cutoff = System.currentTimeMillis() - DRIFT_WINDOW_MS
+        val trimmed = list.filter { it.timeMs >= cutoff }.takeLast(MAX_DRIFT_SESSIONS)
+        val arr = JSONArray()
+        for (d in trimmed) {
+            arr.put(
+                JSONObject()
+                    .put("t", d.timeMs)
+                    .put("l", d.leftRate)
+                    .put("r", d.rightRate),
+            )
+        }
+        sp.edit().putString(KEY_DRIFT_HISTORY, arr.toString()).apply()
+    }
+
+    fun drainHistory(): List<DrainSession> {
+        val raw = sp.getString(KEY_DRIFT_HISTORY, null) ?: return emptyList()
+        return try {
+            val arr = JSONArray(raw)
+            buildList(arr.length()) {
+                for (i in 0 until arr.length()) {
+                    val o = arr.getJSONObject(i)
+                    add(DrainSession(o.getLong("t"), o.getDouble("l"), o.getDouble("r")))
+                }
+            }
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    fun batteryHealthDrift(): BatteryDriftSummary {
+        val history = drainHistory()
+        if (history.isEmpty()) {
+            return BatteryDriftSummary(
+                sessionCount = 0,
+                daysTracked = 0,
+                avgLeftRate = null,
+                avgRightRate = null,
+                driftPercent = 0,
+                status = "Collecting",
+                summary = "Listen with both buds for a few sessions to measure long-term Left vs. Right cell wear.",
+            )
+        }
+        val avgL = history.map { it.leftRate }.average()
+        val avgR = history.map { it.rightRate }.average()
+        val maxRate = maxOf(avgL, avgR).coerceAtLeast(0.1)
+        val driftPct = kotlin.math.round((kotlin.math.abs(avgL - avgR) / maxRate) * 100.0).toInt()
+        val dayMs = 24 * 60 * 60_000L
+        val days = history.map { it.timeMs / dayMs }.distinct().size
+        val (status, summary) = when {
+            driftPct <= 10 -> "Healthy" to "Left (~${kotlin.math.round(avgL).toInt()}%/hr) and Right (~${kotlin.math.round(avgR).toInt()}%/hr) are aging evenly across $days day(s)."
+            driftPct <= 22 -> {
+                val faster = if (avgL > avgR) "Left" else "Right"
+                "Mild Drift" to "$faster bud drains ~$driftPct% faster over $days day(s) — often due to primary mic usage."
+            }
+            else -> {
+                val faster = if (avgL > avgR) "Left" else "Right"
+                "Uneven Wear" to "$faster bud drains ~$driftPct% faster across ${history.size} sessions, indicating uneven battery wear."
+            }
+        }
+        return BatteryDriftSummary(
+            sessionCount = history.size,
+            daysTracked = days,
+            avgLeftRate = avgL,
+            avgRightRate = avgR,
+            driftPercent = driftPct,
+            status = status,
+            summary = summary,
+        )
+    }
+
     companion object {
-        private val lock = Any()
+        data class DrainSession(
+        val timeMs: Long,
+        val leftRate: Double,
+        val rightRate: Double,
+    )
+
+    data class BatteryDriftSummary(
+        val sessionCount: Int,
+        val daysTracked: Int,
+        val avgLeftRate: Double?,
+        val avgRightRate: Double?,
+        val driftPercent: Int,
+        val status: String,
+        val summary: String,
+    )
+
+    private val lock = Any()
         private const val KEY_DATE = "usage_date"
         private const val KEY_PLAYBACK_MS = "playback_ms"
         private const val KEY_INTERRUPTIONS = "interruptions"
         private const val KEY_CONNECTIONS = "connections"
         private const val KEY_EVENTS = "history_events"
         private const val KEY_SAMPLES = "battery_samples"
+        private const val KEY_DRIFT_HISTORY = "drain_drift_history"
         private const val MAX_EVENTS = 30
         private const val MAX_SAMPLES = 120
+        private const val MAX_DRIFT_SESSIONS = 90
         private const val SAMPLE_INTERVAL_MS = 60_000L
         private const val SESSION_GAP_MS = 15 * 60_000L
         private const val WINDOW_MS = 24 * 60 * 60_000L
+        private const val DRIFT_WINDOW_MS = 60L * 24 * 60 * 60_000L
 
         fun formatDuration(ms: Long): String {
             val totalMins = ms / 60_000L

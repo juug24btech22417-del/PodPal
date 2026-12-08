@@ -21,6 +21,8 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.animation.DecelerateInterpolator
 import android.view.animation.PathInterpolator
+import android.widget.LinearLayout
+import android.widget.TextView
 import android.widget.Toast
 import com.google.android.material.progressindicator.BaseProgressIndicator
 import androidx.activity.result.contract.ActivityResultContracts
@@ -249,34 +251,125 @@ class MainActivity : AppCompatActivity() {
     private fun showDeviceProfileDialog() {
         val link = PodLink(this)
         val bonded = link.allBondedPods()
-        val entries = mutableListOf<Pair<String?, String>>()
-        entries += null to "Auto (any connected AirPods)"
-        for (dev in bonded) {
-            val custom = prefs.customNameFor(dev.address)
-            val baseName = dev.name ?: dev.address
-            val label = if (custom != null && custom != baseName) "$custom ($baseName)" else baseName
-            entries += dev.address to label
+        val sheet = com.google.android.material.bottomsheet.BottomSheetDialog(this)
+        val view = layoutInflater.inflate(R.layout.dialog_devices_sheet, null)
+        sheet.setContentView(view)
+
+        val container = view.findViewById<LinearLayout>(R.id.devicesListContainer)
+        val btnRename = view.findViewById<com.google.android.material.button.MaterialButton>(R.id.btnSheetRename)
+        btnRename.setOnClickListener {
+            Haptics.tick(it)
+            sheet.dismiss()
+            showRenameDialog()
         }
 
-        val labels = entries.map { it.second }.toTypedArray()
         val currentAddr = prefs.activeDeviceAddress
-        val checked = entries.indexOfFirst { it.first == currentAddr }.coerceAtLeast(0)
+        val density = resources.displayMetrics.density
+        val padH = (14 * density).toInt()
+        val padV = (12 * density).toInt()
+        val marginB = (10 * density).toInt()
+        val iconSize = (34 * density).toInt()
 
-        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-            .setTitle("AirPods Profiles")
-            .setSingleChoiceItems(labels, checked) { dialog, which ->
-                val chosenAddr = entries[which].first
-                prefs.activeDeviceAddress = chosenAddr
-                updateDeviceProfileBadge()
-                PodMonitorService.switchDeviceProfile()
-                render(PodMonitorService.state.value)
-                dialog.dismiss()
+        fun addProfileRow(
+            address: String?,
+            titleText: String,
+            subtitleText: String,
+            iconRes: Int,
+            isSelected: Boolean,
+        ) {
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = android.view.Gravity.CENTER_VERTICAL
+                setBackgroundResource(if (isSelected) R.drawable.bg_apple_pill else R.drawable.bg_card)
+                setPadding(padH, padV, padH, padV)
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                ).apply { bottomMargin = marginB }
+                isClickable = true
+                isFocusable = true
+                setOnClickListener {
+                    Haptics.tap(it)
+                    prefs.activeDeviceAddress = address
+                    updateDeviceProfileBadge()
+                    PodMonitorService.switchDeviceProfile()
+                    render(PodMonitorService.state.value)
+                    sheet.dismiss()
+                }
             }
-            .setNeutralButton("Rename active") { _, _ ->
-                showRenameDialog()
+
+            val icon = android.widget.ImageView(this).apply {
+                setImageResource(iconRes)
+                scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+                layoutParams = LinearLayout.LayoutParams(iconSize, iconSize).apply {
+                    marginEnd = (12 * density).toInt()
+                }
             }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
+
+            val col = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            }
+            val title = TextView(this).apply {
+                text = titleText
+                setTextColor(ContextCompat.getColor(this@MainActivity, R.color.text_primary))
+                textSize = 15f
+                typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+            }
+            val sub = TextView(this).apply {
+                text = subtitleText
+                setTextColor(ContextCompat.getColor(this@MainActivity, R.color.text_secondary))
+                textSize = 12f
+            }
+            col.addView(title)
+            col.addView(sub)
+
+            val badge = TextView(this).apply {
+                text = if (isSelected) "Active" else "Switch"
+                setTextColor(
+                    ContextCompat.getColor(
+                        this@MainActivity,
+                        if (isSelected) R.color.apple_blue else R.color.text_secondary,
+                    ),
+                )
+                textSize = 12f
+                typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+            }
+
+            row.addView(icon)
+            row.addView(col)
+            row.addView(badge)
+            container.addView(row)
+        }
+
+        addProfileRow(
+            address = null,
+            titleText = "Auto",
+            subtitleText = "Use whichever AirPods or Beats are connected",
+            iconRes = R.drawable.pod_pro_case,
+            isSelected = currentAddr == null,
+        )
+
+        for (dev in bonded) {
+            val baseName = dev.name ?: dev.address
+            val custom = prefs.customNameFor(dev.address)
+            val title = custom ?: baseName
+            val model = PodModels.inferFromName(baseName)
+            val iconRes = if (model?.isSingleHeadset == true) model.singleIcon else (model?.caseIcon ?: R.drawable.pod_pro_case)
+            val sub = buildString {
+                if (custom != null && custom != baseName) append("$baseName · ")
+                append(model?.name ?: "AirPods")
+            }
+            addProfileRow(
+                address = dev.address,
+                titleText = title,
+                subtitleText = sub,
+                iconRes = iconRes,
+                isSelected = currentAddr == dev.address,
+            )
+        }
+
+        sheet.show()
     }
 
     // ─── NOISE CONTROL ────────────────────────────────────────────────────────
