@@ -11,9 +11,10 @@ import android.content.pm.PackageManager
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.podpal.R
+import com.podpal.core.PodModels
 import com.podpal.core.PodState
+import com.podpal.core.SmartBatteryEstimator
 import com.podpal.data.Prefs
-import com.podpal.ui.FindActivity
 import com.podpal.ui.MainActivity
 
 /** Builds the ongoing status notification and the case-open / low-battery alerts. */
@@ -23,21 +24,22 @@ class Notifier(private val context: Context) {
         get() = context.getSystemService(NotificationManager::class.java)
 
     fun monitor(state: PodState?): Notification {
-        val title = state?.modelName ?: Prefs(context).lastName()
-        val text = state?.let { summary(it) } ?: "Waiting for AirPods…"
+        val prefs = Prefs(context)
+        val title = prefs.displayName(state?.modelName)
+        val text = state?.let { summary(it, prefs) } ?: "Waiting for AirPods…"
+        val expanded = state?.let { expandedDetails(it, prefs) } ?: text
 
         return NotificationCompat.Builder(context, CHANNEL_MONITOR)
             .setSmallIcon(R.drawable.ic_stat_pod)
             .setContentTitle(title)
             .setContentText(text)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(expanded))
             .setOngoing(true)
             .setSilent(true)
             .setOnlyAlertOnce(true)
             .setShowWhen(false)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .setContentIntent(openApp())
-            .addAction(R.drawable.ic_search, context.getString(R.string.ring_pods), openFind())
             .build()
     }
 
@@ -114,13 +116,6 @@ class Notifier(private val context: Context) {
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
 
-    private fun openFind(): PendingIntent = PendingIntent.getActivity(
-        context,
-        2,
-        Intent(context, FindActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-    )
-
     companion object {
         const val CHANNEL_MONITOR = "monitor"
         const val CHANNEL_ALERTS = "alerts"
@@ -156,13 +151,74 @@ class Notifier(private val context: Context) {
             )
         }
 
-        fun summary(state: PodState): String {
+        fun summary(state: PodState, prefs: Prefs? = null): String {
             val parts = mutableListOf<String>()
             state.left.percent?.let { parts += "L $it%" }
             state.right.percent?.let { parts += "R $it%" }
-            state.caseBattery.percent?.let { parts += contextCase(it) }
+            val casePct = state.caseBattery.percent ?: prefs?.lastCase()?.takeIf { it >= 0 }
+            casePct?.let { parts += contextCase(it) }
             if (state.wearingAny) parts += "in ear"
             return if (parts.isEmpty()) "Connected" else parts.joinToString("  ·  ")
+        }
+
+        private fun expandedDetails(state: PodState, prefs: Prefs): String {
+            val model = PodModels.byId(state.modelId)
+                ?: PodModels.inferFromName(state.modelName)
+            val useEstimate = prefs.smartBattery
+
+            fun formatLine(
+                label: String,
+                percent: Int?,
+                charging: Boolean,
+                estimate: String?,
+            ): String {
+                val pctStr = when {
+                    percent != null -> "$percent%"
+                    charging -> "Charging"
+                    else -> "—"
+                }
+                val suffix = when {
+                    charging && percent != null -> " · Charging"
+                    !charging && estimate != null -> " · $estimate"
+                    else -> ""
+                }
+                return "$label: $pctStr$suffix"
+            }
+
+            if (model?.isSingleHeadset == true) {
+                val pct = state.left.percent ?: state.right.percent
+                val chg = state.left.charging || state.right.charging
+                val est = if (useEstimate && !chg && pct != null) {
+                    PodMonitorService.leftEstimate(pct)
+                        ?: SmartBatteryEstimator.baselineEstimate(pct, isCase = false)
+                } else null
+                return formatLine("Headphones", pct, chg, est)
+            }
+
+            val leftEst = if (useEstimate && !state.left.charging && state.left.percent != null) {
+                PodMonitorService.leftEstimate(state.left.percent)
+                    ?: SmartBatteryEstimator.baselineEstimate(state.left.percent, isCase = false)
+            } else null
+            val rightEst = if (useEstimate && !state.right.charging && state.right.percent != null) {
+                PodMonitorService.rightEstimate(state.right.percent)
+                    ?: SmartBatteryEstimator.baselineEstimate(state.right.percent, isCase = false)
+            } else null
+            val casePct = state.caseBattery.percent ?: prefs.lastCase().takeIf { it >= 0 }
+            val caseChg = if (state.caseBattery.percent != null || state.caseBattery.charging) {
+                state.caseBattery.charging
+            } else {
+                prefs.lastCaseCharging()
+            }
+            val caseEst = if (useEstimate && !caseChg && casePct != null) {
+                PodMonitorService.caseEstimate(casePct)
+                    ?: SmartBatteryEstimator.baselineEstimate(casePct, isCase = true)
+            } else null
+
+            return listOf(
+                formatLine("Left", state.left.percent, state.left.charging, leftEst),
+                formatLine("Right", state.right.percent, state.right.charging, rightEst),
+                formatLine("Case", casePct, caseChg, caseEst),
+            ).joinToString("\n")
         }
 
         private fun contextCase(percent: Int): String = "Case $percent%"
