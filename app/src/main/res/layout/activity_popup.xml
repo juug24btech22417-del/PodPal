@@ -65,58 +65,17 @@
             android:textColor="@color/text_secondary"
             android:textSize="13sp" />
 
-        <!-- Animated Product Showcase -->
+        <!-- Synchronized 3D OpenGL ES showcase (Apple-style rotating 3D models) -->
         <FrameLayout
             android:id="@+id/showcaseContainer"
             android:layout_width="match_parent"
-            android:layout_height="148dp"
-            android:layout_marginTop="10dp">
+            android:layout_height="168dp"
+            android:layout_marginTop="8dp">
 
-            <!-- Dual-pod showcase -->
-            <LinearLayout
-                android:id="@+id/popupDualShowcase"
+            <com.podpal.ui.AirPods3dView
+                android:id="@+id/airpods3dView"
                 android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:gravity="center"
-                android:orientation="horizontal">
-
-                <ImageView
-                    android:id="@+id/ivPopupLeft"
-                    android:layout_width="86dp"
-                    android:layout_height="86dp"
-                    android:layout_marginEnd="6dp"
-                    android:contentDescription="@string/left"
-                    android:scaleType="fitCenter"
-                    android:src="@drawable/pod_pro_left" />
-
-                <ImageView
-                    android:id="@+id/ivPopupRight"
-                    android:layout_width="86dp"
-                    android:layout_height="86dp"
-                    android:layout_marginEnd="10dp"
-                    android:contentDescription="@string/right"
-                    android:scaleType="fitCenter"
-                    android:src="@drawable/pod_pro_right" />
-
-                <ImageView
-                    android:id="@+id/ivPopupCase"
-                    android:layout_width="90dp"
-                    android:layout_height="90dp"
-                    android:contentDescription="@string/case_label"
-                    android:scaleType="fitCenter"
-                    android:src="@drawable/pod_pro_case" />
-            </LinearLayout>
-
-            <!-- Single-headset showcase (AirPods Max) -->
-            <ImageView
-                android:id="@+id/ivPopupSingle"
-                android:layout_width="124dp"
-                android:layout_height="124dp"
-                android:layout_gravity="center"
-                android:contentDescription="@string/app_name"
-                android:scaleType="fitCenter"
-                android:src="@drawable/pod_max"
-                android:visibility="gone" />
+                android:layout_height="match_parent" />
         </FrameLayout>
 
         <!-- Dual-pod Battery Readouts -->
