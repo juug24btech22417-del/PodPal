@@ -8,6 +8,8 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.view.View
+import android.widget.RemoteViews
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.podpal.R
@@ -26,21 +28,160 @@ class Notifier(private val context: Context) {
     fun monitor(state: PodState?): Notification {
         val prefs = Prefs(context)
         val title = prefs.displayName(state?.modelName)
-        val text = state?.let { summary(it, prefs) } ?: "Waiting for AirPods…"
-        val expanded = state?.let { expandedDetails(it, prefs) } ?: text
+        val text = state?.let { summary(it, prefs) } ?: context.getString(R.string.status_waiting)
 
-        return NotificationCompat.Builder(context, CHANNEL_MONITOR)
+        val collapsed = RemoteViews(context.packageName, R.layout.notif_monitor_collapsed).apply {
+            setTextViewText(R.id.notifCollapsedTitle, title)
+            setTextViewText(R.id.notifCollapsedSummary, text)
+        }
+
+        val builder = NotificationCompat.Builder(context, CHANNEL_MONITOR)
             .setSmallIcon(R.drawable.ic_stat_pod)
             .setContentTitle(title)
             .setContentText(text)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(expanded))
+            .setCustomContentView(collapsed)
+            .setStyle(NotificationCompat.DecoratedCustomViewStyle())
             .setOngoing(true)
             .setSilent(true)
             .setOnlyAlertOnce(true)
             .setShowWhen(false)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .setContentIntent(openApp())
-            .build()
+
+        if (state != null) {
+            builder.setCustomBigContentView(buildExpandedRemoteViews(state, title, prefs))
+        }
+        return builder.build()
+    }
+
+    private fun buildExpandedRemoteViews(
+        state: PodState,
+        title: String,
+        prefs: Prefs,
+    ): RemoteViews {
+        val views = RemoteViews(context.packageName, R.layout.notif_monitor_expanded)
+        val model = PodModels.byId(state.modelId) ?: PodModels.inferFromName(state.modelName)
+        val isSingle = model?.isSingleHeadset == true
+        val useEstimate = prefs.smartBattery
+
+        val statusLabel = when {
+            isSingle -> context.getString(R.string.status_connected)
+            state.lidOpen == true -> context.getString(R.string.status_case_open)
+            state.wearingBoth -> context.getString(R.string.status_in_ear_both)
+            state.wearingAny -> context.getString(R.string.status_in_ear)
+            else -> context.getString(R.string.status_connected)
+        }
+        views.setTextViewText(R.id.notifExpandedTitle, title)
+        views.setTextViewText(R.id.notifExpandedStatus, statusLabel)
+
+        fun compactEst(raw: String?): String? =
+            raw?.removePrefix("~")?.removeSuffix(" left")?.trim()?.takeIf { it.isNotEmpty() }
+
+        fun bindRow(
+            blueBarId: Int,
+            greenBarId: Int,
+            textId: Int,
+            badgeId: Int,
+            percent: Int?,
+            charging: Boolean,
+            inEar: Boolean,
+            estimate: String?,
+        ) {
+            val progress = percent ?: if (charging) 100 else 0
+            views.setViewVisibility(blueBarId, if (charging) View.GONE else View.VISIBLE)
+            views.setViewVisibility(greenBarId, if (charging) View.VISIBLE else View.GONE)
+            views.setProgressBar(if (charging) greenBarId else blueBarId, 100, progress, false)
+
+            val label = when {
+                percent != null && !charging && estimate != null -> "$percent% · $estimate"
+                percent != null -> "$percent%"
+                charging -> context.getString(R.string.charging)
+                else -> context.getString(R.string.unknown_battery)
+            }
+            views.setTextViewText(textId, label)
+
+            when {
+                charging -> {
+                    views.setImageViewResource(badgeId, R.drawable.ic_bolt)
+                    views.setViewVisibility(badgeId, View.VISIBLE)
+                }
+                inEar -> {
+                    views.setImageViewResource(badgeId, R.drawable.ic_ear)
+                    views.setViewVisibility(badgeId, View.VISIBLE)
+                }
+                else -> {
+                    views.setViewVisibility(badgeId, View.INVISIBLE)
+                }
+            }
+        }
+
+        if (isSingle) {
+            val pct = state.left.percent ?: state.right.percent
+            val chg = state.left.charging || state.right.charging
+            val est = if (useEstimate && !chg && pct != null) {
+                compactEst(
+                    PodMonitorService.leftEstimate(pct)
+                        ?: SmartBatteryEstimator.baselineEstimate(pct, isCase = false),
+                )
+            } else null
+            views.setImageViewResource(R.id.notifIconLeft, R.drawable.ic_pod)
+            bindRow(
+                R.id.notifBarLeftBlue, R.id.notifBarLeftGreen,
+                R.id.notifTextLeft, R.id.notifBadgeLeft,
+                pct, chg, state.wearingAny, est,
+            )
+            views.setViewVisibility(R.id.notifRowRight, View.GONE)
+            views.setViewVisibility(R.id.notifRowCase, View.GONE)
+            return views
+        }
+
+        views.setImageViewResource(R.id.notifIconLeft, R.drawable.ic_airpod_left)
+        views.setViewVisibility(R.id.notifRowRight, View.VISIBLE)
+        views.setViewVisibility(R.id.notifRowCase, View.VISIBLE)
+
+        val leftEst = if (useEstimate && !state.left.charging && state.left.percent != null) {
+            compactEst(
+                PodMonitorService.leftEstimate(state.left.percent)
+                    ?: SmartBatteryEstimator.baselineEstimate(state.left.percent, isCase = false),
+            )
+        } else null
+        bindRow(
+            R.id.notifBarLeftBlue, R.id.notifBarLeftGreen,
+            R.id.notifTextLeft, R.id.notifBadgeLeft,
+            state.left.percent, state.left.charging, state.leftInEar, leftEst,
+        )
+
+        val rightEst = if (useEstimate && !state.right.charging && state.right.percent != null) {
+            compactEst(
+                PodMonitorService.rightEstimate(state.right.percent)
+                    ?: SmartBatteryEstimator.baselineEstimate(state.right.percent, isCase = false),
+            )
+        } else null
+        bindRow(
+            R.id.notifBarRightBlue, R.id.notifBarRightGreen,
+            R.id.notifTextRight, R.id.notifBadgeRight,
+            state.right.percent, state.right.charging, state.rightInEar, rightEst,
+        )
+
+        val casePct = state.caseBattery.percent ?: prefs.lastCase().takeIf { it >= 0 }
+        val caseChg = if (state.caseBattery.percent != null || state.caseBattery.charging) {
+            state.caseBattery.charging
+        } else {
+            prefs.lastCaseCharging()
+        }
+        val caseEst = if (useEstimate && !caseChg && casePct != null) {
+            compactEst(
+                PodMonitorService.caseEstimate(casePct)
+                    ?: SmartBatteryEstimator.baselineEstimate(casePct, isCase = true),
+            )
+        } else null
+        bindRow(
+            R.id.notifBarCaseBlue, R.id.notifBarCaseGreen,
+            R.id.notifTextCase, R.id.notifBadgeCase,
+            casePct, caseChg, false, caseEst,
+        )
+
+        return views
     }
 
     fun updateMonitor(state: PodState) {
@@ -159,66 +300,6 @@ class Notifier(private val context: Context) {
             casePct?.let { parts += contextCase(it) }
             if (state.wearingAny) parts += "in ear"
             return if (parts.isEmpty()) "Connected" else parts.joinToString("  ·  ")
-        }
-
-        private fun expandedDetails(state: PodState, prefs: Prefs): String {
-            val model = PodModels.byId(state.modelId)
-                ?: PodModels.inferFromName(state.modelName)
-            val useEstimate = prefs.smartBattery
-
-            fun formatLine(
-                label: String,
-                percent: Int?,
-                charging: Boolean,
-                estimate: String?,
-            ): String {
-                val pctStr = when {
-                    percent != null -> "$percent%"
-                    charging -> "Charging"
-                    else -> "—"
-                }
-                val suffix = when {
-                    charging && percent != null -> " · Charging"
-                    !charging && estimate != null -> " · $estimate"
-                    else -> ""
-                }
-                return "$label: $pctStr$suffix"
-            }
-
-            if (model?.isSingleHeadset == true) {
-                val pct = state.left.percent ?: state.right.percent
-                val chg = state.left.charging || state.right.charging
-                val est = if (useEstimate && !chg && pct != null) {
-                    PodMonitorService.leftEstimate(pct)
-                        ?: SmartBatteryEstimator.baselineEstimate(pct, isCase = false)
-                } else null
-                return formatLine("Headphones", pct, chg, est)
-            }
-
-            val leftEst = if (useEstimate && !state.left.charging && state.left.percent != null) {
-                PodMonitorService.leftEstimate(state.left.percent)
-                    ?: SmartBatteryEstimator.baselineEstimate(state.left.percent, isCase = false)
-            } else null
-            val rightEst = if (useEstimate && !state.right.charging && state.right.percent != null) {
-                PodMonitorService.rightEstimate(state.right.percent)
-                    ?: SmartBatteryEstimator.baselineEstimate(state.right.percent, isCase = false)
-            } else null
-            val casePct = state.caseBattery.percent ?: prefs.lastCase().takeIf { it >= 0 }
-            val caseChg = if (state.caseBattery.percent != null || state.caseBattery.charging) {
-                state.caseBattery.charging
-            } else {
-                prefs.lastCaseCharging()
-            }
-            val caseEst = if (useEstimate && !caseChg && casePct != null) {
-                PodMonitorService.caseEstimate(casePct)
-                    ?: SmartBatteryEstimator.baselineEstimate(casePct, isCase = true)
-            } else null
-
-            return listOf(
-                formatLine("Left", state.left.percent, state.left.charging, leftEst),
-                formatLine("Right", state.right.percent, state.right.charging, rightEst),
-                formatLine("Case", casePct, caseChg, caseEst),
-            ).joinToString("\n")
         }
 
         private fun contextCase(percent: Int): String = "Case $percent%"
