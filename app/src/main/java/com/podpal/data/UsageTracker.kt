@@ -219,33 +219,29 @@ class UsageTracker(context: Context) {
             else -> "Session ready · $conns connection(s) and $interrupts interruption(s) logged today."
         }
 
-        val chargingSamples = samples.filter { it.leftCharging || it.rightCharging || it.caseCharging }
-        if (chargingSamples.size >= 2) {
-            val first = chargingSamples.first()
-            val last = chargingSamples.last()
+        val latestChargingSession = latestContiguousSession(samples) { it.leftCharging || it.rightCharging || it.caseCharging }
+        if (latestChargingSession.size >= 2) {
+            val first = latestChargingSession.first()
+            val last = latestChargingSession.last()
             val hrs = (last.timeMs - first.timeMs) / 3_600_000.0
-            if (hrs > 0.02) {
-                val gain = ((last.left - first.left).coerceAtLeast(0) + (last.right - first.right).coerceAtLeast(0)) / 2.0
+            if (hrs >= 0.02) {
+                val gain = averageChargeGain(first, last)
                 if (gain >= 1.0) {
-                    val rate = (gain / hrs).toInt().coerceIn(5, 200)
-                    insights += "Charging speed averaging ~$rate%/hr during recent top-ups."
+                    val rate = kotlin.math.round(gain / hrs).toInt().coerceIn(5, 250)
+                    insights += "Charging speed averaging ~$rate%/hr during recent top-up."
                 } else {
                     insights += "Charging active — buds/case are topped up or maintaining full charge."
                 }
             }
         }
 
-        // Drain rate insight across discharging samples
-        val discharging = samples.filter { !it.leftCharging && !it.rightCharging && it.left >= 0 && it.right >= 0 }
-        if (discharging.size >= 2) {
-            val first = discharging.first()
-            val last = discharging.last()
-            val hrs = (last.timeMs - first.timeMs) / 3_600_000.0
-            val avgDrop = ((first.left - last.left) + (first.right - last.right)) / 2.0
-            if (hrs >= 0.05 && avgDrop >= 1.0) {
-                val ratePerHr = (avgDrop / hrs).toInt().coerceIn(1, 60)
-                insights += "Live drain rate: ~$ratePerHr%/hr while listening."
-            }
+        // Live drain rate across the latest contiguous discharging session (ignores idle/charging gaps)
+        val drainSession = latestContiguousDrainSession(samples)
+        val drainInsight = computeDrainInsight(drainSession, currentlyCharging = samples.lastOrNull()?.let { it.leftCharging && it.rightCharging } == true)
+        if (drainInsight != null) {
+            insights += drainInsight
+        } else if (samples.isNotEmpty()) {
+            insights += "Live drain rate: measuring… (needs a few minutes of active listening)."
         }
 
         val latest = samples.lastOrNull()
@@ -270,6 +266,128 @@ class UsageTracker(context: Context) {
         return insights
     }
 
+    private fun averageChargeGain(first: BatterySample, last: BatterySample): Double {
+        val deltas = mutableListOf<Double>()
+        if (first.left >= 0 && last.left >= 0 && last.left > first.left) {
+            deltas += (last.left - first.left).toDouble()
+        }
+        if (first.right >= 0 && last.right >= 0 && last.right > first.right) {
+            deltas += (last.right - first.right).toDouble()
+        }
+        if (deltas.isEmpty() && first.casePct >= 0 && last.casePct >= 0 && last.casePct > first.casePct) {
+            deltas += (last.casePct - first.casePct).toDouble()
+        }
+        return if (deltas.isEmpty()) 0.0 else deltas.average()
+    }
+
+    private fun latestContiguousSession(
+        samples: List<BatterySample>,
+        predicate: (BatterySample) -> Boolean,
+    ): List<BatterySample> {
+        val endIdx = samples.indexOfLast(predicate)
+        if (endIdx < 0) return emptyList()
+        val session = ArrayList<BatterySample>()
+        var nextTime = samples[endIdx].timeMs
+        for (i in endIdx downTo 0) {
+            val s = samples[i]
+            if (!predicate(s)) break
+            if (nextTime - s.timeMs > SESSION_GAP_MS) break
+            session.add(s)
+            nextTime = s.timeMs
+        }
+        session.reverse()
+        return session
+    }
+
+    private fun isDischargingSample(s: BatterySample): Boolean =
+        (!s.leftCharging && s.left >= 0) || (!s.rightCharging && s.right >= 0)
+
+    private fun activeLevel(s: BatterySample): Double? {
+        val vals = mutableListOf<Int>()
+        if (!s.leftCharging && s.left >= 0) vals += s.left
+        if (!s.rightCharging && s.right >= 0) vals += s.right
+        return if (vals.isEmpty()) null else vals.average()
+    }
+
+    private fun latestContiguousDrainSession(samples: List<BatterySample>): List<BatterySample> {
+        var idx = samples.indexOfLast(::isDischargingSample)
+        while (idx >= 0) {
+            val session = ArrayList<BatterySample>()
+            var nextTime = samples[idx].timeMs
+            var nextLevel = activeLevel(samples[idx]) ?: break
+            var i = idx
+            while (i >= 0) {
+                val s = samples[i]
+                if (!isDischargingSample(s)) break
+                if (nextTime - s.timeMs > SESSION_GAP_MS) break
+                val lvl = activeLevel(s) ?: break
+                // Battery jumping down while walking backwards means a recharge happened in between.
+                if (nextLevel - lvl > 2.0) break
+                session.add(s)
+                nextTime = s.timeMs
+                nextLevel = lvl
+                i--
+            }
+            session.reverse()
+            if (session.size >= 2) {
+                val hrs = (session.last().timeMs - session.first().timeMs) / 3_600_000.0
+                val drop = (activeLevel(session.first()) ?: 0.0) - (activeLevel(session.last()) ?: 0.0)
+                if (hrs >= 0.05 && drop >= 1.0) return session
+            }
+            idx = i - 1
+            while (idx >= 0 && !isDischargingSample(samples[idx])) idx--
+        }
+        return emptyList()
+    }
+
+    private fun linearDrainPerHour(points: List<Pair<Long, Double>>): Double? {
+        if (points.size < 2) return null
+        val t0 = points.first().first
+        val n = points.size.toDouble()
+        var sumX = 0.0
+        var sumY = 0.0
+        var sumXY = 0.0
+        var sumX2 = 0.0
+        for ((t, y) in points) {
+            val hrs = (t - t0) / 3_600_000.0
+            sumX += hrs
+            sumY += y
+            sumXY += hrs * y
+            sumX2 += hrs * hrs
+        }
+        val denom = n * sumX2 - sumX * sumX
+        if (denom <= 0.0) return null
+        val slope = (n * sumXY - sumX * sumY) / denom
+        return if (slope < -0.5) (-slope).coerceIn(1.0, 60.0) else null
+    }
+
+    private fun computeDrainInsight(session: List<BatterySample>, currentlyCharging: Boolean): String? {
+        if (session.size < 2) return null
+        val hrs = (session.last().timeMs - session.first().timeMs) / 3_600_000.0
+        if (hrs < 0.05) return null
+
+        val avgPoints = session.mapNotNull { s -> activeLevel(s)?.let { s.timeMs to it } }
+        val avgRate = linearDrainPerHour(avgPoints) ?: return null
+        val rounded = kotlin.math.round(avgRate).toInt().coerceIn(1, 60)
+
+        val leftPts = session.mapNotNull { s ->
+            if (!s.leftCharging && s.left >= 0) s.timeMs to s.left.toDouble() else null
+        }
+        val rightPts = session.mapNotNull { s ->
+            if (!s.rightCharging && s.right >= 0) s.timeMs to s.right.toDouble() else null
+        }
+        val lRate = linearDrainPerHour(leftPts)?.let { kotlin.math.round(it).toInt().coerceIn(1, 60) }
+        val rRate = linearDrainPerHour(rightPts)?.let { kotlin.math.round(it).toInt().coerceIn(1, 60) }
+
+        val prefix = if (currentlyCharging) "Last session drain" else "Live drain rate"
+        val breakdown = if (lRate != null && rRate != null && kotlin.math.abs(lRate - rRate) >= 1) {
+            " (L ~$lRate%/hr · R ~$rRate%/hr)"
+        } else {
+            ""
+        }
+        return "$prefix: ~$rounded%/hr while listening$breakdown."
+    }
+
     companion object {
         private val lock = Any()
         private const val KEY_DATE = "usage_date"
@@ -281,6 +399,7 @@ class UsageTracker(context: Context) {
         private const val MAX_EVENTS = 30
         private const val MAX_SAMPLES = 120
         private const val SAMPLE_INTERVAL_MS = 60_000L
+        private const val SESSION_GAP_MS = 15 * 60_000L
         private const val WINDOW_MS = 24 * 60 * 60_000L
 
         fun formatDuration(ms: Long): String {

@@ -7,11 +7,16 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.podpal.R
 import com.podpal.data.BatteryHistory
 import com.podpal.data.Prefs
 import com.podpal.data.UsageTracker
 import com.podpal.databinding.ActivityInsightsBinding
+import com.podpal.service.PodMonitorService
+import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -33,6 +38,12 @@ class InsightsActivity : AppCompatActivity() {
         binding.toolbar.setNavigationOnClickListener {
             Haptics.tick(it)
             finish()
+        }
+
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                PodMonitorService.state.collect { render() }
+            }
         }
     }
 

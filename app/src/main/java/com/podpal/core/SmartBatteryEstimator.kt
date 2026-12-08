@@ -19,8 +19,12 @@ class SmartBatteryEstimator(
     fun record(percent: Int, nowMs: Long = System.currentTimeMillis()) {
         val last = samples.lastOrNull()
         if (last != null) {
-            if (last.percent == percent) return
-            if (percent > last.percent + 1) samples.clear()
+            if (nowMs - last.timeMs > MAX_GAP_MS) {
+                samples.clear()
+            } else {
+                if (last.percent == percent) return
+                if (percent > last.percent + 1) samples.clear()
+            }
         }
         samples.addLast(Sample(nowMs, percent))
         while (samples.size > WINDOW) samples.removeFirst()
@@ -57,6 +61,7 @@ class SmartBatteryEstimator(
     companion object {
         private const val WINDOW = 20
         private const val MIN_SAMPLES = 3
+        private const val MAX_GAP_MS = 15 * 60_000L
         private const val MAX_ESTIMATE_MINUTES = 48 * 60L
         const val BUD_BASELINE_MINUTES = 270L   // ~4.5h rated listening time
         const val CASE_BASELINE_MINUTES = 1440L // ~24h rated case reserve
