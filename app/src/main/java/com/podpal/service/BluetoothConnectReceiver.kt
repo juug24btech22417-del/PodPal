@@ -16,12 +16,15 @@ import android.content.Intent
  */
 class BluetoothConnectReceiver : BroadcastReceiver() {
 
+    @android.annotation.SuppressLint("MissingPermission")
     override fun onReceive(context: Context, intent: Intent?) {
         val action = intent?.action ?: return
         when (action) {
             BluetoothA2dp.ACTION_CONNECTION_STATE_CHANGED,
             BluetoothHeadset.ACTION_CONNECTION_STATE_CHANGED,
             -> {
+                val device = deviceFromIntent(intent)
+                if (!isPodsDevice(device)) return
                 val state = intent.getIntExtra(BluetoothProfile.EXTRA_STATE, -1)
                 if (state == BluetoothProfile.STATE_CONNECTED) {
                     kick(context)
@@ -30,8 +33,12 @@ class BluetoothConnectReceiver : BroadcastReceiver() {
                 }
             }
 
-            BluetoothDevice.ACTION_ACL_CONNECTED -> kick(context)
-            BluetoothDevice.ACTION_ACL_DISCONNECTED -> disconnect(context)
+            BluetoothDevice.ACTION_ACL_CONNECTED -> {
+                if (isPodsDevice(deviceFromIntent(intent))) kick(context)
+            }
+            BluetoothDevice.ACTION_ACL_DISCONNECTED -> {
+                if (isPodsDevice(deviceFromIntent(intent))) disconnect(context)
+            }
             BluetoothAdapter.ACTION_STATE_CHANGED -> {
                 val btState = intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, -1)
                 if (btState == BluetoothAdapter.STATE_OFF || btState == BluetoothAdapter.STATE_TURNING_OFF) {
@@ -39,6 +46,25 @@ class BluetoothConnectReceiver : BroadcastReceiver() {
                 }
             }
         }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun deviceFromIntent(intent: Intent): BluetoothDevice? =
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE, BluetoothDevice::class.java)
+        } else {
+            intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE)
+        }
+
+    @android.annotation.SuppressLint("MissingPermission")
+    private fun isPodsDevice(device: BluetoothDevice?): Boolean {
+        val name = try {
+            device?.name
+        } catch (_: SecurityException) {
+            null
+        } ?: return false
+        return name.contains("AirPods", ignoreCase = true) ||
+            name.contains("Beats", ignoreCase = true)
     }
 
     private fun kick(context: Context) {

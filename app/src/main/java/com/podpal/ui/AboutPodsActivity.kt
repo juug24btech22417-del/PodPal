@@ -33,6 +33,7 @@ class AboutPodsActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityAboutPodsBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        binding.sections.revealSections()
         prefs = Prefs(this)
 
         binding.toolbar.setNavigationOnClickListener {

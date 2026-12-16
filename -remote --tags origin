@@ -1,0 +1,17 @@
+d2d0214 | PodPal | podpal@users.noreply.github.com |  v2.21: hardware Taptic-style haptic feedback across app and Settings toggle
+c5d3b4b | PodPal | podpal@users.noreply.github.com |  v2.20: intercept AirPods triple-click via StemAccessibilityService to wake Assistant
+08d977a | PodPal | podpal@users.noreply.github.com |  v2.19: fix swapped Left/Right ear-detection using AAP BUD_ROLE and BLE primaryIsLeft
+fbc8e47 | PodPal | podpal@users.noreply.github.com |  v2.18: allow user to customize AirPods name with reset to default
+d2bfe89 | PodPal | podpal@users.noreply.github.com |  v2.17: instant Bluetooth connect receiver and clean dashboard without debug box
+35f2f7b | PodPal | podpal@users.noreply.github.com |  v2.16: security accessibility thread-safety cross-device fixes and unit tests
+a526eed | PodPal | podpal@users.noreply.github.com |  v2.15: wake Google Assistant or Gemini from AirPods stem press
+97484fe | PodPal | podpal@users.noreply.github.com |  v2.14: place Noise Control directly below AirPods dashboard and graph at bottom
+d325e7d | PodPal | podpal@users.noreply.github.com |  v2.13: animated floating menu Insights and charging graph playback/interruption history Dual-Device Quick Switch
+4b92f68 | Dhruv Bijapur | juug24btech22417@jainuniversity.ac.in | Revise README for improved feature overview
+ddef2f3 | Dhruv | dhruv@podpal.app | Redesigned UI, improved widgets and added battery insights
+2c5457b | PodPal | podpal@users.noreply.github.com |  v2.12: Quick Settings ANC tile and Small/Medium/Large iOS widgets
+711f87d | PodPal | podpal@users.noreply.github.com |  v2.11: merge BLE and AAP case charging states green charging indicators
+b24e7ac | PodPal | podpal@users.noreply.github.com |  v2.10: realistic AirPods Pro renders rounded-cap rings/bar immediate battery estimation
+9ff98df | PodPal | podpal@users.noreply.github.com |  v2.9: authentic Apple iOS dark-mode UI inset grouped list sliding ANC thumb refined animations
+2867e77 | PodPal | podpal@users.noreply.github.com |  v2.8: auto-pause/resume on pod removal and smart battery estimation
+1e9b135 | PodPal | podpal@users.noreply.github.com |  v2.7: Apple dark UI circular battery rings ANC control case charging fix spring animations

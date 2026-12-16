@@ -31,6 +31,7 @@ class InsightsActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityInsightsBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        binding.sections.revealSections()
 
         usage = UsageTracker(this)
         history = BatteryHistory(this)
@@ -60,6 +61,8 @@ class InsightsActivity : AppCompatActivity() {
         history.seedLastKnown(Prefs(this))
         binding.batteryGraph.setSamples(history.recent())
 
+        renderHealth()
+
         val insights = usage.buildInsights(this)
         binding.tvInsightsList.text = insights.joinToString("\n") { "• $it" }
 
@@ -80,6 +83,86 @@ class InsightsActivity : AppCompatActivity() {
         binding.tvDriftSummary.text = drift.summary
 
         renderHistoryList(usage.events())
+    }
+
+    // ─── 10-DAY POD HEALTH CARD ───────────────────────────────────────────────
+
+    private var displayedScore = 0
+    private var scoreAnimator: android.animation.ValueAnimator? = null
+    private var healthRenderedAt = 0L
+
+    private fun renderHealth() {
+        // State updates arrive about once a second; the card only needs a
+        // rebuild every few seconds and its bars barely move faster than that.
+        val now = System.currentTimeMillis()
+        if (now - healthRenderedAt < HEALTH_REFRESH_MS) return
+        healthRenderedAt = now
+
+        val health = usage.podHealth()
+        binding.healthBars.contentDescription = getString(R.string.health_bars_desc)
+
+        binding.healthBars.setBars(health.bars)
+        binding.tvHealthActive.text = "${health.activeDays}/${UsageTracker.HEALTH_DAYS}"
+        binding.tvHealthTotal.text = UsageTracker.formatDuration(health.totalMs)
+        binding.tvHealthAvg.text = UsageTracker.formatDuration(health.avgMs)
+        binding.tvHealthDrops.text = health.deepDrops.toString()
+        binding.tvHealthCharges.text = health.chargeSessions.toString()
+        binding.tvHealthBest.text = health.bestDayLabel
+        binding.tvHealthSummary.text = health.summary
+
+        val gradeRes = when (health.grade) {
+            "Excellent" -> R.string.health_grade_excellent
+            "Good" -> R.string.health_grade_good
+            "Fair" -> R.string.health_grade_fair
+            "Needs care" -> R.string.health_grade_needs_care
+            else -> R.string.health_grade_collecting
+        }
+        val gradeColor = when (health.grade) {
+            "Excellent", "Good" -> R.color.apple_green
+            "Fair" -> R.color.apple_orange
+            "Needs care" -> R.color.apple_red
+            else -> R.color.text_secondary
+        }
+        binding.tvHealthGrade.setText(gradeRes)
+        binding.tvHealthGrade.setTextColor(ContextCompat.getColor(this, gradeColor))
+        binding.tvHealthDrops.setTextColor(
+            ContextCompat.getColor(this, if (health.deepDrops == 0) R.color.apple_green else R.color.apple_orange),
+        )
+
+        if (health.grade == "Collecting") {
+            scoreAnimator?.cancel()
+            binding.tvHealthScore.setText(R.string.health_none)
+        } else {
+            animateScore(health.score)
+        }
+    }
+
+    private companion object {
+        const val HEALTH_REFRESH_MS = 5_000L
+    }
+
+    override fun onDestroy() {
+        scoreAnimator?.cancel()
+        scoreAnimator = null
+        super.onDestroy()
+    }
+
+    private fun animateScore(target: Int) {
+        scoreAnimator?.cancel()
+        if (displayedScore == target || motionLevel() == 0) {
+            binding.tvHealthScore.text = target.toString()
+            return
+        }
+        scoreAnimator = android.animation.ValueAnimator.ofInt(displayedScore, target).apply {
+            duration = 520
+            interpolator = androidx.interpolator.view.animation.FastOutSlowInInterpolator()
+            addUpdateListener {
+                val value = it.animatedValue as Int
+                displayedScore = value
+                binding.tvHealthScore.text = value.toString()
+            }
+            start()
+        }
     }
 
     private fun renderHistoryList(events: List<UsageTracker.HistoryEvent>) {

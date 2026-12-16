@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.podpal.ui.ProductStage xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/heroCard"
+    android:layout_width="match_parent"
+    android:layout_height="230dp"
+    android:clickable="true"
+    android:focusable="true"
+    android:contentDescription="@string/view_case"
+    android:layout_marginTop="5dp">
+    <ImageView
+        android:id="@+id/ivCase"
+        android:layout_width="174dp"
+        android:layout_height="174dp"
+        android:contentDescription="@null"
+        android:layout_gravity="center" />
+
+    <ImageView
+        android:id="@+id/ivLeftPod"
+        android:layout_width="110dp"
+        android:layout_height="110dp"
+        android:contentDescription="@null"
+        android:layout_gravity="center" />
+
+    <ImageView
+        android:id="@+id/ivRightPod"
+        android:layout_width="110dp"
+        android:layout_height="110dp"
+        android:contentDescription="@null"
+        android:layout_gravity="center" />
+
+    <ImageView
+        android:id="@+id/ivSinglePod"
+        android:layout_width="185dp"
+        android:layout_height="185dp"
+        android:contentDescription="@null"
+        android:layout_gravity="center"
+        android:visibility="gone" />
+</com.podpal.ui.ProductStage>

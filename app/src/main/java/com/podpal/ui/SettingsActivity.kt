@@ -24,6 +24,7 @@ class SettingsActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivitySettingsBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        binding.sections.revealSections()
         prefs = Prefs(this)
 
         binding.toolbar.setNavigationOnClickListener {
@@ -71,6 +72,14 @@ class SettingsActivity : AppCompatActivity() {
                 refreshThresholdSummary()
             }
         }
+        binding.sliderLowBatteryThreshold.addOnSliderTouchListener(
+            object : com.google.android.material.slider.Slider.OnSliderTouchListener {
+                override fun onStartTrackingTouch(slider: com.google.android.material.slider.Slider) = Unit
+                override fun onStopTrackingTouch(slider: com.google.android.material.slider.Slider) {
+                    PodMonitorService.recheckAlerts()
+                }
+            },
+        )
         binding.switchCaseFull.setOnCheckedChangeListener { _, checked -> prefs.caseFullAlert = checked }
         binding.switchSpeakInsert.setOnCheckedChangeListener { _, checked -> prefs.speakOnInsert = checked }
         binding.switchSpeakLow.setOnCheckedChangeListener { _, checked -> prefs.speakLowBattery = checked }
@@ -91,6 +100,24 @@ class SettingsActivity : AppCompatActivity() {
             startActivity(Intent(Settings.ACTION_SOUND_SETTINGS))
         }
 
+        val styles = listOf(binding.motionMinimal, binding.motionSmooth, binding.motionCinematic)
+        fun renderMotion() {
+            styles.forEachIndexed { index, label ->
+                val selected = prefs.motion == index
+                label.isSelected = selected
+                label.setBackgroundResource(if (selected) R.drawable.bg_apple_segment_selected else 0)
+                label.setTextColor(getColor(if (selected) R.color.text_primary else R.color.text_secondary))
+            }
+        }
+        renderMotion()
+        styles.forEachIndexed { index, label ->
+            label.setOnClickListener {
+                Haptics.tick(it)
+                prefs.motion = index
+                renderMotion()
+                label.reveal(0, 5f)
+            }
+        }
         binding.tvThemeSystem.setOnClickListener { Haptics.tick(it); selectTheme(Appearance.SYSTEM) }
         binding.tvThemeLight.setOnClickListener { Haptics.tick(it); selectTheme(Appearance.LIGHT) }
         binding.tvThemeDark.setOnClickListener { Haptics.tick(it); selectTheme(Appearance.DARK) }
@@ -203,17 +230,25 @@ class SettingsActivity : AppCompatActivity() {
     private fun pickModel() {
         val models = PodModels.all
         val labels = models.map { it.name }.toTypedArray()
-        val current = models.indexOfFirst { it.id == prefs.modelId }
-
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.model_title)
-            .setSingleChoiceItems(labels, current) { dialog, which ->
-                prefs.modelId = models[which].id
-                binding.rowModelValue.text = models[which].name
-                dialog.dismiss()
+        var current = models.indexOfFirst { it.id == prefs.modelId }
+        val preview = layoutInflater.inflate(R.layout.product_stage, null) as ProductStage
+        preview.minimumHeight = (226 * resources.displayMetrics.density).toInt()
+        preview.configure(models.getOrNull(current))
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setCustomTitle(preview)
+            .setSingleChoiceItems(labels, current) { _, which ->
+                current = which
+                preview.configure(models[which])
+                preview.present()
+            }
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                val selected = models.getOrNull(current) ?: return@setPositiveButton
+                prefs.modelId = selected.id
+                binding.rowModelValue.text = selected.name
             }
             .setNegativeButton(android.R.string.cancel, null)
             .show()
+        dialog.setTitle(getString(R.string.model_title))
     }
 
     private fun openOverlaySettings() {

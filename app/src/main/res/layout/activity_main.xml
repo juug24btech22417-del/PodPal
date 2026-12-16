@@ -1,734 +1,625 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg"
+    android:background="@drawable/bg_sky"
     android:fitsSystemWindows="true">
-
-    <LinearLayout
+    <ScrollView
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:animateLayoutChanges="true"
-        android:orientation="vertical"
-        android:paddingHorizontal="16dp"
-        android:paddingTop="12dp"
-        android:paddingBottom="88dp">
-
-        <!-- ===== TOP BAR ===== -->
+        android:layout_marginBottom="76dp"
+        android:scrollbars="none">
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <ImageView
-                    android:id="@+id/ivStatusDot"
-                    android:layout_width="6dp"
-                    android:layout_height="6dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/bg_status_connected_dot" />
-
-                <TextView
-                    android:id="@+id/subtitle"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
-                    android:fontFamily="sans-serif-medium"
-                    android:text="@string/status_connected"
-                    android:textColor="@color/apple_green"
-                    android:textSize="13sp" />
-            </LinearLayout>
-
-            <ImageView
-                android:id="@+id/btnQuickSettings"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:background="@drawable/bg_apple_pill"
-                android:contentDescription="@string/settings_title"
-                android:padding="13dp"
-                android:src="@drawable/ic_gear"
-                app:tint="@color/text_secondary" />
-        </LinearLayout>
-
-        <!-- ===== DEVICE TITLE ===== -->
-        <TextView
-            android:id="@+id/title"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:letterSpacing="-0.025"
-            android:text="Sai's AirPods Pro"
-            android:textColor="@color/text_primary"
-            android:textSize="32sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/tvDeviceModel"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:text="AirPods Pro (1st generation)"
-            android:textColor="@color/text_secondary"
-            android:textSize="14sp" />
-
-        <!-- Diagnostics (hidden when connected) -->
-        <TextView
-            android:id="@+id/diagnostics"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:background="@drawable/bg_apple_card"
-            android:padding="14dp"
-            android:textColor="@color/text_secondary"
-            android:textSize="12sp"
-            android:visibility="gone" />
-
-        <!-- ===== HERO BATTERY CARD ===== -->
-        <LinearLayout
-            android:id="@+id/heroCard"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:background="@drawable/bg_apple_card"
-            android:orientation="vertical"
-            android:paddingHorizontal="16dp"
-            android:paddingTop="16dp"
-            android:paddingBottom="14dp">
-
-            <!-- Single-Headset Layout (AirPods Max / Over-Ear Headphones) -->
-            <LinearLayout
-                android:id="@+id/singleHeadsetLayout"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_horizontal"
-                android:orientation="vertical"
-                android:visibility="gone">
-
-                <FrameLayout
-                    android:layout_width="136dp"
-                    android:layout_height="136dp"
-                    android:gravity="center">
-
-                    <com.google.android.material.progressindicator.CircularProgressIndicator
-                        android:id="@+id/pbSingleBattery"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="center"
-                        android:max="100"
-                        android:progress="0"
-                        app:indicatorColor="@color/apple_blue"
-                        app:indicatorDirectionCircular="clockwise"
-                        app:indicatorSize="132dp"
-                        app:trackColor="@color/ring_track"
-                        app:trackCornerRadius="100dp"
-                        app:trackThickness="8dp" />
-
-                    <ImageView
-                        android:id="@+id/ivSinglePod"
-                        android:layout_width="78dp"
-                        android:layout_height="78dp"
-                        android:layout_gravity="center"
-                        android:contentDescription="@string/app_name"
-                        android:scaleType="fitCenter"
-                        android:src="@drawable/pod_max" />
-
-                    <ImageView
-                        android:id="@+id/ivSingleBolt"
-                        android:layout_width="20dp"
-                        android:layout_height="20dp"
-                        android:layout_gravity="bottom|end"
-                        android:layout_margin="8dp"
-                        android:contentDescription="@null"
-                        android:src="@drawable/ic_bolt"
-                        android:visibility="gone" />
-                </FrameLayout>
-
-                <TextView
-                    android:id="@+id/tvSinglePercent"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:fontFamily="sans-serif-medium"
-                    android:text="—"
-                    android:textColor="@color/text_primary"
-                    android:textSize="24sp" />
-
-                <TextView
-                    android:id="@+id/tvSinglePlacement"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:fontFamily="sans-serif-medium"
-                    android:text="@string/status_connected"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="13sp" />
-
-                <TextView
-                    android:id="@+id/tvSingleEstimate"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="11sp"
-                    android:visibility="gone" />
-            </LinearLayout>
-
-            <!-- Dual-Earbud Layout (AirPods 1/2/3/4/Pro) -->
-            <LinearLayout
-                android:id="@+id/dualPodLayout"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical">
-
+            android:orientation="vertical">
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:weightSum="2">
+                android:gravity="top"
+                android:layout_marginTop="12dp"
+                android:paddingStart="20dp"
+                android:paddingEnd="9dp">
 
-                <!-- LEFT POD -->
                 <LinearLayout
-                    android:id="@+id/cardLeftPod"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:gravity="center_horizontal"
                     android:orientation="vertical">
 
-                    <FrameLayout
-                        android:layout_width="112dp"
-                        android:layout_height="112dp"
-                        android:gravity="center">
-
-                        <com.google.android.material.progressindicator.CircularProgressIndicator
-                            android:id="@+id/pbLeftBattery"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center"
-                            android:max="100"
-                            android:progress="0"
-                            app:indicatorColor="@color/apple_blue"
-                            app:indicatorDirectionCircular="clockwise"
-                            app:indicatorSize="108dp"
-                            app:trackColor="@color/ring_track"
-                            app:trackCornerRadius="100dp"
-                            app:trackThickness="7dp" />
-
-                        <ImageView
-                            android:id="@+id/ivLeftPod"
-                            android:layout_width="58dp"
-                            android:layout_height="58dp"
-                            android:layout_gravity="center"
-                            android:contentDescription="@string/left"
-                            android:scaleType="fitCenter"
-                            android:src="@drawable/pod_pro_left" />
-
-                        <ImageView
-                            android:id="@+id/ivLeftBolt"
-                            android:layout_width="18dp"
-                            android:layout_height="18dp"
-                            android:layout_gravity="bottom|end"
-                            android:layout_margin="6dp"
-                            android:contentDescription="@null"
-                            android:src="@drawable/ic_bolt"
-                            android:visibility="gone" />
-                    </FrameLayout>
-
                     <TextView
-                        android:id="@+id/tvLeftPercent"
-                        android:layout_width="wrap_content"
+                        android:id="@+id/title"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
-                        android:fontFamily="sans-serif-medium"
-                        android:text="—"
+                        android:fontFamily="sans-serif"
+                        android:textStyle="bold"
+                        android:letterSpacing="-0.045"
                         android:textColor="@color/text_primary"
-                        android:textSize="21sp" />
-
-                    <TextView
-                        android:id="@+id/tvLeftPlacement"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:fontFamily="sans-serif-medium"
-                        android:text="@string/placement_in_ear"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="12sp" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="1dp"
-                        android:text="@string/left"
-                        android:textColor="@color/text_tertiary"
-                        android:textSize="11sp" />
-
-                    <TextView
-                        android:id="@+id/tvLeftEstimate"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="11sp"
-                        android:visibility="gone" />
-                </LinearLayout>
-
-                <!-- RIGHT POD -->
-                <LinearLayout
-                    android:id="@+id/cardRightPod"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:gravity="center_horizontal"
-                    android:orientation="vertical">
-
-                    <FrameLayout
-                        android:layout_width="112dp"
-                        android:layout_height="112dp"
-                        android:gravity="center">
-
-                        <com.google.android.material.progressindicator.CircularProgressIndicator
-                            android:id="@+id/pbRightBattery"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center"
-                            android:max="100"
-                            android:progress="0"
-                            app:indicatorColor="@color/apple_blue"
-                            app:indicatorDirectionCircular="clockwise"
-                            app:indicatorSize="108dp"
-                            app:trackColor="@color/ring_track"
-                            app:trackCornerRadius="100dp"
-                            app:trackThickness="7dp" />
-
-                        <ImageView
-                            android:id="@+id/ivRightPod"
-                            android:layout_width="58dp"
-                            android:layout_height="58dp"
-                            android:layout_gravity="center"
-                            android:contentDescription="@string/right"
-                            android:scaleType="fitCenter"
-                            android:src="@drawable/pod_pro_right" />
-
-                        <ImageView
-                            android:id="@+id/ivRightBolt"
-                            android:layout_width="18dp"
-                            android:layout_height="18dp"
-                            android:layout_gravity="bottom|end"
-                            android:layout_margin="6dp"
-                            android:contentDescription="@null"
-                            android:src="@drawable/ic_bolt"
-                            android:visibility="gone" />
-                    </FrameLayout>
-
-                    <TextView
-                        android:id="@+id/tvRightPercent"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
-                        android:fontFamily="sans-serif-medium"
-                        android:text="—"
-                        android:textColor="@color/text_primary"
-                        android:textSize="21sp" />
-
-                    <TextView
-                        android:id="@+id/tvRightPlacement"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:fontFamily="sans-serif-medium"
-                        android:text="@string/placement_in_ear"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="12sp" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="1dp"
-                        android:text="@string/right"
-                        android:textColor="@color/text_tertiary"
-                        android:textSize="11sp" />
-
-                    <TextView
-                        android:id="@+id/tvRightEstimate"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="11sp"
-                        android:visibility="gone" />
-                </LinearLayout>
-            </LinearLayout>
-
-            <!-- Hairline Divider -->
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="1px"
-                android:layout_marginTop="18dp"
-                android:background="@color/divider" />
-
-            <!-- CASE ROW -->
-            <LinearLayout
-                android:id="@+id/cardCase"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <ImageView
-                    android:id="@+id/ivCase"
-                    android:layout_width="46dp"
-                    android:layout_height="46dp"
-                    android:contentDescription="@string/case_label"
-                    android:scaleType="fitCenter"
-                    android:src="@drawable/pod_pro_case" />
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="14dp"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
+                        android:textSize="36sp"
+                        android:maxLines="2"
+                        android:ellipsize="end" />
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <TextView
-                            android:id="@+id/tvCasePercent"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:fontFamily="sans-serif-medium"
-                            android:text="@string/unknown_battery"
-                            android:textColor="@color/text_primary"
-                            android:textSize="17sp" />
+                        android:layout_marginTop="6dp"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical">
 
                         <ImageView
-                            android:id="@+id/ivCaseBolt"
-                            android:layout_width="15dp"
-                            android:layout_height="15dp"
-                            android:layout_marginStart="4dp"
-                            android:contentDescription="@null"
-                            android:src="@drawable/ic_bolt"
+                            android:id="@+id/ivStatusDot"
+                            android:layout_width="9dp"
+                            android:layout_height="9dp"
+                            android:src="@drawable/bg_status_connected_dot"
+                            android:contentDescription="@null" />
+
+                        <TextView
+                            android:id="@+id/subtitle"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textSize="16sp"
+                            android:fontFamily="sans-serif-medium"
+                            android:layout_marginStart="8dp"
+                            android:textColor="@color/text_secondary" />
+
+                        <TextView
+                            android:id="@+id/tvDeviceModel"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textSize="14sp"
+                            android:layout_marginStart="7dp"
+                            android:textColor="@color/text_secondary" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <ImageView
+                    android:id="@+id/btnQuickSettings"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:src="@drawable/ic_controls"
+                    android:contentDescription="@string/settings_title"
+                    app:tint="@color/text_secondary"
+                    android:padding="12dp" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/diagnostics"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:visibility="gone" />
+
+            <include layout="@layout/product_stage" android:id="@+id/product" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingHorizontal="36dp"
+                android:layout_marginTop="0dp">
+                <LinearLayout
+                    android:id="@+id/singleHeadsetLayout"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:visibility="gone"
+                    android:paddingHorizontal="56dp">
+                    <LinearLayout
+                        android:id="@+id/cardSingle"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:layout_weight="1"
+                        android:paddingHorizontal="3dp"
+                        android:gravity="center_horizontal">
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Battery"
+                            android:fontFamily="sans-serif-medium"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="15sp" />
+
+                        <FrameLayout
+                            android:layout_width="76dp"
+                            android:layout_height="76dp"
+                            android:layout_marginTop="8dp"
+                            android:layout_marginBottom="9dp">
+
+                            <com.podpal.ui.ChargeMeter
+                                android:id="@+id/pbSingleBattery"
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent"
+                                android:importantForAccessibility="no" />
+
+                            <TextView
+                                android:id="@+id/tvSinglePercent"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_gravity="center"
+                                android:textColor="@color/text_primary"
+                                android:fontFamily="sans-serif-medium"
+                                android:textSize="18sp" />
+
+                            <ImageView
+                                android:id="@+id/ivSingleBolt"
+                                android:layout_width="26dp"
+                                android:layout_height="26dp"
+                                android:layout_gravity="center"
+                                android:src="@drawable/ic_bolt"
+                                android:contentDescription="@string/charging"
+                                app:tint="@color/apple_green"
+                                android:visibility="gone" />
+                        </FrameLayout>
+
+                        <TextView
+                            android:id="@+id/tvSinglePlacement"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="12sp"
                             android:visibility="gone" />
 
-                        <View
-                            android:layout_width="0dp"
-                            android:layout_height="1dp"
-                            android:layout_weight="1" />
+                        <TextView
+                            android:id="@+id/tvSingleEstimate"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="12sp"
+                            android:visibility="gone" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/dualPodLayout"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical">
+                    <LinearLayout
+                        android:id="@+id/cardLeftPod"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:layout_weight="1"
+                        android:paddingHorizontal="3dp"
+                        android:gravity="center_horizontal">
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/left"
+                            android:fontFamily="sans-serif-medium"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="15sp" />
+
+                        <FrameLayout
+                            android:layout_width="76dp"
+                            android:layout_height="76dp"
+                            android:layout_marginTop="8dp"
+                            android:layout_marginBottom="9dp">
+
+                            <com.podpal.ui.ChargeMeter
+                                android:id="@+id/pbLeftBattery"
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent"
+                                android:importantForAccessibility="no" />
+
+                            <TextView
+                                android:id="@+id/tvLeftPercent"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_gravity="center"
+                                android:textColor="@color/text_primary"
+                                android:fontFamily="sans-serif-medium"
+                                android:textSize="18sp" />
+
+                            <ImageView
+                                android:id="@+id/ivLeftBolt"
+                                android:layout_width="26dp"
+                                android:layout_height="26dp"
+                                android:layout_gravity="center"
+                                android:src="@drawable/ic_bolt"
+                                android:contentDescription="@string/charging"
+                                app:tint="@color/apple_green"
+                                android:visibility="gone" />
+                        </FrameLayout>
+
+                        <TextView
+                            android:id="@+id/tvLeftPlacement"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="12sp"
+                            android:visibility="gone" />
+
+                        <TextView
+                            android:id="@+id/tvLeftEstimate"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="12sp"
+                            android:visibility="gone" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/cardRightPod"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:layout_weight="1"
+                        android:paddingHorizontal="3dp"
+                        android:gravity="center_horizontal">
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/right"
+                            android:fontFamily="sans-serif-medium"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="15sp" />
+
+                        <FrameLayout
+                            android:layout_width="76dp"
+                            android:layout_height="76dp"
+                            android:layout_marginTop="8dp"
+                            android:layout_marginBottom="9dp">
+
+                            <com.podpal.ui.ChargeMeter
+                                android:id="@+id/pbRightBattery"
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent"
+                                android:importantForAccessibility="no" />
+
+                            <TextView
+                                android:id="@+id/tvRightPercent"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_gravity="center"
+                                android:textColor="@color/text_primary"
+                                android:fontFamily="sans-serif-medium"
+                                android:textSize="18sp" />
+
+                            <ImageView
+                                android:id="@+id/ivRightBolt"
+                                android:layout_width="26dp"
+                                android:layout_height="26dp"
+                                android:layout_gravity="center"
+                                android:src="@drawable/ic_bolt"
+                                android:contentDescription="@string/charging"
+                                app:tint="@color/apple_green"
+                                android:visibility="gone" />
+                        </FrameLayout>
+
+                        <TextView
+                            android:id="@+id/tvRightPlacement"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="12sp"
+                            android:visibility="gone" />
+
+                        <TextView
+                            android:id="@+id/tvRightEstimate"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="12sp"
+                            android:visibility="gone" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/cardCase"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:layout_weight="1"
+                        android:paddingHorizontal="3dp"
+                        android:gravity="center_horizontal">
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/case_label"
+                            android:fontFamily="sans-serif-medium"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="15sp" />
+
+                        <FrameLayout
+                            android:layout_width="76dp"
+                            android:layout_height="76dp"
+                            android:layout_marginTop="8dp"
+                            android:layout_marginBottom="9dp">
+
+                            <com.podpal.ui.ChargeMeter
+                                android:id="@+id/pbCaseBattery"
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent"
+                                android:importantForAccessibility="no" />
+
+                            <TextView
+                                android:id="@+id/tvCasePercent"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_gravity="center"
+                                android:textColor="@color/text_primary"
+                                android:fontFamily="sans-serif-medium"
+                                android:textSize="18sp" />
+
+                            <ImageView
+                                android:id="@+id/ivCaseBolt"
+                                android:layout_width="26dp"
+                                android:layout_height="26dp"
+                                android:layout_gravity="center"
+                                android:src="@drawable/ic_bolt"
+                                android:contentDescription="@string/charging"
+                                app:tint="@color/apple_green"
+                                android:visibility="gone" />
+                        </FrameLayout>
 
                         <TextView
                             android:id="@+id/tvCaseLid"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:fontFamily="sans-serif-medium"
-                            android:text="@string/case_closed"
                             android:textColor="@color/text_secondary"
-                            android:textSize="12sp" />
-                    </LinearLayout>
-
-                    <com.google.android.material.progressindicator.LinearProgressIndicator
-                        android:id="@+id/pbCaseBattery"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:max="100"
-                        android:progress="0"
-                        app:indicatorColor="@color/apple_blue"
-                        app:trackColor="@color/ring_track"
-                        app:trackCornerRadius="100dp"
-                        app:trackThickness="7dp" />
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/case_label"
-                            android:textColor="@color/text_tertiary"
-                            android:textSize="11sp" />
+                            android:textSize="12sp"
+                            android:visibility="gone" />
 
                         <TextView
                             android:id="@+id/tvCaseEstimate"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="8dp"
                             android:textColor="@color/text_secondary"
-                            android:textSize="11sp"
+                            android:textSize="12sp"
                             android:visibility="gone" />
                     </LinearLayout>
                 </LinearLayout>
             </LinearLayout>
-            </LinearLayout>
-        </LinearLayout>
-
-        <!-- ===== NOISE CONTROL (iOS Segmented Pill with Sliding Thumb) ===== -->
-        <TextView
-            android:id="@+id/tvNoiseControlHeader"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="16dp"
-            android:layout_marginTop="24dp"
-            android:letterSpacing="0.06"
-            android:text="@string/noise_control_title"
-            android:textColor="@color/text_secondary"
-            android:textSize="12sp" />
-
-        <FrameLayout
-            android:id="@+id/ancContainer"
-            android:layout_width="match_parent"
-            android:layout_height="64dp"
-            android:layout_marginTop="8dp"
-            android:background="@drawable/bg_apple_segmented"
-            android:padding="4dp">
-
-            <!-- Sliding active thumb -->
-            <View
-                android:id="@+id/ancThumb"
-                android:layout_width="100dp"
-                android:layout_height="match_parent"
-                android:background="@drawable/bg_apple_segment_selected" />
-
-            <LinearLayout
-                android:id="@+id/ancRow"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:orientation="horizontal"
-                android:weightSum="3">
-
-                <!-- Noise Cancellation -->
-                <LinearLayout
-                    android:id="@+id/btnAncNoiseCancellation"
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_weight="1"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:gravity="center"
-                    android:orientation="vertical">
-
-                    <ImageView
-                        android:id="@+id/ivAncNoiseCancellation"
-                        android:layout_width="20dp"
-                        android:layout_height="20dp"
-                        android:contentDescription="@null"
-                        android:src="@drawable/ic_noise_cancellation"
-                        app:tint="@color/text_secondary" />
-
-                    <TextView
-                        android:id="@+id/tvAncNoiseCancellation"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="3dp"
-                        android:ellipsize="end"
-                        android:fontFamily="sans-serif-medium"
-                        android:maxLines="1"
-                        android:text="Noise Cancel"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="11sp" />
-                </LinearLayout>
-
-                <!-- Off -->
-                <LinearLayout
-                    android:id="@+id/btnAncOff"
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_weight="1"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:gravity="center"
-                    android:orientation="vertical">
-
-                    <ImageView
-                        android:id="@+id/ivAncOff"
-                        android:layout_width="20dp"
-                        android:layout_height="20dp"
-                        android:contentDescription="@null"
-                        android:src="@drawable/ic_noise_off"
-                        app:tint="@color/text_secondary" />
-
-                    <TextView
-                        android:id="@+id/tvAncOff"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="3dp"
-                        android:fontFamily="sans-serif-medium"
-                        android:text="@string/anc_off"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="11sp" />
-                </LinearLayout>
-
-                <!-- Transparency -->
-                <LinearLayout
-                    android:id="@+id/btnAncTransparency"
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_weight="1"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:gravity="center"
-                    android:orientation="vertical">
-
-                    <ImageView
-                        android:id="@+id/ivAncTransparency"
-                        android:layout_width="20dp"
-                        android:layout_height="20dp"
-                        android:contentDescription="@null"
-                        android:src="@drawable/ic_transparency"
-                        app:tint="@color/text_secondary" />
-
-                    <TextView
-                        android:id="@+id/tvAncTransparency"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="3dp"
-                        android:ellipsize="end"
-                        android:fontFamily="sans-serif-medium"
-                        android:maxLines="1"
-                        android:text="@string/anc_transparency"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="11sp" />
-                </LinearLayout>
-            </LinearLayout>
-        </FrameLayout>
-
-        <!-- ===== BATTERY DRAIN TIMELINE ===== -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="16dp"
-            android:layout_marginTop="14dp"
-            android:letterSpacing="0.06"
-            android:text="@string/battery_drain_title"
-            android:textColor="@color/text_secondary"
-            android:textSize="12sp" />
-
-        <LinearLayout
-            android:id="@+id/cardTimeline"
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_marginTop="6dp"
-            android:layout_weight="1"
-            android:background="@drawable/bg_apple_card"
-            android:clickable="true"
-            android:focusable="true"
-            android:orientation="vertical"
-            android:paddingHorizontal="16dp"
-            android:paddingTop="12dp"
-            android:paddingBottom="10dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <View
-                    android:layout_width="8dp"
-                    android:layout_height="8dp"
-                    android:background="@drawable/bg_legend_dot"
-                    android:backgroundTint="@color/apple_blue" />
-
-                <TextView
-                    android:layout_width="wrap_content"
+                android:orientation="vertical"
+                android:paddingHorizontal="21dp">
+                <LinearLayout
+                    android:id="@+id/noiseHeader"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
-                    android:text="@string/left"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="12sp" />
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:layout_marginTop="36dp"
+                    android:layout_marginBottom="3dp">
+                    <TextView
+                        android:id="@+id/tvNoiseControlHeader"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/noise_control_title"
+                        android:textColor="@color/text_primary"
+                        android:textSize="18sp"
+                        android:letterSpacing="-0.025"
+                        android:fontFamily="sans-serif-medium" />
+                </LinearLayout>
 
-                <View
-                    android:layout_width="8dp"
-                    android:layout_height="8dp"
-                    android:layout_marginStart="18dp"
-                    android:background="@drawable/bg_legend_dot"
-                    android:backgroundTint="@color/apple_purple" />
+                <FrameLayout
+                    android:id="@+id/ancContainer"
+                    android:layout_width="match_parent"
+                    android:layout_height="76dp"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/bg_apple_segmented"
+                    android:padding="5dp">
+                    <View
+                        android:id="@+id/ancThumb"
+                        android:layout_width="100dp"
+                        android:layout_height="match_parent"
+                        android:background="@drawable/bg_apple_segment_selected" />
 
-                <TextView
-                    android:layout_width="wrap_content"
+                    <LinearLayout
+                        android:id="@+id/ancRow"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:orientation="horizontal"
+                        android:weightSum="3">
+                        <LinearLayout
+                            android:id="@+id/btnAncNoiseCancellation"
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:layout_weight="1"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:orientation="vertical">
+                            <ImageView
+                                android:id="@+id/ivAncNoiseCancellation"
+                                android:layout_width="20dp"
+                                android:layout_height="20dp"
+                                android:contentDescription="@null"
+                                android:src="@drawable/ic_noise_cancellation"
+                                app:tint="@color/text_secondary" />
+
+                            <TextView
+                                android:id="@+id/tvAncNoiseCancellation"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="3dp"
+                                android:ellipsize="end"
+                                android:fontFamily="sans-serif-medium"
+                                android:maxLines="1"
+                                android:text="Noise Cancel"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="12sp" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:id="@+id/btnAncOff"
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:layout_weight="1"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:orientation="vertical">
+                            <ImageView
+                                android:id="@+id/ivAncOff"
+                                android:layout_width="20dp"
+                                android:layout_height="20dp"
+                                android:contentDescription="@null"
+                                android:src="@drawable/ic_noise_off"
+                                app:tint="@color/text_secondary" />
+
+                            <TextView
+                                android:id="@+id/tvAncOff"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="3dp"
+                                android:fontFamily="sans-serif-medium"
+                                android:text="@string/anc_off"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="12sp" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:id="@+id/btnAncTransparency"
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:layout_weight="1"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:orientation="vertical">
+                            <ImageView
+                                android:id="@+id/ivAncTransparency"
+                                android:layout_width="20dp"
+                                android:layout_height="20dp"
+                                android:contentDescription="@null"
+                                android:src="@drawable/ic_transparency"
+                                app:tint="@color/text_secondary" />
+
+                            <TextView
+                                android:id="@+id/tvAncTransparency"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="3dp"
+                                android:ellipsize="end"
+                                android:fontFamily="sans-serif-medium"
+                                android:maxLines="1"
+                                android:text="@string/anc_transparency"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="12sp" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </FrameLayout>
+
+                <LinearLayout
+                    android:id="@+id/cardTimeline"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
-                    android:text="@string/right"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="12sp" />
+                    android:orientation="vertical"
+                    android:layout_marginTop="24dp"
+                    android:layout_marginBottom="14dp">
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1px"
+                        android:background="@color/divider" />
 
-                <View
-                    android:layout_width="8dp"
-                    android:layout_height="8dp"
-                    android:layout_marginStart="18dp"
-                    android:background="@drawable/bg_legend_dot"
-                    android:backgroundTint="@color/apple_orange" />
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:paddingVertical="16dp">
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical"
+                            android:layout_weight="1">
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/battery_drain_title"
+                                android:textColor="@color/text_primary"
+                                android:textSize="18sp"
+                                android:fontFamily="sans-serif-medium"
+                                android:letterSpacing="-0.025" />
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
-                    android:text="@string/case_label"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="12sp" />
-            </LinearLayout>
+                            <TextView
+                                android:id="@+id/tvTimelineInsight"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="13sp"
+                                android:layout_marginTop="5dp" />
+                        </LinearLayout>
 
-            <com.podpal.ui.BatteryTimelineView
-                android:id="@+id/batteryTimeline"
-                android:layout_width="match_parent"
-                android:layout_height="0dp"
-                android:layout_marginTop="8dp"
-                android:layout_weight="1" />
+                        <ImageView
+                            android:layout_width="16dp"
+                            android:layout_height="16dp"
+                            android:src="@drawable/ic_back"
+                            android:contentDescription="@null"
+                            app:tint="@color/text_secondary"
+                            android:rotation="180" />
+                    </LinearLayout>
 
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="1px"
-                android:layout_marginTop="10dp"
-                android:background="@color/divider" />
+                    <LinearLayout
+                        android:id="@+id/legend"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+                        <View
+                            android:layout_width="8dp"
+                            android:layout_height="8dp"
+                            android:background="@drawable/bg_legend_dot"
+                            android:backgroundTint="@color/apple_blue" />
 
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="6dp"
+                            android:text="@string/left"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="12sp" />
 
-                <TextView
-                    android:id="@+id/tvTimelineInsight"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:ellipsize="end"
-                    android:maxLines="2"
-                    android:text="Tap for playback, interruptions &amp; charging insights"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="12sp" />
+                        <View
+                            android:layout_width="8dp"
+                            android:layout_height="8dp"
+                            android:layout_marginStart="18dp"
+                            android:background="@drawable/bg_legend_dot"
+                            android:backgroundTint="@color/apple_purple" />
 
-                <ImageView
-                    android:layout_width="13dp"
-                    android:layout_height="13dp"
-                    android:layout_marginStart="8dp"
-                    android:contentDescription="@null"
-                    android:rotation="180"
-                    android:src="@drawable/ic_back"
-                    app:tint="@color/text_tertiary" />
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="6dp"
+                            android:text="@string/right"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="12sp" />
+
+                        <View
+                            android:layout_width="8dp"
+                            android:layout_height="8dp"
+                            android:layout_marginStart="18dp"
+                            android:background="@drawable/bg_legend_dot"
+                            android:backgroundTint="@color/apple_orange" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="6dp"
+                            android:text="@string/case_label"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+
+                    <com.podpal.ui.BatteryTimelineView
+                        android:id="@+id/batteryTimeline"
+                        android:layout_width="match_parent"
+                        android:layout_height="126dp"
+                        android:layout_marginTop="8dp" />
+                </LinearLayout>
             </LinearLayout>
         </LinearLayout>
+    </ScrollView>
 
-    </LinearLayout>
-
-    <!-- ===== FLOATING MENU SCRIM ===== -->
     <View
         android:id="@+id/menuScrim"
         android:layout_width="match_parent"
@@ -739,7 +630,6 @@
         android:focusable="true"
         android:visibility="gone" />
 
-    <!-- ===== EXPANDABLE FLOATING MENU STACK ===== -->
     <LinearLayout
         android:id="@+id/floatingMenuStack"
         android:layout_width="wrap_content"
@@ -748,24 +638,21 @@
         android:layout_marginEnd="20dp"
         android:layout_marginBottom="88dp"
         android:gravity="end"
+        android:padding="8dp"
+        android:background="@drawable/bg_apple_card"
         android:orientation="vertical"
         android:visibility="gone">
-
-        <!-- Multi-Device Profile Pill -->
         <LinearLayout
             android:id="@+id/btnDevices"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="10dp"
-            android:background="@drawable/bg_floating_dock"
+            android:background="?attr/selectableItemBackground"
             android:clickable="true"
-            android:elevation="8dp"
             android:focusable="true"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:paddingHorizontal="16dp"
-            android:paddingVertical="11dp">
-
+            android:paddingVertical="12dp">
             <TextView
                 android:id="@+id/tvDeviceProfileBadge"
                 android:layout_width="wrap_content"
@@ -792,28 +679,24 @@
                 android:layout_height="26dp"
                 android:layout_marginStart="12dp"
                 android:background="@drawable/bg_ios_icon_badge"
-                android:backgroundTint="@color/apple_blue"
+                android:backgroundTint="@color/apple_pill_bg"
                 android:contentDescription="@null"
                 android:padding="5dp"
                 android:src="@drawable/ic_pod"
                 app:tint="@color/badge_icon" />
         </LinearLayout>
 
-        <!-- Find My AirPods -->
         <LinearLayout
             android:id="@+id/btnRing"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="10dp"
-            android:background="@drawable/bg_floating_dock"
+            android:background="?attr/selectableItemBackground"
             android:clickable="true"
-            android:elevation="8dp"
             android:focusable="true"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:paddingHorizontal="16dp"
-            android:paddingVertical="11dp">
-
+            android:paddingVertical="12dp">
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -827,28 +710,24 @@
                 android:layout_height="26dp"
                 android:layout_marginStart="12dp"
                 android:background="@drawable/bg_ios_icon_badge"
-                android:backgroundTint="@color/apple_blue"
+                android:backgroundTint="@color/apple_pill_bg"
                 android:contentDescription="@null"
                 android:padding="5dp"
                 android:src="@drawable/ic_radar"
                 app:tint="@color/badge_icon" />
         </LinearLayout>
 
-        <!-- In-Ear Detection Toggle -->
         <LinearLayout
             android:id="@+id/btnAutoPauseCard"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="10dp"
-            android:background="@drawable/bg_floating_dock"
+            android:background="?attr/selectableItemBackground"
             android:clickable="true"
-            android:elevation="8dp"
             android:focusable="true"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:paddingHorizontal="16dp"
-            android:paddingVertical="11dp">
-
+            android:paddingVertical="12dp">
             <TextView
                 android:id="@+id/tvAutoPauseBadge"
                 android:layout_width="wrap_content"
@@ -872,28 +751,24 @@
                 android:layout_height="26dp"
                 android:layout_marginStart="12dp"
                 android:background="@drawable/bg_ios_icon_badge"
-                android:backgroundTint="@color/apple_green"
+                android:backgroundTint="@color/apple_pill_bg"
                 android:contentDescription="@null"
                 android:padding="5dp"
                 android:src="@drawable/ic_ear"
                 app:tint="@color/badge_icon" />
         </LinearLayout>
 
-        <!-- Voice Assistant -->
         <LinearLayout
             android:id="@+id/btnAssistant"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="10dp"
-            android:background="@drawable/bg_floating_dock"
+            android:background="?attr/selectableItemBackground"
             android:clickable="true"
-            android:elevation="8dp"
             android:focusable="true"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:paddingHorizontal="16dp"
-            android:paddingVertical="11dp">
-
+            android:paddingVertical="12dp">
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -907,28 +782,24 @@
                 android:layout_height="26dp"
                 android:layout_marginStart="12dp"
                 android:background="@drawable/bg_ios_icon_badge"
-                android:backgroundTint="@color/apple_indigo"
+                android:backgroundTint="@color/apple_pill_bg"
                 android:contentDescription="@null"
                 android:padding="5dp"
                 android:src="@drawable/ic_assistant_sparkle"
                 app:tint="@color/badge_icon" />
         </LinearLayout>
 
-        <!-- Monitoring Toggle -->
         <LinearLayout
             android:id="@+id/btnToggleRow"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="10dp"
-            android:background="@drawable/bg_floating_dock"
+            android:background="?attr/selectableItemBackground"
             android:clickable="true"
-            android:elevation="8dp"
             android:focusable="true"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:paddingHorizontal="16dp"
-            android:paddingVertical="11dp">
-
+            android:paddingVertical="12dp">
             <TextView
                 android:id="@+id/btnToggle"
                 android:layout_width="wrap_content"
@@ -943,27 +814,24 @@
                 android:layout_height="26dp"
                 android:layout_marginStart="12dp"
                 android:background="@drawable/bg_ios_icon_badge"
-                android:backgroundTint="@color/apple_orange"
+                android:backgroundTint="@color/apple_pill_bg"
                 android:contentDescription="@null"
                 android:padding="5dp"
                 android:src="@drawable/ic_stat_pod"
                 app:tint="@color/badge_icon" />
         </LinearLayout>
 
-        <!-- Settings -->
         <LinearLayout
             android:id="@+id/btnSettings"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:background="@drawable/bg_floating_dock"
+            android:background="?attr/selectableItemBackground"
             android:clickable="true"
-            android:elevation="8dp"
             android:focusable="true"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:paddingHorizontal="16dp"
-            android:paddingVertical="11dp">
-
+            android:paddingVertical="12dp">
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -977,7 +845,7 @@
                 android:layout_height="26dp"
                 android:layout_marginStart="12dp"
                 android:background="@drawable/bg_ios_icon_badge"
-                android:backgroundTint="@color/text_tertiary"
+                android:backgroundTint="@color/apple_pill_bg"
                 android:contentDescription="@null"
                 android:padding="5dp"
                 android:src="@drawable/ic_gear"
@@ -985,76 +853,54 @@
         </LinearLayout>
     </LinearLayout>
 
-    <!-- ===== BOTTOM FLOATING PILL DOCK ===== -->
     <LinearLayout
         android:id="@+id/floatingDock"
-        android:layout_width="wrap_content"
-        android:layout_height="56dp"
-        android:layout_gravity="bottom|center_horizontal"
-        android:layout_marginBottom="20dp"
-        android:background="@drawable/bg_floating_dock"
-        android:elevation="10dp"
-        android:gravity="center_vertical"
+        android:layout_width="match_parent"
+        android:layout_height="76dp"
         android:orientation="horizontal"
-        android:paddingHorizontal="8dp">
-
-        <!-- 1-Tap Dual-Device Quick Switch -->
-        <LinearLayout
+        android:gravity="center_vertical"
+        android:layout_gravity="bottom"
+        android:paddingHorizontal="18dp"
+        android:background="@color/bg">
+        <TextView
             android:id="@+id/btnQuickSwitch"
-            android:layout_width="wrap_content"
-            android:layout_height="40dp"
-            android:background="@drawable/bg_apple_pill"
-            android:clickable="true"
-            android:focusable="true"
+            android:layout_width="0dp"
+            android:layout_height="52dp"
+            android:text="@string/switch_here"
+            android:textColor="@color/ink"
+            android:textSize="15sp"
+            android:layout_weight="1.2"
+            android:background="@drawable/bg_action"
+            android:fontFamily="sans-serif-medium"
             android:gravity="center"
-            android:orientation="horizontal"
-            android:paddingHorizontal="16dp">
+            android:drawableStart="@drawable/ic_transfer"
+            android:drawableTint="@color/ink"
+            android:paddingHorizontal="18dp" />
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="sans-serif-medium"
-                android:text="Switch Here"
-                android:textColor="@color/apple_blue"
-                android:textSize="13sp" />
-        </LinearLayout>
-
-        <!-- Insights & Charging Graph -->
-        <LinearLayout
+        <TextView
             android:id="@+id/btnInsights"
-            android:layout_width="wrap_content"
-            android:layout_height="40dp"
-            android:layout_marginStart="6dp"
+            android:layout_width="0dp"
+            android:layout_height="52dp"
+            android:text="Insights"
+            android:textColor="@color/text_primary"
+            android:textSize="15sp"
+            android:layout_marginStart="10dp"
+            android:layout_weight="1"
             android:background="@drawable/bg_apple_pill"
-            android:clickable="true"
-            android:focusable="true"
+            android:fontFamily="sans-serif-medium"
             android:gravity="center"
-            android:orientation="horizontal"
-            android:paddingHorizontal="16dp">
+            android:drawableStart="@drawable/ic_stats"
+            android:paddingHorizontal="16dp" />
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="sans-serif-medium"
-                android:text="Insights"
-                android:textColor="@color/text_primary"
-                android:textSize="13sp" />
-        </LinearLayout>
-
-        <!-- Expand Floating Menu (+) -->
         <ImageView
             android:id="@+id/btnMenuToggle"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:layout_marginStart="6dp"
-            android:background="@drawable/bg_apple_pill"
-            android:backgroundTint="@color/apple_blue"
-            android:clickable="true"
-            android:contentDescription="Menu"
-            android:focusable="true"
-            android:padding="9dp"
+            android:layout_width="52dp"
+            android:layout_height="52dp"
             android:src="@drawable/ic_plus"
-            app:tint="#FFFFFFFF" />
+            android:contentDescription="Menu"
+            app:tint="@color/text_primary"
+            android:padding="13dp"
+            android:layout_marginStart="10dp"
+            android:background="@drawable/bg_apple_pill" />
     </LinearLayout>
-
 </FrameLayout>

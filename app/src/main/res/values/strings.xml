@@ -113,8 +113,8 @@
 
     <string name="find_hint">PodPal saves the place your phone last saw the AirPods. It cannot ask the earbuds for their own position — that needs Apple\u2019s Find My network.</string>
 
-    <string name="noise_control_title">NOISE CONTROL</string>
-    <string name="battery_drain_title">BATTERY DRAIN · 24 HOURS</string>
+    <string name="noise_control_title">Noise control</string>
+    <string name="battery_drain_title">Battery history</string>
     <string name="collecting_data">Collecting battery data…</string>
     <string name="anc_noise_cancellation">Noise Cancellation</string>
     <string name="anc_off">Off</string>
@@ -134,4 +134,32 @@
     <string name="action_assistant">Voice Assistant</string>
     <string name="action_assistant_sub">Quick trigger Gemini / Assistant</string>
     <string name="device_status_active">Active on this phone</string>
+
+    <!-- 10-day health card -->
+    <string name="health_title">POD HEALTH · 10 DAYS</string>
+    <string name="health_score_suffix">/100</string>
+    <string name="health_grade_collecting">Collecting</string>
+    <string name="health_grade_excellent">Excellent</string>
+    <string name="health_grade_good">Good</string>
+    <string name="health_grade_fair">Fair</string>
+    <string name="health_grade_needs_care">Needs care</string>
+    <string name="health_no_data">No listening logged yet</string>
+    <string name="health_stat_active">Active days</string>
+    <string name="health_stat_total">Total listening</string>
+    <string name="health_stat_avg">Avg / day</string>
+    <string name="health_stat_drops">Deep drops</string>
+    <string name="health_stat_charges">Charges</string>
+    <string name="health_stat_best">Best day</string>
+    <string name="health_none">—</string>
+    <string name="health_bars_desc">Listening time for each of the last 10 days</string>
+    <string name="searching">Searching</string>
+    <string name="motion_label">Animation style</string>
+    <string name="motion_minimal">Minimal</string>
+    <string name="motion_smooth">Smooth</string>
+    <string name="motion_cinematic">Cinematic</string>
+    <string name="view_case">Show charging case</string>
+    <string name="view_pair">Show earbuds</string>
+    <string name="battery_last">·  Last known battery</string>
+    <string name="history_wait">History will appear after the next few readings.</string>
+    <string name="switch_here">Switch here</string>
 </resources>

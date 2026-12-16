@@ -35,6 +35,7 @@ class FindActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityFindBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        binding.sections.revealSections()
         prefs = Prefs(this)
 
         binding.toolbar.setNavigationOnClickListener {
@@ -124,6 +125,7 @@ class FindActivity : AppCompatActivity() {
             val connected = PodMonitorService.state.value != null
             binding.tvSignalLabel.text = if (connected) "Connected (waiting for BLE RSSI)" else "Waiting for BLE signal…"
             binding.tvSignalDbm.text = "— dBm"
+            binding.radar.signal = null
             binding.pbSignalStrength.setProgressCompat(0, true)
             return
         }
@@ -134,6 +136,7 @@ class FindActivity : AppCompatActivity() {
             rssi >= -83 -> "Medium" to R.color.apple_blue
             else -> "Far" to R.color.apple_orange
         }
+        binding.radar.signal = strength
         binding.tvSignalLabel.text = label
         binding.tvSignalDbm.text = "$rssi dBm"
         binding.pbSignalStrength.setIndicatorColor(ContextCompat.getColor(this, colorRes))

@@ -1,6 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
-<shape xmlns:android="http://schemas.android.com/apk/res/android"
-    android:shape="rectangle">
-    <solid android:color="@color/apple_segmented_bg" />
-    <corners android:radius="14dp" />
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient android:angle="315" android:startColor="@color/apple_segmented_bg" android:endColor="@color/apple_segmented_bg" />
+    <corners android:radius="18dp" />
 </shape>

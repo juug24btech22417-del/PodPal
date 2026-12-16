@@ -7,6 +7,7 @@ import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.math.roundToInt
 
 /**
  * Persists daily playback time, interruptions, connection history,
@@ -38,14 +39,98 @@ class UsageTracker(context: Context) {
 
     private fun ensureToday() {
         val today = todayKey()
-        if (sp.getString(KEY_DATE, null) != today) {
-            sp.edit()
-                .putString(KEY_DATE, today)
-                .putLong(KEY_PLAYBACK_MS, 0L)
-                .putInt(KEY_INTERRUPTIONS, 0)
-                .putInt(KEY_CONNECTIONS, 0)
-                .apply()
+        val stored = sp.getString(KEY_DATE, null)
+        if (stored == today) return
+        // Keep yesterday's counters before they are reset, so the 10-day
+        // health card has a real history to read.
+        if (stored != null) archiveDay(stored)
+        sp.edit()
+            .putString(KEY_DATE, today)
+            .putLong(KEY_PLAYBACK_MS, 0L)
+            .putInt(KEY_INTERRUPTIONS, 0)
+            .putInt(KEY_CONNECTIONS, 0)
+            .putInt(KEY_CHARGES, 0)
+            .putInt(KEY_DEEP_DROPS, 0)
+            .remove(KEY_LAST_DEEP_DROP)
+            .apply()
+    }
+
+    /** Moves the finished day into the short rolling daily history. */
+    private fun archiveDay(date: String) {
+        val entry = DailyStat(
+            date = date,
+            playbackMs = sp.getLong(KEY_PLAYBACK_MS, 0L),
+            interruptions = sp.getInt(KEY_INTERRUPTIONS, 0),
+            connections = sp.getInt(KEY_CONNECTIONS, 0),
+            chargeSessions = sp.getInt(KEY_CHARGES, 0),
+            deepDrops = sp.getInt(KEY_DEEP_DROPS, 0),
+        )
+        val list = dailyStats().filter { it.date != date }.toMutableList()
+        list.add(entry)
+        writeDaily(list)
+    }
+
+    private fun writeDaily(list: List<DailyStat>) {
+        val cutoff = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+            .format(Date(System.currentTimeMillis() - HISTORY_DAYS * DAY_MS))
+        val trimmed = list
+            .filter { it.date >= cutoff }
+            .sortedBy { it.date }
+            .takeLast(HISTORY_DAYS)
+        val arr = JSONArray()
+        for (d in trimmed) {
+            arr.put(
+                JSONObject()
+                    .put("d", d.date)
+                    .put("p", d.playbackMs)
+                    .put("i", d.interruptions)
+                    .put("c", d.connections)
+                    .put("g", d.chargeSessions)
+                    .put("x", d.deepDrops),
+            )
         }
+        sp.edit().putString(KEY_DAILY, arr.toString()).apply()
+    }
+
+    /** Finished days only (today is still live and read from its own counters). */
+    fun dailyStats(): List<DailyStat> {
+        val raw = sp.getString(KEY_DAILY, null) ?: return emptyList()
+        return try {
+            val arr = JSONArray(raw)
+            buildList(arr.length()) {
+                for (i in 0 until arr.length()) {
+                    val o = arr.getJSONObject(i)
+                    add(
+                        DailyStat(
+                            date = o.getString("d"),
+                            playbackMs = o.optLong("p", 0L),
+                            interruptions = o.optInt("i", 0),
+                            connections = o.optInt("c", 0),
+                            chargeSessions = o.optInt("g", 0),
+                            deepDrops = o.optInt("x", 0),
+                        ),
+                    )
+                }
+            }
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    /**
+     * Counts one "deep drop" (a bud taken below 20%) at most once every
+     * [DEEP_DROP_COOLDOWN_MS], so walking around at 18% is not counted again
+     * and again.
+     */
+    fun recordDeepDrop(percent: Int) = synchronized(lock) {
+        if (percent < 0 || percent >= DEEP_DROP_LEVEL) return
+        ensureToday()
+        val now = System.currentTimeMillis()
+        if (now - sp.getLong(KEY_LAST_DEEP_DROP, 0L) < DEEP_DROP_COOLDOWN_MS) return
+        sp.edit()
+            .putLong(KEY_LAST_DEEP_DROP, now)
+            .putInt(KEY_DEEP_DROPS, sp.getInt(KEY_DEEP_DROPS, 0) + 1)
+            .apply()
     }
 
     fun playbackMsToday(): Long {
@@ -91,6 +176,8 @@ class UsageTracker(context: Context) {
     }
 
     fun recordChargingChange(detail: String) = synchronized(lock) {
+        ensureToday()
+        sp.edit().putInt(KEY_CHARGES, sp.getInt(KEY_CHARGES, 0) + 1).apply()
         addEvent("Charging", detail)
     }
 
@@ -471,6 +558,139 @@ class UsageTracker(context: Context) {
         )
     }
 
+    /**
+     * Builds the 10-day health card: a score, a grade, plain-language advice,
+     * and one bar per day of listening time.
+     *
+     * The score has three parts and only the parts that have data are used:
+     * charge care (40), bud balance (30) and daily use (30).
+     */
+    fun podHealth(): PodHealth {
+        ensureToday()
+
+        val archived = dailyStats().associateBy { it.date }
+        val today = DailyStat(
+            date = todayKey(),
+            playbackMs = playbackMsToday(),
+            interruptions = interruptionsToday(),
+            connections = connectionsToday(),
+            chargeSessions = sp.getInt(KEY_CHARGES, 0),
+            deepDrops = sp.getInt(KEY_DEEP_DROPS, 0),
+        )
+
+        val dayFmt = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+        val labelFmt = SimpleDateFormat("d", Locale.US)
+        val cal = java.util.Calendar.getInstance()
+        val bars = ArrayList<HealthBar>(HEALTH_DAYS)
+        val windowDays = ArrayList<DailyStat>(HEALTH_DAYS)
+        for (back in HEALTH_DAYS - 1 downTo 0) {
+            cal.time = Date()
+            cal.add(java.util.Calendar.DAY_OF_YEAR, -back)
+            val key = dayFmt.format(cal.time)
+            val stat = if (key == today.date) today else archived[key]
+                ?: DailyStat(key, 0L, 0, 0, 0, 0)
+            windowDays.add(stat)
+            bars.add(HealthBar(labelFmt.format(cal.time), stat.playbackMs, back == 0))
+        }
+
+        val totalMs = windowDays.sumOf { it.playbackMs }
+        val activeDays = windowDays.count { it.playbackMs >= ACTIVE_DAY_MS }
+        val deepDrops = windowDays.sumOf { it.deepDrops }
+        val chargeSessions = windowDays.sumOf { it.chargeSessions }
+        val avgMs = totalMs / HEALTH_DAYS
+
+        val best = windowDays.maxByOrNull { it.playbackMs }
+        val bestLabel = if (best != null && best.playbackMs > 0L) {
+            runCatching {
+                val parsed = dayFmt.parse(best.date)
+                if (parsed != null) SimpleDateFormat("EEE", Locale.US).format(parsed) else best.date
+            }.getOrDefault(best.date)
+        } else {
+            "—"
+        }
+
+        val drift = batteryHealthDrift()
+        val chargeCare = (40 - (deepDrops * 8).coerceAtMost(40)).toDouble()
+        val balanceCare = if (drift.sessionCount > 0) {
+            (30.0 - (drift.driftPercent * 0.5).coerceAtMost(30.0))
+        } else {
+            null
+        }
+        val avgHours = avgMs / 3_600_000.0
+        val useCare = (30.0 - ((avgHours - 4.0).coerceAtLeast(0.0) * 6.0).coerceAtMost(30.0))
+
+        var weighted = chargeCare * 40.0 + useCare * 30.0
+        var weight = 70.0
+        if (balanceCare != null) {
+            weighted += balanceCare * 30.0
+            weight += 30.0
+        }
+        val score = (weighted / weight).roundToInt().coerceIn(0, 100)
+        val hasData = totalMs > 0L || activeDays > 0
+
+        val grade = when {
+            !hasData -> "Collecting"
+            score >= 85 -> "Excellent"
+            score >= 70 -> "Good"
+            score >= 55 -> "Fair"
+            else -> "Needs care"
+        }
+
+        val summary = when {
+            !hasData ->
+                "PodPal is learning your pattern. Use your AirPods for a few days and this card fills in."
+            chargeCare <= 20.0 ->
+                "Your buds often ran below 20%. Charge earlier to slow cell wear."
+            balanceCare != null && balanceCare <= 15.0 ->
+                "One bud drains faster than the other. Alternate which bud goes in first, or swap ears."
+            useCare <= 15.0 ->
+                "Long daily sessions. Short breaks help both your ears and the cells."
+            else ->
+                "Cells look healthy. Keep charges in the 20-90% range and they will last longer."
+        }
+
+        return PodHealth(
+            hasData = hasData,
+            score = score,
+            grade = grade,
+            summary = summary,
+            activeDays = activeDays,
+            totalMs = totalMs,
+            avgMs = avgMs,
+            bestDayLabel = bestLabel,
+            bestDayMs = best?.playbackMs ?: 0L,
+            deepDrops = deepDrops,
+            chargeSessions = chargeSessions,
+            bars = bars,
+        )
+    }
+
+    data class DailyStat(
+        val date: String,
+        val playbackMs: Long,
+        val interruptions: Int,
+        val connections: Int,
+        val chargeSessions: Int,
+        val deepDrops: Int,
+    )
+
+    data class HealthBar(val label: String, val ms: Long, val isToday: Boolean)
+
+    data class PodHealth(
+        val hasData: Boolean,
+        val score: Int,
+        val grade: String,
+        val summary: String,
+        val activeDays: Int,
+        val totalMs: Long,
+        val avgMs: Long,
+        val bestDayLabel: String,
+        val bestDayMs: Long,
+        val deepDrops: Int,
+        val chargeSessions: Int,
+        val bars: List<HealthBar>,
+    )
+
     companion object {
         data class DrainSession(
         val timeMs: Long,
@@ -496,6 +716,10 @@ class UsageTracker(context: Context) {
         private const val KEY_EVENTS = "history_events"
         private const val KEY_SAMPLES = "battery_samples"
         private const val KEY_DRIFT_HISTORY = "drain_drift_history"
+        private const val KEY_DAILY = "daily_stats"
+        private const val KEY_CHARGES = "charge_sessions"
+        private const val KEY_DEEP_DROPS = "deep_drops"
+        private const val KEY_LAST_DEEP_DROP = "last_deep_drop"
         private const val MAX_EVENTS = 30
         private const val MAX_SAMPLES = 120
         private const val MAX_DRIFT_SESSIONS = 90
@@ -503,6 +727,16 @@ class UsageTracker(context: Context) {
         private const val SESSION_GAP_MS = 15 * 60_000L
         private const val WINDOW_MS = 24 * 60 * 60_000L
         private const val DRIFT_WINDOW_MS = 60L * 24 * 60 * 60_000L
+
+        /** Days shown on the pod health card. */
+        const val HEALTH_DAYS = 10
+        private const val HISTORY_DAYS = 14
+        private const val DAY_MS = 24 * 60 * 60_000L
+        private const val DEEP_DROP_LEVEL = 20
+        private const val DEEP_DROP_COOLDOWN_MS = 3 * 60 * 60_000L
+
+        /** One day of listening counts as active above this. */
+        private const val ACTIVE_DAY_MS = 60_000L
 
         fun formatDuration(ms: Long): String {
             val totalMins = ms / 60_000L

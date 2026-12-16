@@ -79,6 +79,11 @@ class PopupActivity : AppCompatActivity() {
     }
 
     private fun animateIn() {
+        if (motionLevel() == 0) return
+        binding.ivPopupLeft.launchPod(-1)
+        binding.ivPopupRight.launchPod(1)
+        binding.ivPopupCase.launchPod(0)
+        binding.ivPopupSingle.launchPod(0)
         binding.popupBackdrop.alpha = 0f
         binding.popupBackdrop.animate().alpha(1f).setDuration(240).start()
 
@@ -133,7 +138,7 @@ class PopupActivity : AppCompatActivity() {
         }
 
         if (isSingle) {
-            binding.ivPopupSingle.setImageResource(model?.singleIcon ?: R.drawable.pod_max)
+            binding.ivPopupSingle.setImageResource(ProductArt.headset(model))
             PodColors.applyHeadsetTint(binding.ivPopupSingle, model, colorCode)
             val singleKnown = state?.left?.percent != null || state?.left?.charging == true ||
                 state?.right?.percent != null || state?.right?.charging == true
@@ -145,9 +150,7 @@ class PopupActivity : AppCompatActivity() {
             }
             bindMetric(binding.tvPopupSinglePct, binding.ivPopupSingleBolt, binding.pbPopupSingle, pct, chg)
         } else {
-            binding.ivPopupLeft.setImageResource(model?.leftIcon ?: R.drawable.pod_pro_left)
-            binding.ivPopupRight.setImageResource(model?.rightIcon ?: R.drawable.pod_pro_right)
-            binding.ivPopupCase.setImageResource(model?.caseIcon ?: R.drawable.pod_pro_case)
+            ProductArt.pair(model, binding.ivPopupLeft, binding.ivPopupRight, binding.ivPopupCase)
 
             val l = state?.left?.percent ?: prefs.lastLeft().takeIf { it >= 0 }
             val lChg = if (state?.left?.percent != null || state?.left?.charging == true) {
@@ -177,15 +180,18 @@ class PopupActivity : AppCompatActivity() {
         charging: Boolean,
     ) {
         val green = ContextCompat.getColor(this, R.color.apple_green)
-        val blue = ContextCompat.getColor(this, R.color.apple_blue)
         text.text = when {
             percent != null -> "$percent%"
             charging -> getString(R.string.charging)
             else -> getString(R.string.unknown_battery)
         }
         bolt.visibility = if (charging) View.VISIBLE else View.GONE
-        bar.setIndicatorColor(if (charging) green else blue)
-        bar.setProgressCompat(percent ?: if (charging) 100 else 0, true)
+        bar.setIndicatorColor(when {
+            charging -> green
+            percent != null && percent <= 10 -> getColor(R.color.apple_red)
+            else -> green
+        })
+        bar.setProgressCompat(percent ?: 0, true)
     }
 
     override fun onDestroy() {

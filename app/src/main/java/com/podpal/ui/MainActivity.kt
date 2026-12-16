@@ -1,12 +1,6 @@
 package com.podpal.ui
 
 import android.Manifest
-import android.animation.Animator
-import android.animation.AnimatorListenerAdapter
-import android.animation.AnimatorSet
-import android.animation.ObjectAnimator
-import android.animation.ValueAnimator
-import android.annotation.SuppressLint
 import android.bluetooth.BluetoothManager
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -16,27 +10,23 @@ import android.content.pm.PackageManager
 import android.content.res.ColorStateList
 import android.os.Build
 import android.os.Bundle
-import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
-import android.view.animation.DecelerateInterpolator
 import android.view.animation.PathInterpolator
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
-import com.google.android.material.progressindicator.BaseProgressIndicator
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
-import androidx.interpolator.view.animation.FastOutSlowInInterpolator
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.podpal.R
 import com.podpal.core.AncMode
-import com.podpal.core.NearbyLog
 import com.podpal.core.Placement
-import com.podpal.core.PodColors
+import com.podpal.core.readableName
 import com.podpal.core.PodLink
 import com.podpal.core.PodModels
 import com.podpal.core.PodState
@@ -47,9 +37,6 @@ import com.podpal.data.Prefs
 import com.podpal.data.UsageTracker
 import com.podpal.databinding.ActivityMainBinding
 import com.podpal.service.PodMonitorService
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 class MainActivity : AppCompatActivity() {
@@ -58,9 +45,12 @@ class MainActivity : AppCompatActivity() {
     private lateinit var prefs: Prefs
     private lateinit var history: BatteryHistory
     private lateinit var usage: UsageTracker
-    private var diagnosticsJob: Job? = null
     private var currentAncMode: AncMode = AncMode.OFF
-    private var heroCardVisible = false
+    private var connected = false
+    private var presented = false
+    private val menuBack = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() = closeFloatingMenu()
+    }
     private var menuOpen = false
 
     private val permissionLauncher =
@@ -82,7 +72,15 @@ class MainActivity : AppCompatActivity() {
         usage = UsageTracker(this)
         history.seedLastKnown(prefs)
 
-        setupAppleTouchInteractions()
+        onBackPressedDispatcher.addCallback(this, menuBack)
+        setupActions()
+        binding.title.reveal()
+        binding.product.root.reveal(45)
+        binding.ancContainer.reveal(115)
+        binding.cardTimeline.reveal(180)
+        binding.dualPodLayout.reveal(130)
+        binding.singleHeadsetLayout.reveal(130)
+        binding.floatingDock.reveal(190, 36f)
         setupNoiseControls()
         setupAutoPause()
 
@@ -111,53 +109,38 @@ class MainActivity : AppCompatActivity() {
 
     private val iosSpring = PathInterpolator(0.22f, 1f, 0.36f, 1f)
 
-    @SuppressLint("ClickableViewAccessibility")
-    private fun View.appleSpringEffect(onClick: (() -> Unit)? = null) {
-        setOnTouchListener { v, event ->
-            when (event.action) {
-                MotionEvent.ACTION_DOWN -> {
-                    Haptics.tick(v)
-                    v.animate()
-                        .scaleX(0.97f).scaleY(0.97f).alpha(0.8f)
-                        .setDuration(90)
-                        .setInterpolator(DecelerateInterpolator())
-                        .start()
-                }
-                MotionEvent.ACTION_UP -> {
-                    Haptics.tap(v)
-                    v.animate()
-                        .scaleX(1f).scaleY(1f).alpha(1f)
-                        .setDuration(240)
-                        .setInterpolator(iosSpring)
-                        .withEndAction { onClick?.invoke() }
-                        .start()
-                    v.performClick()
-                }
-                MotionEvent.ACTION_CANCEL -> {
-                    v.animate()
-                        .scaleX(1f).scaleY(1f).alpha(1f)
-                        .setDuration(150)
-                        .setInterpolator(DecelerateInterpolator())
-                        .start()
+    private fun View.springClick(onClick: () -> Unit) {
+        setOnClickListener {
+            Haptics.tap(it)
+            onClick()
+        }
+        // Let the framework handle click cancellation, keyboard and TalkBack.
+        setOnTouchListener { view, event ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    val down = event.actionMasked == MotionEvent.ACTION_DOWN
+                    val size = if (down && motionLevel() != 0) .945f else 1f
+                    view.animate().scaleX(size).scaleY(size).setStartDelay(0)
+                        .setDuration(if (down) 85 else 260).setInterpolator(iosSpring).start()
                 }
             }
-            true
+            false
         }
     }
 
-    private fun setupAppleTouchInteractions() {
-        binding.btnQuickSettings.appleSpringEffect {
+    private fun setupActions() {
+        binding.btnQuickSettings.springClick {
             startActivity(Intent(this, SettingsActivity::class.java))
         }
         binding.title.setOnClickListener { showRenameDialog() }
-        binding.cardTimeline.appleSpringEffect {
+        binding.cardTimeline.springClick {
             startActivity(Intent(this, InsightsActivity::class.java))
         }
-        binding.btnInsights.appleSpringEffect {
+        binding.btnInsights.springClick {
             closeFloatingMenu()
             startActivity(Intent(this, InsightsActivity::class.java))
         }
-        binding.btnQuickSwitch.appleSpringEffect {
+        binding.btnQuickSwitch.springClick {
             closeFloatingMenu()
             Toast.makeText(this, "Switching AirPods audio to this phone…", Toast.LENGTH_SHORT).show()
             PodMonitorService.quickSwitchToPhone(this) { ok ->
@@ -166,39 +149,43 @@ class MainActivity : AppCompatActivity() {
                 Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
             }
         }
-        binding.btnMenuToggle.appleSpringEffect {
+        binding.btnMenuToggle.springClick {
             if (menuOpen) closeFloatingMenu() else openFloatingMenu()
         }
         binding.menuScrim.setOnClickListener { closeFloatingMenu() }
 
-        binding.btnSettings.appleSpringEffect {
+        binding.btnSettings.springClick {
             closeFloatingMenu()
             startActivity(Intent(this, SettingsActivity::class.java))
         }
-        binding.btnRing.appleSpringEffect {
+        binding.btnRing.springClick {
             closeFloatingMenu()
             startActivity(Intent(this, FindActivity::class.java))
         }
-        binding.btnDevices.appleSpringEffect {
+        binding.btnDevices.springClick {
             closeFloatingMenu()
             showDeviceProfileDialog()
         }
-        binding.btnAssistant.appleSpringEffect {
+        binding.btnAssistant.springClick {
             closeFloatingMenu()
             launchAssistant()
         }
-        binding.btnToggleRow.appleSpringEffect {
+        binding.btnToggleRow.springClick {
             closeFloatingMenu()
             toggleMonitoring()
         }
-        binding.cardLeftPod.appleSpringEffect()
-        binding.cardCase.appleSpringEffect()
-        binding.cardRightPod.appleSpringEffect()
     }
 
     private fun openFloatingMenu() {
         if (menuOpen) return
         menuOpen = true
+        menuBack.isEnabled = true
+        binding.menuScrim.animate().cancel()
+        binding.floatingMenuStack.apply {
+            animate().cancel()
+            alpha = 1f
+            translationY = 0f
+        }
         updateDeviceProfileBadge()
         binding.menuScrim.visibility = View.VISIBLE
         binding.menuScrim.animate().alpha(1f).setDuration(200).start()
@@ -225,6 +212,7 @@ class MainActivity : AppCompatActivity() {
     private fun closeFloatingMenu() {
         if (!menuOpen) return
         menuOpen = false
+        menuBack.isEnabled = false
         binding.btnMenuToggle.animate().rotation(0f).setDuration(220).setInterpolator(iosSpring).start()
         binding.menuScrim.animate().alpha(0f).setDuration(180).withEndAction {
             binding.menuScrim.visibility = View.GONE
@@ -242,7 +230,7 @@ class MainActivity : AppCompatActivity() {
             "Auto"
         } else {
             prefs.customNameFor(activeAddr)
-                ?: PodLink(this).allBondedPods().firstOrNull { it.address == activeAddr }?.name
+                ?: PodLink(this).allBondedPods().firstOrNull { it.address == activeAddr }?.readableName()
                 ?: "Selected"
         }
         binding.tvDeviceProfileBadge.text = label
@@ -351,7 +339,7 @@ class MainActivity : AppCompatActivity() {
         )
 
         for (dev in bonded) {
-            val baseName = dev.name ?: dev.address
+            val baseName = dev.readableName() ?: dev.address
             val custom = prefs.customNameFor(dev.address)
             val title = custom ?: baseName
             val model = PodModels.inferFromName(baseName)
@@ -375,13 +363,13 @@ class MainActivity : AppCompatActivity() {
     // ─── NOISE CONTROL ────────────────────────────────────────────────────────
 
     private fun setupNoiseControls() {
-        binding.btnAncNoiseCancellation.appleSpringEffect {
+        binding.btnAncNoiseCancellation.springClick {
             selectAncMode(AncMode.NOISE_CANCELLATION, sendToAap = true)
         }
-        binding.btnAncOff.appleSpringEffect {
+        binding.btnAncOff.springClick {
             selectAncMode(AncMode.OFF, sendToAap = true)
         }
-        binding.btnAncTransparency.appleSpringEffect {
+        binding.btnAncTransparency.springClick {
             selectAncMode(AncMode.TRANSPARENCY, sendToAap = true)
         }
         selectAncMode(AncMode.OFF, sendToAap = false)
@@ -390,6 +378,7 @@ class MainActivity : AppCompatActivity() {
     private fun selectAncMode(mode: AncMode, sendToAap: Boolean) {
         if (sendToAap && mode != currentAncMode) PodMonitorService.setAncMode(mode)
         currentAncMode = mode
+        binding.product.root.react(mode)
 
         val activeColor = ContextCompat.getColor(this, R.color.text_primary)
         val dimColor = ContextCompat.getColor(this, R.color.text_secondary)
@@ -410,13 +399,16 @@ class MainActivity : AppCompatActivity() {
                     binding.ancThumb.layoutParams = lp
                 }
                 val targetX = targetIndex * segWidth
-                if (sendToAap) {
+                binding.ancThumb.animate().cancel()
+                if (sendToAap && motionLevel() != 0) {
+                    binding.ancThumb.scaleX = 1.10f
                     binding.ancThumb.animate()
-                        .translationX(targetX)
+                        .translationX(targetX).scaleX(1f)
                         .setDuration(260)
                         .setInterpolator(iosSpring)
                         .start()
                 } else {
+                    binding.ancThumb.scaleX = 1f
                     binding.ancThumb.translationX = targetX
                 }
             }
@@ -441,7 +433,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun setupAutoPause() {
         updateAutoPauseBadge()
-        binding.btnAutoPauseCard.appleSpringEffect {
+        binding.btnAutoPauseCard.springClick {
             prefs.autoPause = !prefs.autoPause
             updateAutoPauseBadge()
         }
@@ -455,61 +447,13 @@ class MainActivity : AppCompatActivity() {
         )
     }
 
-    // ─── PROGRESS RING ANIMATION ──────────────────────────────────────────────
-
-    private fun animateRing(indicator: BaseProgressIndicator<*>, target: Int) {
-        if (indicator.progress == target) return
-        indicator.setProgressCompat(target, true)
-    }
-
-    private fun animateBar(indicator: BaseProgressIndicator<*>, target: Int) {
-        if (indicator.progress == target) return
-        indicator.setProgressCompat(target, true)
-    }
-
-    // ─── CARD ENTRANCE ANIMATION ──────────────────────────────────────────────
-
-    private fun animateCardEntrance() {
-        if (heroCardVisible) return
-        heroCardVisible = true
-        val cards = listOf(binding.heroCard, binding.cardTimeline, binding.ancContainer)
-        cards.forEachIndexed { index, view ->
-            view.alpha = 0f
-            view.translationY = 18f
-            view.animate()
-                .alpha(1f).translationY(0f)
-                .setDuration(320)
-                .setStartDelay(index * 45L)
-                .setInterpolator(iosSpring)
-                .start()
-        }
-    }
-
-    // ─── LIFECYCLE ────────────────────────────────────────────────────────────
-
     override fun onResume() {
         super.onResume()
         updateAutoPauseBadge()
         render(PodMonitorService.state.value)
-        diagnosticsJob?.cancel()
-        diagnosticsJob = lifecycleScope.launch {
-            while (isActive) {
-                renderDiagnostics()
-                delay(1000)
-            }
-        }
     }
-
-    override fun onPause() {
-        diagnosticsJob?.cancel()
-        diagnosticsJob = null
-        super.onPause()
-    }
-
-    // ─── DIAGNOSTICS ──────────────────────────────────────────────────────────
 
     private fun renderDiagnostics() {
-        // Keep the Apple-style dashboard clean; do not dump raw debug logs above the hero card.
         binding.diagnostics.visibility = View.GONE
     }
 
@@ -605,32 +549,30 @@ class MainActivity : AppCompatActivity() {
         val model = PodModels.byId(modelId)
             ?: PodModels.inferFromName(state?.modelName ?: prefs.lastName())
         binding.title.text = prefs.displayName(state?.modelName)
-        binding.tvDeviceModel.text = model?.name ?: PodModels.nameOf(modelId)
+        val cached = state == null && (prefs.lastLeft() >= 0 || prefs.lastRight() >= 0 || prefs.lastCase() >= 0)
+        binding.tvDeviceModel.setText(R.string.battery_last)
+        binding.tvDeviceModel.visibility = if (cached) View.VISIBLE else View.GONE
+        val justConnected = state != null && !connected
+        connected = state != null
 
         val isSingle = model?.isSingleHeadset == true
+        binding.product.root.configure(model, state?.colorCode?.takeIf { it >= 0 } ?: prefs.lastColor())
+        if (justConnected || !presented) {
+            binding.product.root.present()
+            presented = true
+        }
         binding.singleHeadsetLayout.visibility = if (isSingle) View.VISIBLE else View.GONE
         binding.dualPodLayout.visibility = if (isSingle) View.GONE else View.VISIBLE
 
         val showAnc = model?.hasAnc ?: true
-        binding.tvNoiseControlHeader.visibility = if (showAnc) View.VISIBLE else View.GONE
+        binding.noiseHeader.visibility = if (showAnc) View.VISIBLE else View.GONE
         binding.ancContainer.visibility = if (showAnc) View.VISIBLE else View.GONE
-
-        if (!isSingle) {
-            binding.ivLeftPod.setImageResource(model?.leftIcon ?: R.drawable.pod_pro_left)
-            binding.ivRightPod.setImageResource(model?.rightIcon ?: R.drawable.pod_pro_right)
-            binding.ivCase.setImageResource(model?.caseIcon ?: R.drawable.pod_pro_case)
-        } else {
-            binding.ivSinglePod.setImageResource(model?.singleIcon ?: R.drawable.pod_max)
-            val colorCode = state?.colorCode?.takeIf { it >= 0 } ?: prefs.lastColor()
-            PodColors.applyHeadsetTint(binding.ivSinglePod, model, colorCode)
-        }
 
         val green = ContextCompat.getColor(this, R.color.apple_green)
         val blue = ContextCompat.getColor(this, R.color.apple_blue)
-        val orange = ContextCompat.getColor(this, R.color.apple_orange)
         val secondary = ContextCompat.getColor(this, R.color.text_secondary)
 
-        // Status pill
+        // Connection status
         when {
             !prefs.monitoring -> {
                 binding.ivStatusDot.imageTintList = ColorStateList.valueOf(secondary)
@@ -638,13 +580,13 @@ class MainActivity : AppCompatActivity() {
                 binding.subtitle.setTextColor(secondary)
             }
             state == null -> {
-                binding.ivStatusDot.imageTintList = ColorStateList.valueOf(orange)
-                binding.subtitle.text = getString(R.string.status_waiting)
-                binding.subtitle.setTextColor(orange)
+                binding.ivStatusDot.imageTintList = ColorStateList.valueOf(secondary)
+                binding.subtitle.text = getString(R.string.searching)
+                binding.subtitle.setTextColor(secondary)
             }
             else -> {
                 binding.ivStatusDot.imageTintList = ColorStateList.valueOf(green)
-                binding.subtitle.setTextColor(green)
+                binding.subtitle.setTextColor(secondary)
                 binding.subtitle.text = when {
                     state.wearingBoth -> getString(R.string.status_in_ear_both)
                     state.wearingAny -> getString(R.string.status_in_ear)
@@ -652,31 +594,38 @@ class MainActivity : AppCompatActivity() {
                     state.anyInCase -> getString(R.string.placement_in_case)
                     else -> getString(R.string.status_connected)
                 }
-                animateCardEntrance()
             }
         }
 
-        binding.batteryTimeline.setSamples(history.recent())
+        val samples = history.recent()
+        val chartVisibility = if (samples.size >= 2) View.VISIBLE else View.GONE
+        binding.batteryTimeline.visibility = chartVisibility
+        binding.legend.visibility = chartVisibility
+        binding.batteryTimeline.setSamples(samples)
         val play = UsageTracker.formatDuration(usage.playbackMsToday())
         val intr = usage.interruptionsToday()
         val conns = usage.connectionsToday()
-        binding.tvTimelineInsight.text = "Today: $play playback · $intr interruptions · $conns connections"
+        binding.tvTimelineInsight.text = if (samples.size < 2 && intr == 0 && conns == 0) {
+            getString(R.string.history_wait)
+        } else {
+            "Today · $play playback · $intr interruptions · $conns connections"
+        }
 
         // ── SINGLE HEADSET (AirPods Max) ──
         if (isSingle) {
             val pct = state?.left?.percent ?: state?.right?.percent ?: prefs.lastLeft().takeIf { it >= 0 }
             val chg = state?.left?.charging ?: state?.right?.charging ?: prefs.lastLeftCharging()
-            binding.tvSinglePercent.text = if (pct != null) "$pct%" else getString(R.string.unknown_battery)
-            binding.ivSingleBolt.visibility = if (chg) View.VISIBLE else View.GONE
-            binding.pbSingleBattery.setIndicatorColor(if (chg) green else blue)
-            animateRing(binding.pbSingleBattery, pct ?: 0)
+            binding.pbSingleBattery.show(pct, chg, binding.tvSinglePercent)
+            binding.ivSingleBolt.visibility = if (chg && state != null) View.VISIBLE else View.GONE
+            binding.tvSinglePercent.visibility = if (chg && state != null) View.INVISIBLE else View.VISIBLE
             val (singleText, singleColor) = when {
                 chg -> getString(R.string.charging) to green
                 state?.wearingAny == true -> "On Head" to green
                 state != null -> getString(R.string.status_connected) to secondary
                 else -> getString(R.string.unknown_battery) to secondary
             }
-            binding.tvSinglePlacement.text = singleText
+            binding.tvSinglePlacement.visibility = if (state == null) View.GONE else View.VISIBLE
+            binding.tvSinglePlacement.text = if (chg && pct != null) "$pct%" else singleText
             binding.tvSinglePlacement.setTextColor(singleColor)
             val singleEst = if (prefs.smartBattery && !chg && pct != null) {
                 PodMonitorService.caseEstimate(pct) ?: SmartBatteryEstimator.baselineEstimate(pct, true)
@@ -692,10 +641,9 @@ class MainActivity : AppCompatActivity() {
         } else {
             prefs.lastLeftCharging()
         }
-        binding.tvLeftPercent.text = if (left != null) "$left%" else getString(R.string.unknown_battery)
-        binding.ivLeftBolt.visibility = if (leftCharging) View.VISIBLE else View.GONE
-        binding.pbLeftBattery.setIndicatorColor(if (leftCharging) green else blue)
-        animateRing(binding.pbLeftBattery, left ?: 0)
+        binding.pbLeftBattery.show(left, leftCharging, binding.tvLeftPercent)
+        binding.ivLeftBolt.visibility = if (leftCharging && state != null) View.VISIBLE else View.GONE
+        binding.tvLeftPercent.visibility = if (leftCharging && state != null) View.INVISIBLE else View.VISIBLE
 
         val (leftText, leftColor) = when {
             leftCharging && state?.leftInEar != true ->
@@ -708,7 +656,8 @@ class MainActivity : AppCompatActivity() {
                 getString(R.string.placement_outside) to secondary
             else -> getString(R.string.unknown_battery) to secondary
         }
-        binding.tvLeftPlacement.text = leftText
+        binding.tvLeftPlacement.visibility = if (state == null) View.GONE else View.VISIBLE
+        binding.tvLeftPlacement.text = if (leftCharging && left != null) "$left%" else leftText
         binding.tvLeftPlacement.setTextColor(leftColor)
         binding.cardLeftPod.contentDescription =
             "Left AirPod ${if (left != null) "$left percent" else "unknown"}, $leftText"
@@ -726,10 +675,9 @@ class MainActivity : AppCompatActivity() {
         } else {
             prefs.lastRightCharging()
         }
-        binding.tvRightPercent.text = if (right != null) "$right%" else getString(R.string.unknown_battery)
-        binding.ivRightBolt.visibility = if (rightCharging) View.VISIBLE else View.GONE
-        binding.pbRightBattery.setIndicatorColor(if (rightCharging) green else blue)
-        animateRing(binding.pbRightBattery, right ?: 0)
+        binding.pbRightBattery.show(right, rightCharging, binding.tvRightPercent)
+        binding.ivRightBolt.visibility = if (rightCharging && state != null) View.VISIBLE else View.GONE
+        binding.tvRightPercent.visibility = if (rightCharging && state != null) View.INVISIBLE else View.VISIBLE
 
         val (rightText, rightColor) = when {
             rightCharging && state?.rightInEar != true ->
@@ -742,7 +690,8 @@ class MainActivity : AppCompatActivity() {
                 getString(R.string.placement_outside) to secondary
             else -> getString(R.string.unknown_battery) to secondary
         }
-        binding.tvRightPlacement.text = rightText
+        binding.tvRightPlacement.visibility = if (state == null) View.GONE else View.VISIBLE
+        binding.tvRightPlacement.text = if (rightCharging && right != null) "$right%" else rightText
         binding.tvRightPlacement.setTextColor(rightColor)
         binding.cardRightPod.contentDescription =
             "Right AirPod ${if (right != null) "$right percent" else "unknown"}, $rightText"
@@ -761,20 +710,10 @@ class MainActivity : AppCompatActivity() {
             prefs.lastCaseCharging()
         }
 
-        binding.pbCaseBattery.setIndicatorColor(if (caseCharging) green else blue)
-        if (caseCharging) {
-            binding.ivCaseBolt.visibility = View.VISIBLE
-            binding.tvCasePercent.text = if (case != null) "$case%" else getString(R.string.charging)
-            animateBar(binding.pbCaseBattery, case ?: 100)
-        } else if (case != null) {
-            binding.ivCaseBolt.visibility = View.GONE
-            binding.tvCasePercent.text = "$case%"
-            animateBar(binding.pbCaseBattery, case)
-        } else {
-            binding.ivCaseBolt.visibility = View.GONE
-            binding.tvCasePercent.text = getString(R.string.unknown_battery)
-            animateBar(binding.pbCaseBattery, 0)
-        }
+        binding.tvCaseLid.visibility = if (state == null) View.GONE else View.VISIBLE
+        binding.pbCaseBattery.show(case, caseCharging, binding.tvCasePercent)
+        binding.ivCaseBolt.visibility = if (caseCharging && state != null) View.VISIBLE else View.GONE
+        binding.tvCasePercent.visibility = if (caseCharging && state != null) View.INVISIBLE else View.VISIBLE
 
         val (lidText, lidColor) = when {
             caseCharging && (state?.lidOpen == true || state?.anyInCase == true) ->
@@ -786,7 +725,7 @@ class MainActivity : AppCompatActivity() {
             state != null -> getString(R.string.case_closed) to secondary
             else -> getString(R.string.unknown_battery) to secondary
         }
-        binding.tvCaseLid.text = lidText
+        binding.tvCaseLid.text = if (caseCharging && case != null) "$case%" else lidText
         binding.tvCaseLid.setTextColor(lidColor)
 
         val caseEst = if (prefs.smartBattery && !caseCharging && case != null) {

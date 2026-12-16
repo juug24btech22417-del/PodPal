@@ -83,15 +83,36 @@ class BatteryTimelineView @JvmOverloads constructor(
         val value: (BatteryHistory.Sample) -> Int?,
     )
 
+    private var revealFraction = 1f
+    private var revealAnimator: android.animation.ValueAnimator? = null
+
+    override fun onDetachedFromWindow() {
+        revealAnimator?.cancel()
+        revealFraction = 1f
+        super.onDetachedFromWindow()
+    }
+
     fun setSamples(newSamples: List<BatteryHistory.Sample>) {
         if (newSamples == samples) return
+        if (samples.size < 2 && newSamples.size >= 2 && context.motionLevel() > 0) {
+            revealAnimator?.cancel()
+            revealAnimator = android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
+                duration = 1050
+                addUpdateListener {
+                    revealFraction = it.animatedValue as Float
+                    invalidate()
+                }
+                start()
+            }
+        }
         samples = newSamples
         invalidate()
     }
 
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
-        if (samples.size < 2) return super.onTouchEvent(event)
+        if (samples.size < 2 || plot.isEmpty) return super.onTouchEvent(event)
+        if (event.actionMasked == MotionEvent.ACTION_DOWN) revealAnimator?.end()
         when (event.action) {
             MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE -> {
                 parent?.requestDisallowInterceptTouchEvent(true)
@@ -182,7 +203,7 @@ class BatteryTimelineView @JvmOverloads constructor(
         }
 
         canvas.save()
-        canvas.clipRect(plot.left - dp(4f), plot.top - dp(4f), plot.right + dp(4f), plot.bottom + dp(4f))
+        canvas.clipRect(plot.left - dp(4f), plot.top - dp(4f), plot.left + plot.width() * revealFraction + dp(4f), plot.bottom + dp(4f))
         for (entry in series) drawSeries(canvas, recent, entry, start, spanMs)
         canvas.restore()
 
@@ -209,7 +230,7 @@ class BatteryTimelineView @JvmOverloads constructor(
                 val tw = pillTextPaint.measureText(badge)
                 val pw = tw + dp(16f)
                 val ph = dp(20f)
-                val px = (nx - pw / 2f).coerceIn(plot.left, plot.right - pw)
+                val px = (nx - pw / 2f).coerceIn(plot.left, (plot.right - pw).coerceAtLeast(plot.left))
                 val py = dp(0f)
                 canvas.drawRoundRect(px, py, px + pw, py + ph, dp(10f), dp(10f), pillBgPaint)
                 canvas.drawText(badge, px + dp(8f), py + dp(14f), pillTextPaint)

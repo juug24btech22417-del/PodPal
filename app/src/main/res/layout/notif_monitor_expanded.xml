@@ -92,7 +92,6 @@
             android:layout_marginStart="6dp"
             android:contentDescription="@null"
             android:src="@drawable/ic_ear"
-            android:tint="@color/text_secondary"
             android:visibility="invisible" />
     </LinearLayout>
 
@@ -156,7 +155,6 @@
             android:layout_marginStart="6dp"
             android:contentDescription="@null"
             android:src="@drawable/ic_ear"
-            android:tint="@color/text_secondary"
             android:visibility="invisible" />
     </LinearLayout>
 

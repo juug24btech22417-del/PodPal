@@ -206,7 +206,7 @@ class Notifier(private val context: Context) {
         manager?.notify(ID_POPUP, notification)
     }
 
-    fun showLowBattery(state: PodState, detail: String? = null) {
+    fun showLowBattery(state: PodState, detail: String? = null, notificationId: Int = ID_LOW) {
         if (!canNotify()) return
         val body = detail ?: summary(state, Prefs(context))
         val notification = NotificationCompat.Builder(context, CHANNEL_ALERTS)
@@ -218,7 +218,7 @@ class Notifier(private val context: Context) {
             .setAutoCancel(true)
             .setContentIntent(openApp())
             .build()
-        manager?.notify(ID_LOW, notification)
+        manager?.notify(notificationId, notification)
     }
 
     fun showCaseFull() {
@@ -270,6 +270,8 @@ class Notifier(private val context: Context) {
         const val ID_LOW = 1003
         const val ID_CASE_FULL = 1004
         const val ID_CASE_LOW = 1005
+        const val ID_LOW_RIGHT = 1006
+        const val ID_LOW_CASE = 1007
 
         fun ensureChannels(context: Context) {
             val manager = context.getSystemService(NotificationManager::class.java) ?: return

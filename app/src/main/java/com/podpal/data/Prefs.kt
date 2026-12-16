@@ -23,6 +23,11 @@ class Prefs(context: Context) {
         get() = sp.getInt(KEY_THEME_MODE, 0)
         set(value) = sp.edit().putInt(KEY_THEME_MODE, value).apply()
 
+    /** 0 = minimal, 1 = transitions only, 2 = cinematic. */
+    var motion: Int
+        get() = sp.getInt("motion", 2)
+        set(value) = sp.edit().putInt("motion", value).apply()
+
     var autoPause: Boolean
         get() = sp.getBoolean(KEY_AUTO_PAUSE, true)
         set(value) = sp.edit().putBoolean(KEY_AUTO_PAUSE, value).apply()

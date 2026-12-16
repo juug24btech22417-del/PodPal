@@ -4,6 +4,12 @@
     <style name="Theme.PodPal" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="android:statusBarColor">@color/bg</item>
         <item name="android:navigationBarColor">@color/bg</item>
+        <item name="colorPrimary">@color/apple_blue</item>
+        <item name="colorOnPrimary">@color/ink</item>
+        <item name="colorSecondaryContainer">@color/apple_pill_bg</item>
+        <item name="colorOnSecondaryContainer">@color/text_primary</item>
+        <item name="colorSurface">@color/surface</item>
+        <item name="colorOnSurface">@color/text_primary</item>
         <item name="android:windowBackground">@color/bg</item>
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowLightNavigationBar">true</item>

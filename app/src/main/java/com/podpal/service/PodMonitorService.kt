@@ -1,5 +1,7 @@
 package com.podpal.service
 
+import com.podpal.core.readableName
+
 import android.app.Service
 import android.content.Context
 import android.content.Intent
@@ -274,6 +276,7 @@ class PodMonitorService : Service() {
         scheduleEarCheck()
         handleLid(state, previous)
         checkLowBattery(state)
+        recordDeepDrop(state)
         checkCaseCharging(state)
         checkSpokenLevels(state)
     }
@@ -417,7 +420,7 @@ class PodMonitorService : Service() {
         val wasOpen = lastLidOpen
         lastLidOpen = open
 
-        if (!open || wasOpen == true) return
+        if (!open || wasOpen != false) return
         if (!prefs.casePopup) return
 
         val now = System.currentTimeMillis()
@@ -454,9 +457,26 @@ class PodMonitorService : Service() {
             nowMs = System.currentTimeMillis(),
             threshold = prefs.lowBatteryThreshold,
         )
-        if (items.isEmpty()) return
-        val detail = items.joinToString(" · ") { "${it.label} at ${it.percent}%" }
-        notifier.showLowBattery(state, detail)
+        for (item in items) {
+            val id = when (item.label) {
+                "Right AirPod" -> Notifier.ID_LOW_RIGHT
+                "Charging case" -> Notifier.ID_LOW_CASE
+                else -> Notifier.ID_LOW
+            }
+            notifier.showLowBattery(state, "${item.label} at ${item.percent}%", id)
+        }
+    }
+
+    /**
+     * Feeds the 10-day health card: a bud below 20% while out of the case is a
+     * deep discharge, which is what ages the cells fastest.
+     */
+    private fun recordDeepDrop(state: PodState) {
+        val low = listOfNotNull(
+            state.left.percent?.takeIf { !state.left.charging && !state.leftInCase },
+            state.right.percent?.takeIf { !state.right.charging && !state.rightInCase },
+        ).minOrNull() ?: return
+        usage.recordDeepDrop(low)
     }
 
     private fun speak(text: String) {
@@ -508,6 +528,13 @@ class PodMonitorService : Service() {
             instance?.aap?.switchDevice()
         }
 
+        fun recheckAlerts() {
+            val svc = instance ?: return
+            val st = svc.lastState ?: return
+            svc.checkLowBattery(st)
+            svc.checkCaseCharging(st)
+        }
+
         /**
          * Dual-Device Quick Switch: pulls classic A2DP + HFP audio back
          * to this phone from a laptop/iPad in 1 tap.
@@ -522,7 +549,7 @@ class PodMonitorService : Service() {
                     val device = link.bondedPods()
                     val ok = if (device != null) link.requestConnect(device) else false
                     if (ok) {
-                        UsageTracker(appCtx).recordQuickSwitch(device?.name ?: "AirPods")
+                        UsageTracker(appCtx).recordQuickSwitch(device?.readableName() ?: "AirPods")
                     }
                     onResult?.invoke(ok)
                     h.postDelayed({ link.stop() }, 2_000L)
@@ -543,7 +570,7 @@ class PodMonitorService : Service() {
         const val EAR_DEBOUNCE_MS = 400L
         const val STALE_AFTER_MS = 120_000L
         const val STALE_WINDOW_MS = 6 * 60 * 60 * 1000L
-        const val POPUP_COOLDOWN_MS = 8_000L
+        const val POPUP_COOLDOWN_MS = 30_000L
         const val CHECK_INTERVAL_MS = 10_000L
         const val LOW_BATTERY_COOLDOWN_MS = 30 * 60 * 1000L
         const val LOW_BATTERY_THRESHOLD = 20

@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg"
+    android:background="@drawable/bg_sky"
     android:fitsSystemWindows="true"
     android:orientation="vertical">
 
@@ -11,7 +11,7 @@
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
-        android:background="@color/bg"
+        android:background="@android:color/transparent"
         app:navigationIcon="@drawable/ic_back"
         app:navigationIconTint="@color/text_primary"
         app:title="@string/settings_title"
@@ -22,6 +22,7 @@
         android:layout_height="match_parent">
 
         <LinearLayout
+            android:id="@+id/sections"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
@@ -35,10 +36,10 @@
                 android:layout_height="wrap_content"
                 android:paddingStart="4dp"
                 android:paddingBottom="8dp"
-                android:letterSpacing="0.08"
+                android:letterSpacing="0.045"
                 android:text="@string/section_appearance"
-                android:textColor="@color/text_secondary"
-                android:textSize="11sp"
+                android:textColor="@color/apple_blue"
+                android:textSize="13sp"
                 android:textStyle="bold" />
 
             <LinearLayout
@@ -50,7 +51,7 @@
 
                 <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="40dp"
+                    android:layout_height="48dp"
                     android:background="@drawable/bg_apple_segmented"
                     android:orientation="horizontal"
                     android:padding="3dp">
@@ -86,6 +87,55 @@
                         android:textColor="@color/text_secondary"
                         android:textSize="13sp" />
                 </LinearLayout>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginVertical="12dp"
+                    android:layout_marginStart="4dp"
+                    android:text="@string/motion_label"
+                    android:textSize="14sp"
+                    android:fontFamily="sans-serif-medium"
+                    android:textColor="@color/text_primary" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:background="@drawable/bg_apple_segmented"
+                    android:orientation="horizontal"
+                    android:padding="3dp">
+
+                    <TextView
+                        android:id="@+id/motionMinimal"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_apple_segment_selected"
+                        android:gravity="center"
+                        android:text="@string/motion_minimal"
+                        android:textColor="@color/text_primary"
+                        android:textSize="13sp" />
+
+                    <TextView
+                        android:id="@+id/motionSmooth"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:gravity="center"
+                        android:text="@string/motion_smooth"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="13sp" />
+
+                    <TextView
+                        android:id="@+id/motionCinematic"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:gravity="center"
+                        android:text="@string/motion_cinematic"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="13sp" />
+                </LinearLayout>
             </LinearLayout>
 
             <!-- BEHAVIOUR SECTION -->
@@ -93,12 +143,13 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:paddingStart="4dp"
+                android:layout_marginTop="22dp"
                 android:paddingBottom="8dp"
                 android:text="@string/section_behaviour"
-                android:textColor="@color/text_secondary"
-                android:textSize="11sp"
+                android:textColor="@color/apple_blue"
+                android:textSize="13sp"
                 android:textStyle="bold"
-                android:letterSpacing="0.08" />
+                android:letterSpacing="0.045" />
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -565,12 +616,13 @@
                 android:layout_height="wrap_content"
                 android:paddingStart="4dp"
                 android:paddingTop="22dp"
+                android:layout_marginTop="22dp"
                 android:paddingBottom="8dp"
                 android:text="@string/section_alerts"
-                android:textColor="@color/text_secondary"
-                android:textSize="11sp"
+                android:textColor="@color/apple_blue"
+                android:textSize="13sp"
                 android:textStyle="bold"
-                android:letterSpacing="0.08" />
+                android:letterSpacing="0.045" />
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -717,12 +769,13 @@
                 android:layout_height="wrap_content"
                 android:paddingStart="4dp"
                 android:paddingTop="22dp"
+                android:layout_marginTop="22dp"
                 android:paddingBottom="8dp"
                 android:text="@string/section_device"
-                android:textColor="@color/text_secondary"
-                android:textSize="11sp"
+                android:textColor="@color/apple_blue"
+                android:textSize="13sp"
                 android:textStyle="bold"
-                android:letterSpacing="0.08" />
+                android:letterSpacing="0.045" />
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -836,12 +889,13 @@
                 android:layout_height="wrap_content"
                 android:paddingStart="4dp"
                 android:paddingTop="22dp"
+                android:layout_marginTop="22dp"
                 android:paddingBottom="8dp"
                 android:text="@string/section_system"
-                android:textColor="@color/text_secondary"
-                android:textSize="11sp"
+                android:textColor="@color/apple_blue"
+                android:textSize="13sp"
                 android:textStyle="bold"
-                android:letterSpacing="0.08" />
+                android:letterSpacing="0.045" />
 
             <LinearLayout
                 android:layout_width="match_parent"

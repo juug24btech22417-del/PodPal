@@ -134,8 +134,8 @@ class AapClient(
                 continue
             }
             deviceAddress = device.address
-            deviceName = device.name?.takeIf { it.isNotBlank() }
-            modelId = modelIdFor(device.name)
+            deviceName = device.readableName()
+            modelId = modelIdFor(deviceName)
 
             // The proxy is asynchronous; a false "disconnected" before it is up
             // would send us chasing a link that already exists.
@@ -271,6 +271,8 @@ class AapClient(
             {
                 try {
                     socket.connect()
+                } catch (e: SecurityException) {
+                    failure = IOException("Bluetooth connection permission was revoked", e)
                 } catch (e: Throwable) {
                     failure = e
                 }

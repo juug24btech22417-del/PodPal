@@ -180,3 +180,10 @@ class PodLink(context: Context) {
         const val LE_AUDIO = 22
     }
 }
+
+/** Pairing permission can be withdrawn between enumerating a device and reading its name. */
+internal fun BluetoothDevice.readableName(): String? = try {
+    name?.takeIf { it.isNotBlank() }
+} catch (_: SecurityException) {
+    null
+}

@@ -13,7 +13,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom"
-        android:background="@drawable/bg_popup"
+        android:background="@drawable/bg_stage"
         android:clickable="true"
         android:elevation="16dp"
         android:focusable="true"
@@ -82,7 +82,8 @@
 
                 <ImageView
                     android:id="@+id/ivPopupLeft"
-                    android:layout_width="88dp"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
                     android:layout_height="88dp"
                     android:layout_marginEnd="6dp"
                     android:contentDescription="@string/left"
@@ -91,7 +92,8 @@
 
                 <ImageView
                     android:id="@+id/ivPopupRight"
-                    android:layout_width="88dp"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
                     android:layout_height="88dp"
                     android:layout_marginEnd="10dp"
                     android:contentDescription="@string/right"
@@ -100,7 +102,8 @@
 
                 <ImageView
                     android:id="@+id/ivPopupCase"
-                    android:layout_width="94dp"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
                     android:layout_height="94dp"
                     android:contentDescription="@string/case_label"
                     android:scaleType="fitCenter"
@@ -173,6 +176,7 @@
                     app:indicatorColor="@color/apple_blue"
                     app:trackColor="@color/bar_track"
                     app:trackCornerRadius="100dp"
+                    app:trackStopIndicatorSize="0dp"
                     app:trackThickness="5dp" />
 
                 <TextView
@@ -228,6 +232,7 @@
                     app:indicatorColor="@color/apple_blue"
                     app:trackColor="@color/bar_track"
                     app:trackCornerRadius="100dp"
+                    app:trackStopIndicatorSize="0dp"
                     app:trackThickness="5dp" />
 
                 <TextView
@@ -283,6 +288,7 @@
                     app:indicatorColor="@color/apple_blue"
                     app:trackColor="@color/bar_track"
                     app:trackCornerRadius="100dp"
+                    app:trackStopIndicatorSize="0dp"
                     app:trackThickness="5dp" />
 
                 <TextView
@@ -340,6 +346,7 @@
                 app:indicatorColor="@color/apple_blue"
                 app:trackColor="@color/bar_track"
                 app:trackCornerRadius="100dp"
+                app:trackStopIndicatorSize="0dp"
                 app:trackThickness="6dp" />
         </LinearLayout>
 

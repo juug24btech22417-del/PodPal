@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg"
+    android:background="@drawable/bg_sky"
     android:fitsSystemWindows="true"
     android:orientation="vertical">
 
@@ -11,8 +11,10 @@
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
+        android:background="@android:color/transparent"
         app:navigationIcon="@drawable/ic_back"
         app:navigationIconTint="@color/text_primary"
+        app:titleTextColor="@color/text_primary"
         app:title="@string/find_title" />
 
     <ScrollView
@@ -24,6 +26,7 @@
         android:paddingBottom="28dp">
 
         <LinearLayout
+            android:id="@+id/sections"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical">
@@ -33,9 +36,9 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="6dp"
-                android:letterSpacing="0.06"
+                android:letterSpacing="0.045"
                 android:text="STATUS &amp; LAST LOCATION"
-                android:textColor="@color/text_secondary"
+                android:textColor="@color/apple_blue"
                 android:textSize="12sp" />
 
             <LinearLayout
@@ -84,9 +87,9 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="6dp"
                 android:layout_marginTop="20dp"
-                android:letterSpacing="0.06"
+                android:letterSpacing="0.045"
                 android:text="PROXIMITY SIGNAL"
-                android:textColor="@color/text_secondary"
+                android:textColor="@color/apple_blue"
                 android:textSize="12sp" />
 
             <LinearLayout
@@ -96,6 +99,13 @@
                 android:background="@drawable/bg_apple_card"
                 android:orientation="vertical"
                 android:padding="18dp">
+
+                <com.podpal.ui.RadarView
+                    android:id="@+id/radar"
+                    android:layout_width="match_parent"
+                    android:layout_height="168dp"
+                    android:layout_marginBottom="12dp"
+                    android:importantForAccessibility="no" />
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -133,6 +143,7 @@
                     app:indicatorColor="@color/apple_blue"
                     app:trackColor="@color/bar_track"
                     app:trackCornerRadius="100dp"
+                    app:trackStopIndicatorSize="0dp"
                     app:trackThickness="8dp" />
             </LinearLayout>
 
@@ -142,9 +153,9 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="6dp"
                 android:layout_marginTop="20dp"
-                android:letterSpacing="0.06"
+                android:letterSpacing="0.045"
                 android:text="PLAY SOUND"
-                android:textColor="@color/text_secondary"
+                android:textColor="@color/apple_blue"
                 android:textSize="12sp" />
 
             <LinearLayout
@@ -179,7 +190,6 @@
                         android:layout_weight="1"
                         android:text="@string/ring_action"
                         android:textAllCaps="false"
-                        app:backgroundTint="@color/apple_blue"
                         app:cornerRadius="14dp" />
 
                     <com.google.android.material.button.MaterialButton
@@ -202,9 +212,9 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="6dp"
                 android:layout_marginTop="20dp"
-                android:letterSpacing="0.06"
+                android:letterSpacing="0.045"
                 android:text="HOW TO USE"
-                android:textColor="@color/text_secondary"
+                android:textColor="@color/apple_blue"
                 android:textSize="12sp" />
 
             <LinearLayout
@@ -219,7 +229,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:lineSpacingExtra="5dp"
-                    android:text="• Proximity Signal: Walk slowly around the room—when the bar turns green (Very Close), your AirPods are within ~1–2 meters.\n• Play Sound: Rings directly through the earbuds when at least one bud is out of the case and connected. (AirPods 1/2/3 &amp; Pro 1 cases have no speaker.)\n• Open in Maps: If your AirPods are out of range, opens the last location where your phone saw them."
+                    android:text="• Proximity Signal: Walk slowly around the room—a stronger signal makes the rings pulse faster. Walls and obstacles can affect the signal.\n• Play Sound: Rings directly through the earbuds when at least one bud is out of the case and connected. (AirPods 1/2/3 &amp; Pro 1 cases have no speaker.)\n• Open in Maps: If your AirPods are out of range, opens the last location where your phone saw them."
                     android:textColor="@color/text_secondary"
                     android:textSize="13sp" />
             </LinearLayout>

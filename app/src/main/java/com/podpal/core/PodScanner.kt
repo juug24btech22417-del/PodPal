@@ -477,6 +477,8 @@ class PodScanner(
             if (wanted && registered && !activeIndirect && scanner != null) {
                 try {
                     scanner.flushPendingScanResults(callback)
+                } catch (e: SecurityException) {
+                    ScanStats.error = "Nearby devices permission is not granted"
                 } catch (e: Exception) {
                     // Nothing to do: a controller without support just ignores it.
                 }
