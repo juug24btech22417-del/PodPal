@@ -162,6 +162,10 @@ class MainActivity : AppCompatActivity() {
             closeFloatingMenu()
             startActivity(Intent(this, FindActivity::class.java))
         }
+        binding.btnSoundTest.springClick {
+            closeFloatingMenu()
+            startActivity(Intent(this, SoundTestActivity::class.java))
+        }
         binding.btnDevices.springClick {
             closeFloatingMenu()
             showDeviceProfileDialog()
@@ -362,6 +366,8 @@ class MainActivity : AppCompatActivity() {
 
     // ─── NOISE CONTROL ────────────────────────────────────────────────────────
 
+    private var adaptiveVisible = false
+
     private fun setupNoiseControls() {
         binding.btnAncNoiseCancellation.springClick {
             selectAncMode(AncMode.NOISE_CANCELLATION, sendToAap = true)
@@ -371,6 +377,9 @@ class MainActivity : AppCompatActivity() {
         }
         binding.btnAncTransparency.springClick {
             selectAncMode(AncMode.TRANSPARENCY, sendToAap = true)
+        }
+        binding.btnAncAdaptive.springClick {
+            selectAncMode(AncMode.ADAPTIVE, sendToAap = true)
         }
         selectAncMode(AncMode.OFF, sendToAap = false)
     }
@@ -386,12 +395,14 @@ class MainActivity : AppCompatActivity() {
         val targetIndex = when (mode) {
             AncMode.NOISE_CANCELLATION -> 0
             AncMode.OFF -> 1
-            AncMode.TRANSPARENCY, AncMode.ADAPTIVE -> 2
+            AncMode.TRANSPARENCY -> 2
+            AncMode.ADAPTIVE -> if (adaptiveVisible) 3 else 2
         }
 
         // Slide the iOS segmented thumb smoothly to the selected segment.
         binding.ancRow.post {
-            val segWidth = binding.ancRow.width / 3f
+            val count = if (adaptiveVisible) 4f else 3f
+            val segWidth = binding.ancRow.width / count
             if (segWidth > 0f) {
                 val lp = binding.ancThumb.layoutParams
                 if (lp.width != segWidth.toInt()) {
@@ -427,6 +438,9 @@ class MainActivity : AppCompatActivity() {
         applySegment(binding.ivAncNoiseCancellation, binding.tvAncNoiseCancellation, targetIndex == 0)
         applySegment(binding.ivAncOff, binding.tvAncOff, targetIndex == 1)
         applySegment(binding.ivAncTransparency, binding.tvAncTransparency, targetIndex == 2)
+        if (adaptiveVisible) {
+            applySegment(binding.ivAncAdaptive, binding.tvAncAdaptive, targetIndex == 3)
+        }
     }
 
     // ─── AUTO-PAUSE SWITCH ────────────────────────────────────────────────────
@@ -565,8 +579,15 @@ class MainActivity : AppCompatActivity() {
         binding.dualPodLayout.visibility = if (isSingle) View.GONE else View.VISIBLE
 
         val showAnc = model?.hasAnc ?: true
+        val showAdaptive = showAnc && (model?.hasAdaptive == true)
         binding.noiseHeader.visibility = if (showAnc) View.VISIBLE else View.GONE
         binding.ancContainer.visibility = if (showAnc) View.VISIBLE else View.GONE
+        if (adaptiveVisible != showAdaptive) {
+            adaptiveVisible = showAdaptive
+            binding.btnAncAdaptive.visibility = if (showAdaptive) View.VISIBLE else View.GONE
+            binding.ancRow.weightSum = if (showAdaptive) 4f else 3f
+            selectAncMode(currentAncMode, sendToAap = false)
+        }
 
         val green = ContextCompat.getColor(this, R.color.apple_green)
         val blue = ContextCompat.getColor(this, R.color.apple_blue)

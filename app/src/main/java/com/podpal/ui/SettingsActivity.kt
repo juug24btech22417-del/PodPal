@@ -33,6 +33,11 @@ class SettingsActivity : AppCompatActivity() {
         }
 
         binding.switchAutoPause.isChecked = prefs.autoPause
+        binding.switchSmartAutoAnc.isChecked = prefs.smartAutoAnc
+        binding.switchAutoAncOneBud.isChecked = prefs.autoAncOneBudOut
+        binding.switchAutoAncCall.isChecked = prefs.autoAncOnCall
+        binding.switchAutoAncLowBat.isChecked = prefs.autoAncLowBatteryOff
+        binding.smartAutoAncOptions.visibility = if (prefs.smartAutoAnc) android.view.View.VISIBLE else android.view.View.GONE
         binding.switchSmartBattery.isChecked = prefs.smartBattery
         binding.switchStemAssistant.isChecked = prefs.stemAssistant
         binding.switchHaptics.isChecked = prefs.hapticsEnabled
@@ -44,6 +49,27 @@ class SettingsActivity : AppCompatActivity() {
 
         binding.switchAutoPause.setOnCheckedChangeListener { v, checked ->
             prefs.autoPause = checked
+            Haptics.tick(v)
+        }
+        binding.switchSmartAutoAnc.setOnCheckedChangeListener { v, checked ->
+            prefs.smartAutoAnc = checked
+            binding.smartAutoAncOptions.visibility = if (checked) android.view.View.VISIBLE else android.view.View.GONE
+            if (checked) {
+                binding.smartAutoAncOptions.alpha = 0f
+                binding.smartAutoAncOptions.animate().alpha(1f).setDuration(220).start()
+            }
+            Haptics.tick(v)
+        }
+        binding.switchAutoAncOneBud.setOnCheckedChangeListener { v, checked ->
+            prefs.autoAncOneBudOut = checked
+            Haptics.tick(v)
+        }
+        binding.switchAutoAncCall.setOnCheckedChangeListener { v, checked ->
+            prefs.autoAncOnCall = checked
+            Haptics.tick(v)
+        }
+        binding.switchAutoAncLowBat.setOnCheckedChangeListener { v, checked ->
+            prefs.autoAncLowBatteryOff = checked
             Haptics.tick(v)
         }
         binding.switchSmartBattery.setOnCheckedChangeListener { v, checked ->

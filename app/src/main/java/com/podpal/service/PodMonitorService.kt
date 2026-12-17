@@ -43,6 +43,8 @@ class PodMonitorService : Service() {
     private var lastPlaybackTickAt = 0L
     private var wasConnected = false
     private var wasAnyCharging = false
+    private var preferredAncBeforeAuto: com.podpal.core.AncMode? = null
+    private var autoAncReason: String? = null
 
     private val handler = Handler(Looper.getMainLooper())
 
@@ -98,6 +100,61 @@ class PodMonitorService : Service() {
             }
             wasPlayingAudio = false
             lastPlaybackTickAt = 0L
+        }
+        if (st != null && wasConnected) {
+            evaluateSmartAutoAnc(st)
+        }
+    }
+
+    private fun evaluateSmartAutoAnc(state: PodState) {
+        if (!prefs.smartAutoAnc) {
+            autoAncReason = null
+            preferredAncBeforeAuto = null
+            return
+        }
+        val model = com.podpal.core.PodModels.byId(state.modelId)
+            ?: com.podpal.core.PodModels.inferFromName(state.modelName)
+        if (model?.hasAnc == false) return
+
+        val audio = getSystemService(android.media.AudioManager::class.java)
+        val inCall = audio?.mode == android.media.AudioManager.MODE_IN_CALL ||
+            audio?.mode == android.media.AudioManager.MODE_IN_COMMUNICATION
+
+        val dischargingLevels = listOfNotNull(
+            state.left.percent?.takeIf { !state.left.charging },
+            state.right.percent?.takeIf { !state.right.charging },
+        )
+        val lowBattery = dischargingLevels.isNotEmpty() &&
+            dischargingLevels.min() <= prefs.lowBatteryThreshold
+        val oneBudOut = model?.isSingleHeadset != true &&
+            state.wearingAny &&
+            !state.wearingBoth
+
+        val (targetMode, reason) = when {
+            prefs.autoAncLowBatteryOff && lowBattery ->
+                com.podpal.core.AncMode.OFF to "low_battery"
+            prefs.autoAncOnCall && inCall && state.wearingAny ->
+                com.podpal.core.AncMode.TRANSPARENCY to "call"
+            prefs.autoAncOneBudOut && oneBudOut ->
+                com.podpal.core.AncMode.TRANSPARENCY to "one_bud"
+            else -> null to null
+        }
+
+        if (targetMode != null && reason != null) {
+            if (autoAncReason == null && state.ancMode != targetMode) {
+                preferredAncBeforeAuto = state.ancMode
+            }
+            if (state.ancMode != targetMode && autoAncReason != reason) {
+                autoAncReason = reason
+                aap?.setAncMode(targetMode)
+            }
+        } else if (autoAncReason != null) {
+            val restore = preferredAncBeforeAuto
+            autoAncReason = null
+            preferredAncBeforeAuto = null
+            if (restore != null && state.ancMode != restore) {
+                aap?.setAncMode(restore)
+            }
         }
     }
 
@@ -274,6 +331,7 @@ class PodMonitorService : Service() {
             else estimatorCase.reset()
 
         scheduleEarCheck()
+        evaluateSmartAutoAnc(state)
         handleLid(state, previous)
         checkLowBattery(state)
         recordDeepDrop(state)
@@ -517,6 +575,8 @@ class PodMonitorService : Service() {
         private var instance: PodMonitorService? = null
 
         fun setAncMode(mode: com.podpal.core.AncMode) {
+            instance?.autoAncReason = null
+            instance?.preferredAncBeforeAuto = mode
             instance?.aap?.setAncMode(mode)
         }
 

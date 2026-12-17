@@ -119,6 +119,7 @@
     <string name="anc_noise_cancellation">Noise Cancellation</string>
     <string name="anc_off">Off</string>
     <string name="anc_transparency">Transparency</string>
+    <string name="anc_adaptive">Adaptive</string>
     <string name="placement_in_ear">In Ear</string>
     <string name="placement_in_case">In Case</string>
     <string name="placement_outside">Out of Case</string>

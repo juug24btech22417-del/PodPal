@@ -58,6 +58,11 @@
             android:parentActivityName=".ui.MainActivity" />
 
         <activity
+            android:name=".ui.SoundTestActivity"
+            android:exported="false"
+            android:parentActivityName=".ui.MainActivity" />
+
+        <activity
             android:name=".ui.InsightsActivity"
             android:exported="false"
             android:parentActivityName=".ui.MainActivity" />

@@ -32,6 +32,22 @@ class Prefs(context: Context) {
         get() = sp.getBoolean(KEY_AUTO_PAUSE, true)
         set(value) = sp.edit().putBoolean(KEY_AUTO_PAUSE, value).apply()
 
+    var smartAutoAnc: Boolean
+        get() = sp.getBoolean(KEY_SMART_AUTO_ANC, false)
+        set(value) = sp.edit().putBoolean(KEY_SMART_AUTO_ANC, value).apply()
+
+    var autoAncOneBudOut: Boolean
+        get() = sp.getBoolean(KEY_AUTO_ANC_ONE_BUD, true)
+        set(value) = sp.edit().putBoolean(KEY_AUTO_ANC_ONE_BUD, value).apply()
+
+    var autoAncOnCall: Boolean
+        get() = sp.getBoolean(KEY_AUTO_ANC_CALL, true)
+        set(value) = sp.edit().putBoolean(KEY_AUTO_ANC_CALL, value).apply()
+
+    var autoAncLowBatteryOff: Boolean
+        get() = sp.getBoolean(KEY_AUTO_ANC_LOW_BAT, true)
+        set(value) = sp.edit().putBoolean(KEY_AUTO_ANC_LOW_BAT, value).apply()
+
     /** Show a predicted time-to-empty alongside the raw percentage. */
     var smartBattery: Boolean
         get() = sp.getBoolean(KEY_SMART_BATTERY, true)
@@ -165,6 +181,10 @@ class Prefs(context: Context) {
         const val KEY_MODEL = "model_id"
         const val KEY_THEME_MODE = "theme_mode"
         const val KEY_AUTO_PAUSE = "auto_pause"
+        const val KEY_SMART_AUTO_ANC = "smart_auto_anc"
+        const val KEY_AUTO_ANC_ONE_BUD = "auto_anc_one_bud"
+        const val KEY_AUTO_ANC_CALL = "auto_anc_call"
+        const val KEY_AUTO_ANC_LOW_BAT = "auto_anc_low_bat"
         const val KEY_SMART_BATTERY = "smart_battery"
         const val KEY_STEM_ASSISTANT = "stem_assistant"
         const val KEY_STEM_TRIGGER = "stem_trigger"
