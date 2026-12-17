@@ -23,6 +23,8 @@ class DailyBarsView @JvmOverloads constructor(
 ) : View(context, attrs, defStyleAttr) {
 
     private var bars: List<UsageTracker.HealthBar> = emptyList()
+    private var selectedIndex: Int = -1
+    var onBarSelected: ((UsageTracker.HealthBar) -> Unit)? = null
 
     private val density = resources.displayMetrics.density
     private val barRect = RectF()
@@ -65,7 +67,26 @@ class DailyBarsView @JvmOverloads constructor(
             }
         }
         bars = newBars
+        if (selectedIndex !in bars.indices) selectedIndex = -1
         invalidate()
+    }
+
+    @android.annotation.SuppressLint("ClickableViewAccessibility")
+    override fun onTouchEvent(event: android.view.MotionEvent): Boolean {
+        if (bars.isEmpty() || width <= 0) return super.onTouchEvent(event)
+        when (event.actionMasked) {
+            android.view.MotionEvent.ACTION_DOWN -> return true
+            android.view.MotionEvent.ACTION_UP -> {
+                val slot = width.toFloat() / bars.size
+                val idx = (event.x / slot).toInt().coerceIn(0, bars.lastIndex)
+                selectedIndex = idx
+                Haptics.tick(this)
+                onBarSelected?.invoke(bars[idx])
+                invalidate()
+                return true
+            }
+        }
+        return super.onTouchEvent(event)
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -112,7 +133,12 @@ class DailyBarsView @JvmOverloads constructor(
                 val ratio = (bar.ms.toFloat() / maxMs).coerceIn(0.08f, 1f)
                 val barHeight = ((bottom - top) * ratio * (rise - index * .045f).coerceIn(0f, 1f)).coerceAtLeast(barWidth)
                 barPaint.color = blue
-                barPaint.alpha = if (isToday) 255 else 165
+                barPaint.alpha = when {
+                    selectedIndex == index -> 255
+                    selectedIndex >= 0 -> 105
+                    isToday -> 255
+                    else -> 165
+                }
                 barRect.set(
                     centerX - barWidth / 2f,
                     bottom - barHeight,
@@ -123,7 +149,7 @@ class DailyBarsView @JvmOverloads constructor(
                 barPaint.alpha = 255
             }
 
-            val paint = if (bar.isToday) todayLabelPaint else labelPaint
+            val paint = if (selectedIndex == index || (selectedIndex < 0 && bar.isToday)) todayLabelPaint else labelPaint
             canvas.drawText(bar.label, centerX, height - dp(2f), paint)
         }
 

@@ -590,7 +590,18 @@ class UsageTracker(context: Context) {
             val stat = if (key == today.date) today else archived[key]
                 ?: DailyStat(key, 0L, 0, 0, 0, 0)
             windowDays.add(stat)
-            bars.add(HealthBar(labelFmt.format(cal.time), stat.playbackMs, back == 0))
+            val fullDateFmt = SimpleDateFormat("EEE, MMM d", Locale.US)
+            val fullDate = fullDateFmt.format(cal.time)
+            bars.add(
+                HealthBar(
+                    label = labelFmt.format(cal.time),
+                    ms = stat.playbackMs,
+                    isToday = back == 0,
+                    dateText = fullDate,
+                    drops = stat.deepDrops,
+                    charges = stat.chargeSessions,
+                ),
+            )
         }
 
         val totalMs = windowDays.sumOf { it.playbackMs }
@@ -674,7 +685,14 @@ class UsageTracker(context: Context) {
         val deepDrops: Int,
     )
 
-    data class HealthBar(val label: String, val ms: Long, val isToday: Boolean)
+    data class HealthBar(
+        val label: String,
+        val ms: Long,
+        val isToday: Boolean,
+        val dateText: String = label,
+        val drops: Int = 0,
+        val charges: Int = 0,
+    )
 
     data class PodHealth(
         val hasData: Boolean,

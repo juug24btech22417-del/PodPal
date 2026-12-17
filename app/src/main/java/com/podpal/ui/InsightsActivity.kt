@@ -41,6 +41,20 @@ class InsightsActivity : AppCompatActivity() {
             finish()
         }
 
+        binding.healthBars.onBarSelected = { bar ->
+            val dayName = if (bar.isToday) "Today (${bar.dateText})" else bar.dateText
+            val dur = if (bar.ms > 0L) "${UsageTracker.formatDuration(bar.ms)} listening" else "No listening"
+            val extras = buildList {
+                if (bar.charges > 0) add("${bar.charges} charge${if (bar.charges == 1) "" else "s"}")
+                if (bar.drops > 0) add("${bar.drops} deep drop${if (bar.drops == 1) "" else "s"}")
+            }
+            binding.tvHealthBarDetail.text = if (extras.isEmpty()) {
+                "$dayName · $dur"
+            } else {
+                "$dayName · $dur · ${extras.joinToString(" · ")}"
+            }
+        }
+
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 PodMonitorService.state.collect { render() }
