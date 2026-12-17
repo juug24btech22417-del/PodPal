@@ -56,6 +56,19 @@
                     android:textColor="@color/text_secondary"
                     android:textSize="12.5sp" />
 
+                <com.google.android.material.progressindicator.LinearProgressIndicator
+                    android:id="@+id/pbTestProgress"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:max="100"
+                    android:progress="0"
+                    android:visibility="gone"
+                    app:indicatorColor="@color/apple_blue"
+                    app:trackColor="@color/bar_track"
+                    app:trackCornerRadius="100dp"
+                    app:trackThickness="5dp" />
+
                 <!-- Dual-pod acoustic stage -->
                 <LinearLayout
                     android:id="@+id/stageDual"
@@ -160,6 +173,62 @@
                         android:scaleType="fitCenter"
                         android:src="@drawable/pod_max" />
                 </FrameLayout>
+
+                <!-- Fit Test Result & Seal Check -->
+                <LinearLayout
+                    android:id="@+id/fitResultRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:gravity="center"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/tvLeftFitBadge"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="6dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_apple_pill"
+                            android:fontFamily="sans-serif-medium"
+                            android:gravity="center"
+                            android:paddingVertical="8dp"
+                            android:text="L · Good Seal"
+                            android:textColor="@color/apple_green"
+                            android:textSize="12.5sp" />
+
+                        <TextView
+                            android:id="@+id/tvRightFitBadge"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="6dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_apple_pill"
+                            android:fontFamily="sans-serif-medium"
+                            android:gravity="center"
+                            android:paddingVertical="8dp"
+                            android:text="R · Good Seal"
+                            android:textColor="@color/apple_green"
+                            android:textSize="12.5sp" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/tvFitHint"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:gravity="center"
+                        android:text="Tap either badge if that side sounds thin or leaky"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="11.5sp" />
+                </LinearLayout>
             </LinearLayout>
 
             <!-- TEST CARDS -->
@@ -250,7 +319,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="3dp"
-                        android:text="Warm acoustic sweep to check ear-tip seal and sub-bass clarity"
+                        android:text="Plays Left → Right sub-bass seal check &amp; verifies in-ear fit"
                         android:textColor="@color/text_secondary"
                         android:textSize="12sp" />
                 </LinearLayout>
@@ -296,7 +365,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="3dp"
-                        android:text="165 Hz acoustic pulse to clear dust or moisture from speaker grills"
+                        android:text="18s high-excursion 165 Hz pulse to dislodge dust &amp; moisture"
                         android:textColor="@color/text_secondary"
                         android:textSize="12sp" />
                 </LinearLayout>
