@@ -174,7 +174,7 @@
                         android:src="@drawable/pod_max" />
                 </FrameLayout>
 
-                <!-- Fit Test Result & Seal Check -->
+                <!-- Live In-Ear Optical Sensor Status -->
                 <LinearLayout
                     android:id="@+id/fitResultRow"
                     android:layout_width="match_parent"
@@ -200,8 +200,8 @@
                             android:fontFamily="sans-serif-medium"
                             android:gravity="center"
                             android:paddingVertical="8dp"
-                            android:text="L · Good Seal"
-                            android:textColor="@color/apple_green"
+                            android:text="L · —"
+                            android:textColor="@color/text_secondary"
                             android:textSize="12.5sp" />
 
                         <TextView
@@ -214,8 +214,8 @@
                             android:fontFamily="sans-serif-medium"
                             android:gravity="center"
                             android:paddingVertical="8dp"
-                            android:text="R · Good Seal"
-                            android:textColor="@color/apple_green"
+                            android:text="R · —"
+                            android:textColor="@color/text_secondary"
                             android:textSize="12.5sp" />
                     </LinearLayout>
 
@@ -225,7 +225,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
                         android:gravity="center"
-                        android:text="Tap either badge if that side sounds thin or leaky"
+                        android:text="Live optical in-ear sensor · Acoustic seal measurement requires iOS internal mic"
                         android:textColor="@color/text_secondary"
                         android:textSize="11.5sp" />
                 </LinearLayout>
@@ -319,7 +319,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="3dp"
-                        android:text="Plays Left → Right sub-bass seal check &amp; verifies in-ear fit"
+                        android:text="Plays Left → Right sub-bass sweep to compare seal &amp; checks optical sensor"
                         android:textColor="@color/text_secondary"
                         android:textSize="12sp" />
                 </LinearLayout>

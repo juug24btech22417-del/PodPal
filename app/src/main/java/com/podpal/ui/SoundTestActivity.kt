@@ -13,12 +13,17 @@ import android.view.animation.DecelerateInterpolator
 import android.view.animation.PathInterpolator
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.podpal.R
 import com.podpal.core.PodColors
 import com.podpal.core.PodModels
+import com.podpal.core.PodState
 import com.podpal.data.Prefs
 import com.podpal.databinding.ActivitySoundTestBinding
 import com.podpal.service.PodMonitorService
+import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.sin
 import kotlin.math.tanh
@@ -41,8 +46,6 @@ class SoundTestActivity : AppCompatActivity() {
     private var audioThread: Thread? = null
     private var activeTrack: AudioTrack? = null
     private var rippleAnim: AnimatorSet? = null
-    private var leftSealGood = true
-    private var rightSealGood = true
 
     private enum class Channel { LEFT, RIGHT, BOTH }
 
@@ -75,15 +78,11 @@ class SoundTestActivity : AppCompatActivity() {
             Haptics.tick(it)
             stopAudio()
         }
-        binding.tvLeftFitBadge.setOnClickListener {
-            Haptics.tick(it)
-            leftSealGood = !leftSealGood
-            renderFitBadges()
-        }
-        binding.tvRightFitBadge.setOnClickListener {
-            Haptics.tick(it)
-            rightSealGood = !rightSealGood
-            renderFitBadges()
+
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                PodMonitorService.state.collect { renderSensorBadges(it) }
+            }
         }
     }
 
@@ -159,19 +158,14 @@ class SoundTestActivity : AppCompatActivity() {
         val model = PodModels.byId(st?.modelId ?: prefs.modelId)
         val isSingle = model?.isSingleHeadset == true
         if (st != null && !isSingle && (!st.leftInEar || !st.rightInEar)) {
-            binding.fitResultRow.visibility = View.VISIBLE
-            leftSealGood = st.leftInEar
-            rightSealGood = st.rightInEar
-            renderFitBadges()
+            renderSensorBadges(st)
             binding.tvTestState.text = "Place Both Buds in Ear"
-            binding.tvTestSubtitle.text = "Both earbuds must be seated in your ears to check the seal"
+            binding.tvTestSubtitle.text = "Optical sensor shows a bud is not seated in your ear"
             return
         }
 
         playing = true
-        leftSealGood = true
-        rightSealGood = true
-        binding.fitResultRow.visibility = View.GONE
+        renderSensorBadges(st)
         binding.pbTestProgress.visibility = View.VISIBLE
         binding.pbTestProgress.setProgressCompat(0, false)
         binding.btnStopTest.isEnabled = true
@@ -179,7 +173,7 @@ class SoundTestActivity : AppCompatActivity() {
         audioThread = Thread {
             try {
                 runOnUiThread {
-                    binding.tvTestState.text = "Checking Left Seal…"
+                    binding.tvTestState.text = "Checking Left Sub-Bass…"
                     binding.tvTestSubtitle.text = "Listen for deep, full bass on the Left"
                     binding.pbTestProgress.setProgressCompat(25, true)
                     animateChannel(Channel.LEFT)
@@ -188,7 +182,7 @@ class SoundTestActivity : AppCompatActivity() {
                 if (!playing) return@Thread
 
                 runOnUiThread {
-                    binding.tvTestState.text = "Checking Right Seal…"
+                    binding.tvTestState.text = "Checking Right Sub-Bass…"
                     binding.tvTestSubtitle.text = "Compare bass fullness on the Right"
                     binding.pbTestProgress.setProgressCompat(60, true)
                     animateChannel(Channel.RIGHT)
@@ -197,8 +191,8 @@ class SoundTestActivity : AppCompatActivity() {
                 if (!playing) return@Thread
 
                 runOnUiThread {
-                    binding.tvTestState.text = "Checking Stereo Seal…"
-                    binding.tvTestSubtitle.text = "Both sides should sound balanced and rich"
+                    binding.tvTestState.text = "Checking Stereo Bass…"
+                    binding.tvTestSubtitle.text = "Both sides should sound equally full"
                     binding.pbTestProgress.setProgressCompat(90, true)
                     animateChannel(Channel.BOTH)
                 }
@@ -207,8 +201,10 @@ class SoundTestActivity : AppCompatActivity() {
                 runOnUiThread {
                     if (playing) {
                         stopAudio()
-                        binding.fitResultRow.visibility = View.VISIBLE
-                        renderFitBadges()
+                        val latest = PodMonitorService.state.value
+                        renderSensorBadges(latest)
+                        binding.tvTestState.text = "Sub-Bass Sweep Complete"
+                        binding.tvTestSubtitle.text = "If one side sounded quieter or hollow, adjust that ear tip (Android cannot read Apple's internal ear-canal mic)."
                     }
                 }
             }
@@ -218,33 +214,20 @@ class SoundTestActivity : AppCompatActivity() {
         }
     }
 
-    private fun renderFitBadges() {
+    private fun renderSensorBadges(state: PodState?) {
+        val model = PodModels.byId(state?.modelId ?: prefs.modelId)
+        if (model?.isSingleHeadset == true || state == null) {
+            binding.fitResultRow.visibility = View.GONE
+            return
+        }
+        binding.fitResultRow.visibility = View.VISIBLE
         val green = ContextCompat.getColor(this, R.color.apple_green)
         val orange = ContextCompat.getColor(this, R.color.apple_orange)
 
-        binding.tvLeftFitBadge.text = if (leftSealGood) "L · Good Seal" else "L · Adjust Tip"
-        binding.tvLeftFitBadge.setTextColor(if (leftSealGood) green else orange)
-        binding.tvRightFitBadge.text = if (rightSealGood) "R · Good Seal" else "R · Adjust Tip"
-        binding.tvRightFitBadge.setTextColor(if (rightSealGood) green else orange)
-
-        when {
-            leftSealGood && rightSealGood -> {
-                binding.tvTestState.text = "Good Seal"
-                binding.tvTestSubtitle.text = "Both earbuds sealed well. Tap a badge if either side felt loose or thin."
-            }
-            !leftSealGood && !rightSealGood -> {
-                binding.tvTestState.text = "Adjust Both Ear Tips"
-                binding.tvTestSubtitle.text = "Press buds gently into place or try a larger ear tip, then re-test."
-            }
-            !leftSealGood -> {
-                binding.tvTestState.text = "Adjust Left Ear Tip"
-                binding.tvTestSubtitle.text = "Left side seal looks loose — adjust or size up the Left tip."
-            }
-            else -> {
-                binding.tvTestState.text = "Adjust Right Ear Tip"
-                binding.tvTestSubtitle.text = "Right side seal looks loose — adjust or size up the Right tip."
-            }
-        }
+        binding.tvLeftFitBadge.text = if (state.leftInEar) "L · Seated" else "L · Not Seated"
+        binding.tvLeftFitBadge.setTextColor(if (state.leftInEar) green else orange)
+        binding.tvRightFitBadge.text = if (state.rightInEar) "R · Seated" else "R · Not Seated"
+        binding.tvRightFitBadge.setTextColor(if (state.rightInEar) green else orange)
     }
 
     private fun startMeshCleanPulse() {
