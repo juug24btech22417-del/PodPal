@@ -76,8 +76,13 @@ class InsightsActivity : AppCompatActivity() {
         }
         binding.tvDriftStatus.setTextColor(ContextCompat.getColor(this, statusColor))
         binding.tvDriftRates.text = if (drift.avgLeftRate != null && drift.avgRightRate != null) {
+            binding.driftBarsRow.visibility = View.VISIBLE
+            val maxR = maxOf(drift.avgLeftRate, drift.avgRightRate, 1.0)
+            binding.pbDriftLeft.setProgressCompat(((drift.avgLeftRate / maxR) * 100).toInt().coerceIn(8, 100), true)
+            binding.pbDriftRight.setProgressCompat(((drift.avgRightRate / maxR) * 100).toInt().coerceIn(8, 100), true)
             "Left: ~${kotlin.math.round(drift.avgLeftRate).toInt()}%/hr  ·  Right: ~${kotlin.math.round(drift.avgRightRate).toInt()}%/hr  ·  Drift ${drift.driftPercent}%"
         } else {
+            binding.driftBarsRow.visibility = View.GONE
             "Left: —  ·  Right: —"
         }
         binding.tvDriftSummary.text = drift.summary
@@ -192,6 +197,27 @@ class InsightsActivity : AppCompatActivity() {
                 setPadding(padH, padV, padH, padV)
             }
 
+            val dotColor = ContextCompat.getColor(
+                this,
+                when {
+                    event.type.contains("Connected", ignoreCase = true) -> R.color.apple_green
+                    event.type.contains("Interruption", ignoreCase = true) -> R.color.apple_orange
+                    event.type.contains("Charging", ignoreCase = true) -> R.color.apple_green
+                    event.type.contains("Audio", ignoreCase = true) -> R.color.apple_blue
+                    else -> R.color.text_secondary
+                },
+            )
+            val dotSize = (8 * resources.displayMetrics.density).toInt()
+            val dot = View(this).apply {
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    shape = android.graphics.drawable.GradientDrawable.OVAL
+                    setColor(dotColor)
+                }
+                layoutParams = LinearLayout.LayoutParams(dotSize, dotSize).apply {
+                    marginEnd = (12 * resources.displayMetrics.density).toInt()
+                }
+            }
+
             val leftCol = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
@@ -200,7 +226,8 @@ class InsightsActivity : AppCompatActivity() {
             val title = TextView(this).apply {
                 text = event.type
                 setTextColor(primary)
-                textSize = 15f
+                textSize = 14.5f
+                typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
             }
             val sub = TextView(this).apply {
                 text = event.detail
@@ -216,6 +243,7 @@ class InsightsActivity : AppCompatActivity() {
                 textSize = 12f
             }
 
+            row.addView(dot)
             row.addView(leftCol)
             row.addView(time)
             binding.historyContainer.addView(row)

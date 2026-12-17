@@ -136,13 +136,11 @@ class BatteryTimelineView @JvmOverloads constructor(
         val now = System.currentTimeMillis()
         val recent = samples.filter { it.time in (now - BatteryHistory.WINDOW_MS)..now }
 
-        // Adaptive window: fit actual data span (min 30m, max 24h) so curves are readable.
+        // Adaptive window: fit actual data span (min 10m, max 24h) so curves fill the chart cleanly.
         val oldest = recent.firstOrNull()?.time ?: now
         val rawSpan = (now - oldest).coerceAtLeast(MIN_SPAN_MS)
         val spanMs = when {
-            rawSpan <= 30 * MINUTE_MS -> 30 * MINUTE_MS
-            rawSpan <= 2 * HOUR_MS -> 2 * HOUR_MS
-            rawSpan <= 6 * HOUR_MS -> 6 * HOUR_MS
+            rawSpan <= 6 * HOUR_MS -> (rawSpan * 1.10).toLong().coerceIn(MIN_SPAN_MS, 6 * HOUR_MS)
             rawSpan <= 12 * HOUR_MS -> 12 * HOUR_MS
             else -> BatteryHistory.WINDOW_MS
         }
@@ -161,15 +159,19 @@ class BatteryTimelineView @JvmOverloads constructor(
         val primaryColor = ContextCompat.getColor(context, R.color.text_primary)
         val pillBgColor = ContextCompat.getColor(context, R.color.apple_pill_bg)
 
-        // Horizontal dashed gridlines at 100%, 50%, 0%
+        // Horizontal dashed gridlines at 100%, 75%, 50%, 25%, 0%
         gridPaint.color = gridColor
         textPaint.color = labelColor
         textPaint.textAlign = Paint.Align.RIGHT
-        for (value in intArrayOf(100, 50, 0)) {
+        for (value in intArrayOf(100, 75, 50, 25, 0)) {
             val y = yFor(value)
+            gridPaint.alpha = if (value == 100 || value == 50 || value == 0) 255 else 110
             canvas.drawLine(left, y, right, y, gridPaint)
-            canvas.drawText("$value%", left - dp(6f), y + dp(3.5f), textPaint)
+            if (value == 100 || value == 50 || value == 0) {
+                canvas.drawText("$value%", left - dp(6f), y + dp(3.5f), textPaint)
+            }
         }
+        gridPaint.alpha = 255
 
         // Clean clock labels (Start, Mid, Now)
         val formatter = DateTimeFormatter.ofPattern("h:mm a")
@@ -216,6 +218,13 @@ class BatteryTimelineView @JvmOverloads constructor(
                 val nx = xFor(nearest.time, start, spanMs)
                 scrubPaint.color = hintColor
                 canvas.drawLine(nx, plot.top, nx, plot.bottom, scrubPaint)
+
+                for (entry in series) {
+                    val v = entry.value(nearest) ?: continue
+                    val col = ContextCompat.getColor(context, entry.colorRes)
+                    dotPaint.color = col
+                    canvas.drawCircle(nx, yFor(v), dp(4f), dotPaint)
+                }
 
                 val timeStr = Instant.ofEpochMilli(nearest.time).atZone(zone).format(formatter)
                 val parts = buildList {
@@ -308,7 +317,7 @@ class BatteryTimelineView @JvmOverloads constructor(
             plot.top,
             0f,
             plot.bottom,
-            Color.argb(38, Color.red(color), Color.green(color), Color.blue(color)),
+            Color.argb(26, Color.red(color), Color.green(color), Color.blue(color)),
             Color.TRANSPARENT,
             Shader.TileMode.CLAMP,
         )
@@ -316,6 +325,13 @@ class BatteryTimelineView @JvmOverloads constructor(
 
         linePaint.color = color
         canvas.drawPath(line, linePaint)
+
+        if (coords.size <= 14) {
+            dotPaint.color = color
+            for ((cx, cy) in coords) {
+                canvas.drawCircle(cx, cy, dp(2.2f), dotPaint)
+            }
+        }
     }
 
     private fun xFor(time: Long, start: Long, spanMs: Long): Float =
@@ -329,7 +345,7 @@ class BatteryTimelineView @JvmOverloads constructor(
     private companion object {
         const val MINUTE_MS = 60 * 1000L
         const val HOUR_MS = 60 * MINUTE_MS
-        const val MIN_SPAN_MS = 30 * MINUTE_MS
+        const val MIN_SPAN_MS = 10 * MINUTE_MS
         const val GAP_MS = 25 * MINUTE_MS
     }
 }
