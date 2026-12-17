@@ -40,7 +40,6 @@ class SettingsActivity : AppCompatActivity() {
         binding.smartAutoAncOptions.visibility = if (prefs.smartAutoAnc) android.view.View.VISIBLE else android.view.View.GONE
         binding.switchSmartBattery.isChecked = prefs.smartBattery
         binding.switchStemAssistant.isChecked = prefs.stemAssistant
-        binding.switchHaptics.isChecked = prefs.hapticsEnabled
         binding.switchPopup.isChecked = prefs.casePopup
         binding.switchLowBattery.isChecked = prefs.lowBatteryAlert
         binding.switchCaseFull.isChecked = prefs.caseFullAlert
@@ -81,34 +80,50 @@ class SettingsActivity : AppCompatActivity() {
             PodMonitorService.syncStemConfig()
             Haptics.tick(v)
         }
-        binding.switchHaptics.setOnCheckedChangeListener { v, checked ->
-            prefs.hapticsEnabled = checked
-            if (checked) Haptics.tap(v)
-        }
-        binding.rowStemGesture.setOnClickListener { pickStemGesture() }
+        binding.rowStemGesture.setOnClickListener { Haptics.tick(it); pickStemGesture() }
         binding.rowStemAccessibility.setOnClickListener {
+            Haptics.tick(it)
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         }
-        binding.switchPopup.setOnCheckedChangeListener { _, checked -> prefs.casePopup = checked }
-        binding.switchLowBattery.setOnCheckedChangeListener { _, checked -> prefs.lowBatteryAlert = checked }
+        binding.switchPopup.setOnCheckedChangeListener { v, checked ->
+            prefs.casePopup = checked
+            Haptics.tick(v)
+        }
+        binding.switchLowBattery.setOnCheckedChangeListener { v, checked ->
+            prefs.lowBatteryAlert = checked
+            Haptics.tick(v)
+        }
         binding.sliderLowBatteryThreshold.value = prefs.lowBatteryThreshold.toFloat()
-        binding.sliderLowBatteryThreshold.addOnChangeListener { _, value, fromUser ->
+        binding.sliderLowBatteryThreshold.addOnChangeListener { slider, value, fromUser ->
             if (fromUser) {
                 prefs.lowBatteryThreshold = value.toInt()
                 refreshThresholdSummary()
+                Haptics.tick(slider)
             }
         }
         binding.sliderLowBatteryThreshold.addOnSliderTouchListener(
             object : com.google.android.material.slider.Slider.OnSliderTouchListener {
-                override fun onStartTrackingTouch(slider: com.google.android.material.slider.Slider) = Unit
+                override fun onStartTrackingTouch(slider: com.google.android.material.slider.Slider) {
+                    Haptics.tick(slider)
+                }
                 override fun onStopTrackingTouch(slider: com.google.android.material.slider.Slider) {
+                    Haptics.tap(slider)
                     PodMonitorService.recheckAlerts()
                 }
             },
         )
-        binding.switchCaseFull.setOnCheckedChangeListener { _, checked -> prefs.caseFullAlert = checked }
-        binding.switchSpeakInsert.setOnCheckedChangeListener { _, checked -> prefs.speakOnInsert = checked }
-        binding.switchSpeakLow.setOnCheckedChangeListener { _, checked -> prefs.speakLowBattery = checked }
+        binding.switchCaseFull.setOnCheckedChangeListener { v, checked ->
+            prefs.caseFullAlert = checked
+            Haptics.tick(v)
+        }
+        binding.switchSpeakInsert.setOnCheckedChangeListener { v, checked ->
+            prefs.speakOnInsert = checked
+            Haptics.tick(v)
+        }
+        binding.switchSpeakLow.setOnCheckedChangeListener { v, checked ->
+            prefs.speakLowBattery = checked
+            Haptics.tick(v)
+        }
 
         binding.rowName.setOnClickListener { Haptics.tick(it); editName() }
         binding.rowModel.setOnClickListener { Haptics.tick(it); pickModel() }
@@ -120,9 +135,10 @@ class SettingsActivity : AppCompatActivity() {
             Haptics.tap(it)
             startActivity(Intent(this, PopupActivity::class.java))
         }
-        binding.rowOverlay.setOnClickListener { openOverlaySettings() }
-        binding.rowBattery.setOnClickListener { openBatterySettings() }
+        binding.rowOverlay.setOnClickListener { Haptics.tick(it); openOverlaySettings() }
+        binding.rowBattery.setOnClickListener { Haptics.tick(it); openBatterySettings() }
         binding.rowSound.setOnClickListener {
+            Haptics.tick(it)
             startActivity(Intent(Settings.ACTION_SOUND_SETTINGS))
         }
 
@@ -255,26 +271,87 @@ class SettingsActivity : AppCompatActivity() {
 
     private fun pickModel() {
         val models = PodModels.all
-        val labels = models.map { it.name }.toTypedArray()
-        var current = models.indexOfFirst { it.id == prefs.modelId }
-        val preview = layoutInflater.inflate(R.layout.product_stage, null) as ProductStage
-        preview.minimumHeight = (226 * resources.displayMetrics.density).toInt()
-        preview.configure(models.getOrNull(current))
-        val dialog = MaterialAlertDialogBuilder(this)
-            .setCustomTitle(preview)
-            .setSingleChoiceItems(labels, current) { _, which ->
-                current = which
-                preview.configure(models[which])
-                preview.present()
+        var selectedId = prefs.modelId
+        val sheet = com.google.android.material.bottomsheet.BottomSheetDialog(this)
+        val view = layoutInflater.inflate(R.layout.dialog_model_sheet, null)
+        sheet.setContentView(view)
+
+        val stage = view.findViewById<ProductStage>(R.id.modelStage)
+        val container = view.findViewById<android.widget.LinearLayout>(R.id.modelListContainer)
+        val btnDone = view.findViewById<com.google.android.material.button.MaterialButton>(R.id.btnModelDone)
+
+        stage.configure(PodModels.byId(selectedId) ?: models.firstOrNull())
+        stage.present()
+
+        val density = resources.displayMetrics.density
+        val padH = (14 * density).toInt()
+        val padV = (11 * density).toInt()
+        val marginB = (8 * density).toInt()
+        val iconSize = (30 * density).toInt()
+        val rowViews = mutableListOf<Triple<Int, android.widget.LinearLayout, android.widget.TextView>>()
+
+        fun refreshRows() {
+            for ((id, row, badge) in rowViews) {
+                val active = id == selectedId
+                row.setBackgroundResource(if (active) R.drawable.bg_apple_pill else R.drawable.bg_card)
+                badge.text = if (active) "Selected" else ""
+                badge.visibility = if (active) android.view.View.VISIBLE else android.view.View.GONE
             }
-            .setPositiveButton(android.R.string.ok) { _, _ ->
-                val selected = models.getOrNull(current) ?: return@setPositiveButton
-                prefs.modelId = selected.id
-                binding.rowModelValue.text = selected.name
+        }
+
+        for (model in models) {
+            val row = android.widget.LinearLayout(this).apply {
+                orientation = android.widget.LinearLayout.HORIZONTAL
+                gravity = android.view.Gravity.CENTER_VERTICAL
+                setPadding(padH, padV, padH, padV)
+                layoutParams = android.widget.LinearLayout.LayoutParams(
+                    android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+                    android.widget.LinearLayout.LayoutParams.WRAP_CONTENT,
+                ).apply { bottomMargin = marginB }
+                isClickable = true
+                isFocusable = true
             }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
-        dialog.setTitle(getString(R.string.model_title))
+            val icon = android.widget.ImageView(this).apply {
+                setImageResource(if (model.isSingleHeadset) model.singleIcon else model.caseIcon)
+                scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+                layoutParams = android.widget.LinearLayout.LayoutParams(iconSize, iconSize).apply {
+                    marginEnd = (12 * density).toInt()
+                }
+            }
+            val title = android.widget.TextView(this).apply {
+                text = model.name
+                setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.text_primary))
+                textSize = 14.5f
+                typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+                layoutParams = android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            }
+            val badge = android.widget.TextView(this).apply {
+                setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.apple_blue))
+                textSize = 12f
+                typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+            }
+            row.setOnClickListener {
+                Haptics.tick(it)
+                selectedId = model.id
+                stage.configure(model)
+                stage.present()
+                refreshRows()
+            }
+            row.addView(icon)
+            row.addView(title)
+            row.addView(badge)
+            container.addView(row)
+            rowViews += Triple(model.id, row, badge)
+        }
+        refreshRows()
+
+        btnDone.setOnClickListener {
+            Haptics.tap(it)
+            prefs.modelId = selectedId
+            binding.rowModelValue.text = PodModels.nameOf(selectedId)
+            sheet.dismiss()
+        }
+        sheet.show()
     }
 
     private fun openOverlaySettings() {

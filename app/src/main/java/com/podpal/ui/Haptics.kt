@@ -17,21 +17,18 @@ import com.podpal.data.Prefs
 object Haptics {
 
     fun tick(view: View) {
-        if (!Prefs(view.context).hapticsEnabled) return
         if (!vibrate(view.context, VibrationEffect.EFFECT_TICK)) {
             view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
         }
     }
 
     fun tap(view: View) {
-        if (!Prefs(view.context).hapticsEnabled) return
         if (!vibrate(view.context, VibrationEffect.EFFECT_CLICK)) {
             view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
         }
     }
 
     fun confirm(context: Context) {
-        if (!Prefs(context).hapticsEnabled) return
         vibrate(context, VibrationEffect.EFFECT_DOUBLE_CLICK)
     }
 
