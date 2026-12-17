@@ -159,17 +159,15 @@ class BatteryTimelineView @JvmOverloads constructor(
         val primaryColor = ContextCompat.getColor(context, R.color.text_primary)
         val pillBgColor = ContextCompat.getColor(context, R.color.apple_pill_bg)
 
-        // Horizontal dashed gridlines at 100%, 75%, 50%, 25%, 0%
+        // Minimal horizontal dashed gridlines at 100%, 50%, 0%
         gridPaint.color = gridColor
+        gridPaint.alpha = 180
         textPaint.color = labelColor
         textPaint.textAlign = Paint.Align.RIGHT
-        for (value in intArrayOf(100, 75, 50, 25, 0)) {
+        for (value in intArrayOf(100, 50, 0)) {
             val y = yFor(value)
-            gridPaint.alpha = if (value == 100 || value == 50 || value == 0) 255 else 110
             canvas.drawLine(left, y, right, y, gridPaint)
-            if (value == 100 || value == 50 || value == 0) {
-                canvas.drawText("$value%", left - dp(6f), y + dp(3.5f), textPaint)
-            }
+            canvas.drawText("$value%", left - dp(6f), y + dp(3.5f), textPaint)
         }
         gridPaint.alpha = 255
 
@@ -270,15 +268,13 @@ class BatteryTimelineView @JvmOverloads constructor(
             index = end + 1
         }
 
-        // Latest reading indicator dot + subtle halo
+        // Latest reading indicator dot
         val latest = points.last()
         val value = entry.value(latest) ?: return
         val lx = xFor(latest.time, start, spanMs)
         val ly = yFor(value)
-        haloPaint.color = Color.argb(60, Color.red(color), Color.green(color), Color.blue(color))
-        canvas.drawCircle(lx, ly, dp(5.5f), haloPaint)
         dotPaint.color = color
-        canvas.drawCircle(lx, ly, dp(3f), dotPaint)
+        canvas.drawCircle(lx, ly, dp(2.8f), dotPaint)
     }
 
     private fun drawSmoothSegment(
@@ -317,7 +313,7 @@ class BatteryTimelineView @JvmOverloads constructor(
             plot.top,
             0f,
             plot.bottom,
-            Color.argb(26, Color.red(color), Color.green(color), Color.blue(color)),
+            Color.argb(16, Color.red(color), Color.green(color), Color.blue(color)),
             Color.TRANSPARENT,
             Shader.TileMode.CLAMP,
         )
@@ -325,13 +321,6 @@ class BatteryTimelineView @JvmOverloads constructor(
 
         linePaint.color = color
         canvas.drawPath(line, linePaint)
-
-        if (coords.size <= 14) {
-            dotPaint.color = color
-            for ((cx, cy) in coords) {
-                canvas.drawCircle(cx, cy, dp(2.2f), dotPaint)
-            }
-        }
     }
 
     private fun xFor(time: Long, start: Long, spanMs: Long): Float =

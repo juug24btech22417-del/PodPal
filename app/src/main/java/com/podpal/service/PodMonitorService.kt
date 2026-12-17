@@ -45,6 +45,7 @@ class PodMonitorService : Service() {
     private var wasAnyCharging = false
     private var preferredAncBeforeAuto: com.podpal.core.AncMode? = null
     private var autoAncReason: String? = null
+    private var audioModeListener: Any? = null
 
     private val handler = Handler(Looper.getMainLooper())
 
@@ -118,7 +119,8 @@ class PodMonitorService : Service() {
 
         val audio = getSystemService(android.media.AudioManager::class.java)
         val inCall = audio?.mode == android.media.AudioManager.MODE_IN_CALL ||
-            audio?.mode == android.media.AudioManager.MODE_IN_COMMUNICATION
+            audio?.mode == android.media.AudioManager.MODE_IN_COMMUNICATION ||
+            audio?.mode == android.media.AudioManager.MODE_RINGTONE
 
         val dischargingLevels = listOfNotNull(
             state.left.percent?.takeIf { !state.left.charging },
@@ -166,6 +168,25 @@ class PodMonitorService : Service() {
         usage = UsageTracker(this)
         notifier = Notifier(this)
         Notifier.ensureChannels(this)
+        registerInstantAudioModeListener()
+    }
+
+    private fun registerInstantAudioModeListener() {
+        if (android.os.Build.VERSION.SDK_INT < 31) return
+        val audio = getSystemService(android.media.AudioManager::class.java) ?: return
+        val listener = android.media.AudioManager.OnModeChangedListener {
+            handler.post {
+                val st = lastState
+                if (st != null && wasConnected) {
+                    evaluateSmartAutoAnc(st)
+                }
+            }
+        }
+        audioModeListener = listener
+        try {
+            audio.addOnModeChangedListener(mainExecutor, listener)
+        } catch (_: Exception) {
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -215,6 +236,17 @@ class PodMonitorService : Service() {
     override fun onDestroy() {
         instance = null
         running = false
+        if (android.os.Build.VERSION.SDK_INT >= 31) {
+            val audio = getSystemService(android.media.AudioManager::class.java)
+            val listener = audioModeListener as? android.media.AudioManager.OnModeChangedListener
+            if (audio != null && listener != null) {
+                try {
+                    audio.removeOnModeChangedListener(listener)
+                } catch (_: Exception) {
+                }
+            }
+            audioModeListener = null
+        }
         scanner?.stop()
         scanner = null
         aap?.stop()

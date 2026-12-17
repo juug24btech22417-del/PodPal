@@ -84,38 +84,43 @@ class DailyBarsView @JvmOverloads constructor(
         if (bottom <= top) return
 
         val slot = width.toFloat() / bars.size
-        val barWidth = (slot * 0.46f).coerceAtMost(dp(20f))
+        val barWidth = (slot * 0.42f).coerceAtMost(dp(16f))
 
         // A quiet scale floor keeps a short listening day visible.
         val maxMs = bars.maxOf { it.ms }.coerceAtLeast(MIN_FLOOR_MS)
         val hasAny = bars.any { it.ms > 0L }
 
         trackPaint.color = track
-        barPaint.color = blue
         labelPaint.color = labelColor
         todayLabelPaint.color = todayColor
 
         for ((index, bar) in bars.withIndex()) {
             val centerX = slot * index + slot / 2f
-            val stub = dp(3f)
+            val isToday = index == bars.lastIndex
+            // Subtle full-height capsule track behind each day (Apple Screen Time style)
             barRect.set(
                 centerX - barWidth / 2f,
-                bottom - stub,
+                top,
                 centerX + barWidth / 2f,
                 bottom,
             )
-            canvas.drawRoundRect(barRect, dp(2f), dp(2f), trackPaint)
+            trackPaint.alpha = 90
+            canvas.drawRoundRect(barRect, barWidth / 2f, barWidth / 2f, trackPaint)
+            trackPaint.alpha = 255
 
             if (bar.ms > 0L) {
-                val ratio = (bar.ms.toFloat() / maxMs).coerceIn(0.04f, 1f)
-                val barHeight = (bottom - top) * ratio * (rise - index * .045f).coerceIn(0f, 1f)
+                val ratio = (bar.ms.toFloat() / maxMs).coerceIn(0.08f, 1f)
+                val barHeight = ((bottom - top) * ratio * (rise - index * .045f).coerceIn(0f, 1f)).coerceAtLeast(barWidth)
+                barPaint.color = blue
+                barPaint.alpha = if (isToday) 255 else 165
                 barRect.set(
                     centerX - barWidth / 2f,
                     bottom - barHeight,
                     centerX + barWidth / 2f,
                     bottom,
                 )
-                canvas.drawRoundRect(barRect, dp(3f), dp(3f), barPaint)
+                canvas.drawRoundRect(barRect, barWidth / 2f, barWidth / 2f, barPaint)
+                barPaint.alpha = 255
             }
 
             val paint = if (bar.isToday) todayLabelPaint else labelPaint
