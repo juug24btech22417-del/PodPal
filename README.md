@@ -32,7 +32,7 @@ AirPods are remarkable. But on Android, much of their intelligence can feel out 
 
 See individual battery levels for each earbud and the charging case, with charging status and estimated listening time. When direct accessory communication is available, battery readings can reach 1% granularity.
 
-Go beyond percentages with listening history, charging graphs, a 10-day care score, estimated drain rates, left-versus-right battery comparisons and connection history. These insights help you understand your listening habits rather than simply react to a low-battery warning.
+Go beyond percentages with listening history, charging graphs, a 10-day care score, estimated drain rates, estimated remaining case recharges, left-versus-right battery comparisons, playback interruptions and connection history. These insights help you understand your listening habits rather than simply react to a low-battery warning.
 
 <div align="center">
 <img src="docs/screenshots/battery-insights.jpeg" width="36%" alt="Ten-day care score and charging graph" />
@@ -45,11 +45,39 @@ Battery care scores and runtime estimates are software-derived indicators, not d
 
 ### The right sound. At the right moment.
 
-Switch between Noise Cancellation, Transparency and Off on compatible AirPods. Smart Auto-ANC settings let you configure mode changes when an earbud is removed, during calls or when battery power runs low. Automatic ear detection can pause playback when you remove an earbud and resume when appropriate.
+Take control of Noise Cancellation, Transparency and Off on compatible hardware. Adaptive mode is available where supported by the device and protocol.
+
+**Smart Auto-ANC** goes further with configurable, situation-aware listening rules:
+
+| Situation | Automatic response |
+| --- | --- |
+| One earbud removed | Switch to Transparency |
+| Active phone call | Switch to Transparency |
+| Low battery | Turn ANC off to conserve power |
+
+Automatic ear detection pauses playback when an earbud is removed and resumes when appropriate. Each automation can be configured independently.
+
+### A little more intelligence in every touch.
+
+PodPal uses Android's native haptic feedback to make buttons, switches, sliders and noise controls feel responsive. Subtle ticks, clicks and confirmation vibrations complement the interface's spring animations and cinematic transitions.
+
+### Your devices. One place.
+
+Manage multiple paired Apple audio devices, select the active device profile, personalize device names and use **Switch here** to request a connection to your Android phone. Model-aware artwork and controls adapt to the selected hardware.
+
+### Hear the difference.
+
+The built-in Sound Tester provides stereo channel checks, fit-oriented listening sweeps and a speaker-mesh pulse mode. These are listening utilities, not certified acoustic diagnostics or a guaranteed way to clean hardware.
+
+### Find what matters.
+
+Use Bluetooth signal-strength radar to estimate proximity, play a locating sound on connected earbuds and revisit the phone's last recorded detection location. Radar indicates relative signal strength, not precise distance or direction.
+
+Remove earbuds before activating a locating sound. PodPal does not use Apple's Find My network.
 
 ### Make it yours.
 
-Choose light, dark or system appearance. Select minimal, smooth or cinematic animations. Customize battery alerts, spoken announcements and listening behavior. Access your Android voice assistant through supported earbud gestures.
+Choose light, dark or system appearance. Select minimal, smooth or cinematic animations. Customize battery alerts, spoken announcements and listening behavior. Set low-battery notification thresholds between 10% and 30%, receive charging-completion alerts and hear optional spoken battery levels when inserting earbuds. Launch Gemini or Google Assistant using supported triple-press or long-press stem gestures.
 
 <div align="center">
 <img src="docs/screenshots/smart-settings.jpeg" width="36%" alt="Appearance and Smart Auto-ANC settings" />
@@ -66,6 +94,8 @@ Choose light, dark or system appearance. Select minimal, smooth or cinematic ani
 - **Find your AirPods:** play a locating sound or view the last recorded location.
 - **Background monitoring:** battery updates, connection management and configurable alerts.
 - **Quick actions:** device selection, sound tester, ear detection and assistant shortcuts.
+- **Device information:** inspect available model, serial, firmware and hardware details.
+- **Connection diagnostics:** inspect Bluetooth discovery and connection information to troubleshoot device communication.
 
 Remove earbuds before playing a locating sound. PodPal does not use Apple's Find My network; last-seen location is recorded by the phone, not live earbud GPS.
 
@@ -102,16 +132,20 @@ flowchart TD
 
 Requires Android 10 or later, Bluetooth LE, applicable runtime permissions and a compatible Bluetooth stack for advanced features.
 
-| AirPods model | Status |
-| --- | --- |
-| AirPods Pro (1st generation) | Tested |
-| AirPods Pro (2nd generation) | Further testing required |
-| AirPods (2nd / 3rd generation) | Further testing required |
-| AirPods Max | Further testing required |
-| Newer AirPods generations | Not verified |
-| Selected Beats devices | Experimental / partial |
+PodPal is not limited to AirPods Pro. The developer reports testing across the supported AirPods and Beats models listed below; the model registry explicitly recognizes 16 variants.
 
-Feature availability varies with hardware, firmware, Android version and manufacturer Bluetooth restrictions. Screenshots show the app's interface, not universal compatibility guarantees.
+| Device family | Supported models | Noise cancellation hardware |
+| --- | --- | --- |
+| AirPods | 1st, 2nd, 3rd and 4th generation (standard) | No |
+| AirPods 4 | ANC edition | Yes |
+| AirPods Pro | 1st generation, 2nd generation (Lightning and USB-C) | Yes |
+| AirPods Max | Lightning and USB-C | Yes |
+| Beats earbuds | Powerbeats Pro, Beats Fit Pro, Beats Studio Buds, Beats Studio Buds + | Model-dependent |
+| Beats headphones | Beats Studio Pro, Beats Solo Pro | Yes |
+
+Standard AirPods benefit from compatible battery monitoring, device management and listening features without requiring ANC hardware. Over-ear headphones use a single-headset presentation where applicable.
+
+Feature availability varies with hardware, firmware, Android version and manufacturer Bluetooth restrictions. ANC, Transparency, Adaptive mode, case-specific features and earbud gestures require appropriate hardware and protocol support. Other models not listed above are not covered by this explicit compatibility list.
 
 ## Installation
 
@@ -158,7 +192,7 @@ Advanced communication is dependent on device compatibility. Closed or disconnec
 
 ## What's next
 
-PodPal continues to evolve. Potential directions include expanded hardware compatibility, intelligent audio profiles, proximity radar, custom automations, advanced connection diagnostics and experimental spatial audio processing. These are exploration areas, not promises of availability.
+PodPal continues to evolve. Potential directions include expanded hardware compatibility, intelligent audio profiles, enhanced proximity radar, custom automations, advanced connection diagnostics and experimental spatial audio processing. These are exploration areas, not promises of availability.
 
 ## Contributing
 
