@@ -8,7 +8,11 @@ Great hardware shouldn't be limited by the phone you own.
 
 Meet PodPal — a free, native Android companion that brings intelligent battery insights, effortless listening controls and a beautifully considered AirPods experience together.
 
-[Download](https://github.com/juug24btech22417-del/PodPal/releases) · [Explore features](#designed-around-you) · [Installation](#installation) · [Report an issue](https://github.com/juug24btech22417-del/PodPal/issues)
+[![Download for Android](https://img.shields.io/badge/Download_for_Android-APK-171717?style=for-the-badge&logo=android&logoColor=white)](https://github.com/juug24btech22417-del/PodPal/releases/latest/download/PodPal.apk)
+
+[![Latest release](https://img.shields.io/github/v/release/juug24btech22417-del/PodPal?style=flat-square&color=171717)](https://github.com/juug24btech22417-del/PodPal/releases/latest) [![APK downloads](https://img.shields.io/github/downloads/juug24btech22417-del/PodPal/total?style=flat-square&color=171717)](https://github.com/juug24btech22417-del/PodPal/releases) ![v2.54 APK size](https://img.shields.io/badge/v2.54_APK-15.84_MB-171717?style=flat-square)
+
+[Release notes](https://github.com/juug24btech22417-del/PodPal/releases/latest) · [Explore features](#designed-around-you) · [Installation](#installation) · [Report an issue](https://github.com/juug24btech22417-del/PodPal/issues)
 
 ![Android](https://img.shields.io/badge/Android-10%2B-171717?style=flat-square&logo=android) ![Kotlin](https://img.shields.io/badge/Built_with-Kotlin-171717?style=flat-square&logo=kotlin) ![Free](https://img.shields.io/badge/Free-No_subscription-171717?style=flat-square)
 
@@ -77,7 +81,7 @@ Remove earbuds before activating a locating sound. PodPal does not use Apple's F
 
 ### Make it yours.
 
-Choose light, dark or system appearance. Select minimal, smooth or cinematic animations. Customize battery alerts, spoken announcements and listening behavior. Set low-battery notification thresholds between 10% and 30%, receive charging-completion alerts and hear optional spoken battery levels when inserting earbuds. Launch Gemini or Google Assistant using supported triple-press or long-press stem gestures.
+Choose light, dark or system appearance. Select minimal, smooth or cinematic animations. Customize battery alerts, spoken announcements and listening behavior. Set low-battery notification thresholds between 10% and 30%, receive charging-completion alerts and hear optional spoken battery levels when inserting earbuds. Launch Gemini or Google Assistant using supported triple-press or long-press stem gestures over AAP. Gesture availability depends on accessory and Android Bluetooth compatibility.
 
 <div align="center">
 <img src="docs/screenshots/smart-settings.jpeg" width="36%" alt="Appearance and Smart Auto-ANC settings" />
@@ -151,7 +155,16 @@ Feature availability varies with hardware, firmware, Android version and manufac
 
 ### Download the app
 
-Visit [GitHub Releases](https://github.com/juug24btech22417-del/PodPal/releases) and download an APK if available. Install it, pair your AirPods through Android Bluetooth settings and grant the permissions required for the features you want to use.
+[**Download PodPal.apk**](https://github.com/juug24btech22417-del/PodPal/releases/latest/download/PodPal.apk) directly from the latest official GitHub release.
+
+1. Download the signed APK on your Android phone.
+2. Open the downloaded file and allow installation from that source if Android requests it. Keep Google Play Protect enabled.
+3. Install PodPal and pair your AirPods through Android Bluetooth settings.
+4. Open PodPal and grant the permissions required for the features you want to use.
+
+For updates, download the latest APK from the same link and install it over your existing installation. Do not uninstall first if you want to retain local data. If Android blocks installation, report the warning rather than disabling security protections.
+
+[View release notes and previous versions](https://github.com/juug24btech22417-del/PodPal/releases). The v2.54 APK is approximately 15.84 MB.
 
 ### Build from source
 
