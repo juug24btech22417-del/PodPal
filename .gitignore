@@ -3,6 +3,8 @@ app/build/
 build/
 .gradle/
 local.properties
+app/debug/
+app/release/
 
 # IDE
 .idea/
@@ -15,10 +17,15 @@ Thumbs.db
 # Bundled toolchain (JDK + SDK — large binaries, not for repo)
 .toolchain/
 
-# Signing keys
+# Signing keys and credentials
 *.jks
 *.keystore
+*.p12
+*.pfx
+*.pem
+*.key
 keystore.properties
+.env
 
 # Scratch
 fix_settings.py

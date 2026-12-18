@@ -81,10 +81,6 @@ class SettingsActivity : AppCompatActivity() {
             Haptics.tick(v)
         }
         binding.rowStemGesture.setOnClickListener { Haptics.tick(it); pickStemGesture() }
-        binding.rowStemAccessibility.setOnClickListener {
-            Haptics.tick(it)
-            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-        }
         binding.switchPopup.setOnCheckedChangeListener { v, checked ->
             prefs.casePopup = checked
             Haptics.tick(v)
@@ -194,11 +190,6 @@ class SettingsActivity : AppCompatActivity() {
         binding.rowNameValue.text = prefs.displayName(PodMonitorService.state.value?.modelName)
         binding.rowModelValue.text = PodModels.nameOf(prefs.modelId)
         binding.rowStemGestureValue.text = stemGestureLabel(prefs.stemTriggerType)
-        val accEnabled = isStemAccessibilityEnabled()
-        binding.rowStemAccessibilityValue.text = if (accEnabled) "Enabled" else "Tap to enable"
-        binding.rowStemAccessibilityValue.setTextColor(
-            ContextCompat.getColor(this, if (accEnabled) R.color.apple_green else R.color.apple_orange),
-        )
         binding.rowOverlayValue.setText(
             if (Settings.canDrawOverlays(this)) R.string.overlay_granted else R.string.overlay_needed,
         )
@@ -209,15 +200,6 @@ class SettingsActivity : AppCompatActivity() {
         val pct = prefs.lowBatteryThreshold
         binding.tvLowBatteryDesc.text = "Warn at $pct% or below"
         binding.tvLowBatteryThreshold.text = "$pct%"
-    }
-
-    private fun isStemAccessibilityEnabled(): Boolean {
-        val enabled = Settings.Secure.getString(
-            contentResolver,
-            Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
-        ) ?: return false
-        return enabled.contains("$packageName/.service.StemAccessibilityService") ||
-            enabled.contains("$packageName/com.podpal.service.StemAccessibilityService")
     }
 
     private fun stemGestureLabel(type: Int): String = when (type) {
