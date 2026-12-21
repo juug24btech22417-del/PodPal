@@ -39,6 +39,7 @@ class PodMonitorService : Service() {
     private lateinit var notifier: Notifier
     private var scanner: PodScanner? = null
     private var aap: AapClient? = null
+    private var link: PodLink? = null
     private var speaker: Speaker? = null
     private var lastPlaybackTickAt = 0L
     private var wasConnected = false
@@ -251,6 +252,8 @@ class PodMonitorService : Service() {
         scanner = null
         aap?.stop()
         aap = null
+        link?.stop()
+        link = null
         speaker?.shutdown()
         speaker = null
         handler.removeCallbacksAndMessages(null)
@@ -263,7 +266,8 @@ class PodMonitorService : Service() {
         if (scanner == null) {
             scanner = PodScanner(
                 context = this,
-                modelFilter = { prefs.modelId },
+                // Accept every model so the dashboard can follow whichever pair connects.
+                modelFilter = { com.podpal.core.PodModels.ANY },
                 onState = ::onAdvertisement,
                 initialVariant = { prefs.lastScanVariant },
                 onVariantLocked = { prefs.lastScanVariant = it },
@@ -280,6 +284,18 @@ class PodMonitorService : Service() {
                 onDeviceInfo = { _deviceInfo.value = it },
             ).also { it.start() }
         }
+        if (link == null) {
+            link = PodLink(this).also { it.start() }
+        }
+    }
+
+    /**
+     * Finds the bonded pair a reading belongs to. AAP already carries the
+     * bonded address; BLE addresses rotate, so the classic link is used.
+     */
+    private fun resolveConnectedAddress(incoming: PodState): String? {
+        if (incoming.rssi == 0 && incoming.address.isNotBlank()) return incoming.address
+        return if (!wasConnected) link?.bondedPods(prefs.activeDeviceAddress)?.address else null
     }
 
     private fun onStemPress(pressType: Int, bud: Int) {
@@ -323,6 +339,16 @@ class PodMonitorService : Service() {
         lastState = state
         _state.value = state
         if (incoming.rssi != 0) _lastRssi.value = incoming.rssi
+
+        // Keep each pair's graph, insights and last readings separate.
+        resolveConnectedAddress(incoming)?.let { prefs.lastConnectedAddress = it }
+
+        // Follow the model of the connected pods automatically.
+        val detectedModelId = state.modelId.takeIf { it != com.podpal.core.PodModels.ANY }
+            ?: com.podpal.core.PodModels.inferFromName(state.modelName)?.id
+        if (detectedModelId != null && prefs.modelId != detectedModelId) {
+            prefs.modelId = detectedModelId
+        }
 
         prefs.saveState(state)
         history.record(state)
@@ -406,10 +432,18 @@ class PodMonitorService : Service() {
             else -> previous.modelName
         }
         val colorCode = if (incoming.colorCode >= 0) incoming.colorCode else previous.colorCode
+        // A BLE advertisement has a rotating address; keep the bonded address
+        // that the AAP session reported for the same pair.
+        val address = when {
+            isBle && previous.rssi == 0 && previous.address.isNotBlank() -> previous.address
+            incoming.address.isNotBlank() -> incoming.address
+            else -> previous.address
+        }
 
         return incoming.copy(
             modelId = modelId,
             modelName = modelName,
+            address = address,
             left = left,
             right = right,
             caseBattery = caseBattery,
@@ -595,6 +629,8 @@ class PodMonitorService : Service() {
         handler.removeCallbacksAndMessages(null)
         scanner?.stop()
         scanner = null
+        link?.stop()
+        link = null
         speaker?.shutdown()
         speaker = null
         _state.value = null

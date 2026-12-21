@@ -1,6 +1,7 @@
 package com.podpal.data
 
 import android.content.Context
+import android.content.SharedPreferences
 import com.podpal.core.PodModels
 import com.podpal.core.PodState
 
@@ -88,7 +89,7 @@ class Prefs(context: Context) {
         set(value) = sp.edit().putBoolean(KEY_SPEAK_LOW, value).apply()
 
     fun saveState(state: PodState) {
-        val editor = sp.edit()
+        val editor = deviceSp().edit()
             .putString(KEY_NAME, state.modelName)
             .putBoolean(KEY_WEARING, state.wearingAny)
             .putLong(KEY_SEEN, state.updatedAt)
@@ -136,6 +137,24 @@ class Prefs(context: Context) {
             else sp.edit().putString(KEY_ACTIVE_DEVICE, value).apply()
         }
 
+    /** Last bonded pair the service saw connected, used in Auto mode. */
+    var lastConnectedAddress: String?
+        get() = sp.getString(KEY_LAST_CONNECTED, null)?.takeIf { it.isNotBlank() }
+        set(value) {
+            if (value.isNullOrBlank()) sp.edit().remove(KEY_LAST_CONNECTED).apply()
+            else sp.edit().putString(KEY_LAST_CONNECTED, value).apply()
+        }
+
+    /** The pair whose data (battery, history, insights) is shown right now. */
+    fun dataDeviceAddress(): String? = activeDeviceAddress ?: lastConnectedAddress
+
+    private fun deviceSp(): SharedPreferences {
+        val prefix = deviceScopePrefix(dataDeviceAddress())
+        if (prefix.isEmpty()) return sp
+        if (DEVICE_KEYS.any { sp.contains(it) }) migrateLegacyKeys(sp, prefix, DEVICE_KEYS)
+        return ScopedPrefs(sp, prefix)
+    }
+
     fun customNameFor(address: String?): String? {
         if (address.isNullOrBlank()) return null
         return sp.getString("${KEY_PROFILE_NAME_PREFIX}$address", null)?.takeIf { it.isNotBlank() }
@@ -149,20 +168,20 @@ class Prefs(context: Context) {
     }
 
     fun displayName(fallback: String? = null): String =
-        customNameFor(activeDeviceAddress)
+        customNameFor(dataDeviceAddress())
             ?: customName
             ?: fallback?.takeIf { it.isNotBlank() }
             ?: lastName()
 
-    fun lastName(): String = sp.getString(KEY_NAME, null) ?: PodModels.nameOf(modelId)
-    fun lastLeft(): Int = sp.getInt(KEY_LEFT, -1)
-    fun lastRight(): Int = sp.getInt(KEY_RIGHT, -1)
-    fun lastCase(): Int = sp.getInt(KEY_CASE, -1)
-    fun lastLeftCharging(): Boolean = sp.getBoolean(KEY_LEFT_CHG, false)
-    fun lastRightCharging(): Boolean = sp.getBoolean(KEY_RIGHT_CHG, false)
-    fun lastCaseCharging(): Boolean = sp.getBoolean(KEY_CASE_CHG, false)
-    fun lastColor(): Int = sp.getInt(KEY_COLOR, -1)
-    fun lastSeen(): Long = sp.getLong(KEY_SEEN, 0L)
+    fun lastName(): String = deviceSp().getString(KEY_NAME, null) ?: PodModels.nameOf(modelId)
+    fun lastLeft(): Int = deviceSp().getInt(KEY_LEFT, -1)
+    fun lastRight(): Int = deviceSp().getInt(KEY_RIGHT, -1)
+    fun lastCase(): Int = deviceSp().getInt(KEY_CASE, -1)
+    fun lastLeftCharging(): Boolean = deviceSp().getBoolean(KEY_LEFT_CHG, false)
+    fun lastRightCharging(): Boolean = deviceSp().getBoolean(KEY_RIGHT_CHG, false)
+    fun lastCaseCharging(): Boolean = deviceSp().getBoolean(KEY_CASE_CHG, false)
+    fun lastColor(): Int = deviceSp().getInt(KEY_COLOR, -1)
+    fun lastSeen(): Long = deviceSp().getLong(KEY_SEEN, 0L)
 
     fun saveLocation(latitude: Double, longitude: Double, time: Long) {
         sp.edit()
@@ -177,6 +196,12 @@ class Prefs(context: Context) {
     fun lastLocationTime(): Long = sp.getLong(KEY_LOC_TIME, 0L)
 
     private companion object {
+        val DEVICE_KEYS = setOf(
+            KEY_NAME, KEY_LEFT, KEY_RIGHT, KEY_CASE,
+            KEY_LEFT_CHG, KEY_RIGHT_CHG, KEY_CASE_CHG,
+            KEY_WEARING, KEY_SEEN, KEY_COLOR,
+        )
+        const val KEY_LAST_CONNECTED = "last_connected_address"
         const val KEY_MONITORING = "monitoring"
         const val KEY_MODEL = "model_id"
         const val KEY_THEME_MODE = "theme_mode"

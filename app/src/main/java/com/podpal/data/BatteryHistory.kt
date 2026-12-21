@@ -1,6 +1,7 @@
 package com.podpal.data
 
 import android.content.Context
+import android.content.SharedPreferences
 import com.podpal.core.PodState
 
 /**
@@ -12,10 +13,25 @@ import com.podpal.core.PodState
  */
 class BatteryHistory(context: Context) {
 
-    private val sp = context.applicationContext
-        .getSharedPreferences("podpal", Context.MODE_PRIVATE)
+    private val appContext = context.applicationContext
+
+    private val baseSp: SharedPreferences =
+        appContext.getSharedPreferences("podpal", Context.MODE_PRIVATE)
+
+    private fun currentScope(): String =
+        deviceScopePrefix(Prefs(appContext).dataDeviceAddress())
+
+    /** The graph is stored per connected pair, so switching pairs loads that pair's graph. */
+    private val sp: SharedPreferences
+        get() {
+            val prefix = currentScope()
+            if (prefix.isEmpty()) return baseSp
+            if (baseSp.contains(KEY_HISTORY)) migrateLegacyKeys(baseSp, prefix, listOf(KEY_HISTORY))
+            return ScopedPrefs(baseSp, prefix)
+        }
 
     private var cache: List<Sample>? = null
+    private var cacheScope: String? = null
     private var cacheAt = 0L
 
     data class Sample(
@@ -44,10 +60,12 @@ class BatteryHistory(context: Context) {
 
     /** Samples inside the last 24 hours, oldest first. */
     fun recent(now: Long = System.currentTimeMillis()): List<Sample> {
+        val scope = currentScope()
         val cached = cache
-        if (cached != null && now - cacheAt < CACHE_MS) return cached
+        if (cached != null && cacheScope == scope && now - cacheAt < CACHE_MS) return cached
         val fresh = read().filter { it.time >= now - RETENTION_MS && it.time <= now + MINUTE_MS }
         cache = fresh
+        cacheScope = scope
         cacheAt = now
         return fresh
     }
@@ -92,6 +110,7 @@ class BatteryHistory(context: Context) {
         }
         sp.edit().putString(KEY_HISTORY, encoded).apply()
         cache = samples
+        cacheScope = currentScope()
         cacheAt = System.currentTimeMillis()
     }
 

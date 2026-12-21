@@ -1,6 +1,7 @@
 package com.podpal.data
 
 import android.content.Context
+import android.content.SharedPreferences
 import com.podpal.core.PodState
 import org.json.JSONArray
 import org.json.JSONObject
@@ -31,8 +32,19 @@ class UsageTracker(context: Context) {
         val caseCharging: Boolean,
     )
 
-    private val sp = context.applicationContext
-        .getSharedPreferences("podpal_usage", Context.MODE_PRIVATE)
+    private val appContext = context.applicationContext
+
+    private val baseSp: SharedPreferences =
+        appContext.getSharedPreferences("podpal_usage", Context.MODE_PRIVATE)
+
+    /** Keys resolve under the currently connected pair, so each pair has its own data. */
+    private val sp: SharedPreferences
+        get() {
+            val prefix = deviceScopePrefix(Prefs(appContext).dataDeviceAddress())
+            if (prefix.isEmpty()) return baseSp
+            if (LEGACY_KEYS.any { baseSp.contains(it) }) migrateLegacyKeys(baseSp, prefix, LEGACY_KEYS)
+            return ScopedPrefs(baseSp, prefix)
+        }
 
     private fun todayKey(): String =
         SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
@@ -738,6 +750,11 @@ class UsageTracker(context: Context) {
         private const val KEY_CHARGES = "charge_sessions"
         private const val KEY_DEEP_DROPS = "deep_drops"
         private const val KEY_LAST_DEEP_DROP = "last_deep_drop"
+        private val LEGACY_KEYS = setOf(
+            KEY_DATE, KEY_PLAYBACK_MS, KEY_INTERRUPTIONS, KEY_CONNECTIONS,
+            KEY_EVENTS, KEY_SAMPLES, KEY_DRIFT_HISTORY, KEY_DAILY,
+            KEY_CHARGES, KEY_DEEP_DROPS, KEY_LAST_DEEP_DROP,
+        )
         private const val MAX_EVENTS = 30
         private const val MAX_SAMPLES = 120
         private const val MAX_DRIFT_SESSIONS = 90
