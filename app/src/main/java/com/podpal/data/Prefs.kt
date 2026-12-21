@@ -8,7 +8,9 @@ import com.podpal.core.PodState
 /** Small SharedPreferences wrapper: settings plus the last known readings. */
 class Prefs(context: Context) {
 
-    private val sp = context.applicationContext
+    private val appContext = context.applicationContext
+
+    private val sp = appContext
         .getSharedPreferences("podpal", Context.MODE_PRIVATE)
 
     var monitoring: Boolean
@@ -147,6 +149,25 @@ class Prefs(context: Context) {
 
     /** The pair whose data (battery, history, insights) is shown right now. */
     fun dataDeviceAddress(): String? = activeDeviceAddress ?: lastConnectedAddress
+
+    /** Removes every saved reading, graph, insight and name for one bonded pair. */
+    fun forgetDevice(address: String) {
+        val addr = address.trim().uppercase()
+        val prefix = deviceScopePrefix(addr)
+        val nameKey = "$KEY_PROFILE_NAME_PREFIX$addr"
+        val editor = sp.edit()
+        sp.all.keys.forEach { key ->
+            if (key.startsWith(prefix) || key.equals(nameKey, ignoreCase = true)) {
+                editor.remove(key)
+            }
+        }
+        if (activeDeviceAddress?.equals(addr, ignoreCase = true) == true) editor.remove(KEY_ACTIVE_DEVICE)
+        if (lastConnectedAddress?.equals(addr, ignoreCase = true) == true) editor.remove(KEY_LAST_CONNECTED)
+        editor.apply()
+
+        val usage = appContext.getSharedPreferences("podpal_usage", Context.MODE_PRIVATE)
+        clearScopedKeys(usage, prefix)
+    }
 
     private fun deviceSp(): SharedPreferences {
         val prefix = deviceScopePrefix(dataDeviceAddress())

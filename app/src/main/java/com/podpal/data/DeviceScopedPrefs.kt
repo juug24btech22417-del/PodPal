@@ -33,6 +33,14 @@ internal fun migrateLegacyKeys(base: SharedPreferences, prefix: String, keys: Co
     editor.apply()
 }
 
+/** Removes every key stored under one device's prefix. */
+internal fun clearScopedKeys(base: SharedPreferences, prefix: String) {
+    if (prefix.isEmpty()) return
+    val editor = base.edit()
+    base.all.keys.filter { it.startsWith(prefix) }.forEach { editor.remove(it) }
+    editor.apply()
+}
+
 /** SharedPreferences view whose keys all live under one device's prefix. */
 internal class ScopedPrefs(
     private val base: SharedPreferences,

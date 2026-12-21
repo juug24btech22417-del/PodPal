@@ -268,6 +268,7 @@ class MainActivity : AppCompatActivity() {
             subtitleText: String,
             iconRes: Int,
             isSelected: Boolean,
+            onForget: (() -> Unit)? = null,
         ) {
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -328,9 +329,29 @@ class MainActivity : AppCompatActivity() {
                 typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
             }
 
+            val trailing = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL
+            }
+            trailing.addView(badge)
+            if (onForget != null) {
+                val forget = TextView(this).apply {
+                    text = "Forget"
+                    setTextColor(ContextCompat.getColor(this@MainActivity, R.color.apple_red))
+                    textSize = 11.5f
+                    typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+                    setPadding((8 * density).toInt(), (6 * density).toInt(), (4 * density).toInt(), (6 * density).toInt())
+                    setOnClickListener {
+                        Haptics.tick(it)
+                        onForget()
+                    }
+                }
+                trailing.addView(forget)
+            }
+
             row.addView(icon)
             row.addView(col)
-            row.addView(badge)
+            row.addView(trailing)
             container.addView(row)
         }
 
@@ -358,10 +379,47 @@ class MainActivity : AppCompatActivity() {
                 subtitleText = sub,
                 iconRes = iconRes,
                 isSelected = currentAddr == dev.address,
+                onForget = { confirmForgetDevice(dev.address, title, sheet) },
             )
         }
 
         sheet.show()
+    }
+
+    private fun confirmForgetDevice(
+        address: String,
+        title: String,
+        sheet: com.google.android.material.bottomsheet.BottomSheetDialog,
+    ) {
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+            .setTitle("Forget \"$title\"?")
+            .setMessage("This removes its battery graph, insights and saved name from PodPal, and unpairs it from Bluetooth.")
+            .setPositiveButton("Forget") { _, _ -> forgetDevice(address, sheet) }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun forgetDevice(
+        address: String,
+        sheet: com.google.android.material.bottomsheet.BottomSheetDialog,
+    ) {
+        val link = PodLink(this)
+        val device = link.allBondedPods().firstOrNull { it.address.equals(address, ignoreCase = true) }
+        val unpaired = device != null && link.forget(device)
+        prefs.forgetDevice(address)
+        updateDeviceProfileBadge()
+        PodMonitorService.switchDeviceProfile()
+        render(PodMonitorService.state.value)
+        com.podpal.ui.widget.PodWidgetProvider.refreshAll(this)
+        sheet.dismiss()
+        showDeviceProfileDialog()
+        if (!unpaired) {
+            Toast.makeText(
+                this,
+                "Saved data removed. Unpair it from Bluetooth settings if it stays.",
+                Toast.LENGTH_LONG,
+            ).show()
+        }
     }
 
     // ─── NOISE CONTROL ────────────────────────────────────────────────────────

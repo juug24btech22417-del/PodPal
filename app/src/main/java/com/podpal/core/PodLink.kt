@@ -139,6 +139,25 @@ class PodLink(context: Context) {
         return false
     }
 
+    /**
+     * Forgets the Bluetooth bond, like the system's "Forget device". This uses
+     * a hidden API, so it is best effort and reports whether Android accepted it.
+     */
+    @SuppressLint("MissingPermission")
+    fun forget(device: BluetoothDevice): Boolean {
+        try {
+            com.podpal.core.l2cap.HiddenApiBypass.setExemptions("Landroid/bluetooth/")
+        } catch (_: Exception) {
+        }
+        return try {
+            val method = BluetoothDevice::class.java.getMethod("removeBond")
+            method.invoke(device) as? Boolean ?: false
+        } catch (e: Exception) {
+            Log.w(TAG, "could not remove bond", e)
+            false
+        }
+    }
+
     /** True once the profile proxies are up, so a "false" really means disconnected. */
     fun profilesReady(): Boolean = headset != null || a2dp != null
 
