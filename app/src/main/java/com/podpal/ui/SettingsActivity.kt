@@ -127,6 +127,10 @@ class SettingsActivity : AppCompatActivity() {
             Haptics.tap(it)
             startActivity(Intent(this, AboutPodsActivity::class.java))
         }
+        binding.rowClearLocation.setOnClickListener {
+            Haptics.tick(it)
+            confirmClearLocations()
+        }
         binding.rowPreviewPopup.setOnClickListener {
             Haptics.tap(it)
             startActivity(Intent(this, PopupActivity::class.java))
@@ -334,6 +338,18 @@ class SettingsActivity : AppCompatActivity() {
             sheet.dismiss()
         }
         sheet.show()
+    }
+
+    private fun confirmClearLocations() {
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Clear saved locations?")
+            .setMessage("This deletes the last seen place and location history for every pair.")
+            .setPositiveButton("Clear") { _, _ ->
+                prefs.clearAllLocations()
+                android.widget.Toast.makeText(this, "Saved locations cleared", android.widget.Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
     private fun openOverlaySettings() {

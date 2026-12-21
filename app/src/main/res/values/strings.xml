@@ -29,7 +29,7 @@
     <string name="find_title">Find my AirPods</string>
     <string name="ringing">Ringing at full volume…</string>
     <string name="ring_stopped">Not ringing</string>
-    <string name="no_location_yet">No location saved yet. PodPal records one when your AirPods disappear.</string>
+    <string name="no_location_yet">No location saved yet. PodPal records a place when your AirPods connect, move with you, or disconnect.</string>
     <string name="location_permission_needed">Allow location so PodPal can remember where your AirPods were left.</string>
     <string name="last_seen_at">Last seen %1$s near %2$s</string>
     <string name="buds_not_visible">Not in range</string>

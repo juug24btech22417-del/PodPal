@@ -19,6 +19,7 @@ import com.podpal.core.PodState
 import com.podpal.core.SmartBatteryEstimator
 import com.podpal.data.BatteryHistory
 import com.podpal.data.Prefs
+import com.podpal.data.SavedLocation
 import com.podpal.data.UsageTracker
 import com.podpal.ui.PopupActivity
 import com.podpal.ui.widget.PodWidgetProvider
@@ -40,6 +41,7 @@ class PodMonitorService : Service() {
     private var scanner: PodScanner? = null
     private var aap: AapClient? = null
     private var link: PodLink? = null
+    private var connectReceiver: BluetoothConnectReceiver? = null
     private var speaker: Speaker? = null
     private var lastPlaybackTickAt = 0L
     private var wasConnected = false
@@ -63,6 +65,7 @@ class PodMonitorService : Service() {
     private var lastLidOpen: Boolean? = null
     private var lastPopupAt = 0L
     private var lastStaleSaveAt = 0L
+    private var lastLocationCaptureAt = 0L
     private var lastInsertSpokenAt = 0L
     private var lastSpokenWarningAt = 0L
     private val alertTracker = BatteryAlertTracker(
@@ -170,6 +173,26 @@ class PodMonitorService : Service() {
         notifier = Notifier(this)
         Notifier.ensureChannels(this)
         registerInstantAudioModeListener()
+        registerBluetoothReceiver()
+    }
+
+    /** System Bluetooth broadcasts do not reach manifest receivers on new Android, so listen here. */
+    private fun registerBluetoothReceiver() {
+        if (connectReceiver != null) return
+        val receiver = BluetoothConnectReceiver()
+        val filter = android.content.IntentFilter().apply {
+            addAction(android.bluetooth.BluetoothA2dp.ACTION_CONNECTION_STATE_CHANGED)
+            addAction(android.bluetooth.BluetoothHeadset.ACTION_CONNECTION_STATE_CHANGED)
+            addAction(android.bluetooth.BluetoothDevice.ACTION_ACL_CONNECTED)
+            addAction(android.bluetooth.BluetoothDevice.ACTION_ACL_DISCONNECTED)
+            addAction(android.bluetooth.BluetoothAdapter.ACTION_STATE_CHANGED)
+        }
+        try {
+            ContextCompat.registerReceiver(this, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+            connectReceiver = receiver
+        } catch (e: Exception) {
+            Log.w(TAG, "could not register Bluetooth receiver", e)
+        }
     }
 
     private fun registerInstantAudioModeListener() {
@@ -222,9 +245,24 @@ class PodMonitorService : Service() {
             }
             wasPlayingAudio = false
             lastPlaybackTickAt = 0L
+            val hadPods = wasConnected
+            val address = prefs.lastConnectedAddress ?: lastState?.address
+            val deviceName = lastState?.modelName ?: prefs.lastName()
             wasConnected = false
+            lastLocationCaptureAt = 0L
             lastLidOpen = null
             lastPopupAt = 0L
+            if (hadPods && !address.isNullOrBlank()) {
+                val before = prefs.locationFor(address)
+                LocationSaver.capture(this, address, fresh = true) { saved ->
+                    if (saved != null && isNewPlace(before, saved)) {
+                        notifier.showDisconnectLocation(
+                            saved,
+                            prefs.customNameFor(address) ?: deviceName,
+                        )
+                    }
+                }
+            }
         }
         return START_STICKY
     }
@@ -256,6 +294,13 @@ class PodMonitorService : Service() {
         link = null
         speaker?.shutdown()
         speaker = null
+        connectReceiver?.let {
+            try {
+                unregisterReceiver(it)
+            } catch (_: Exception) {
+            }
+        }
+        connectReceiver = null
         handler.removeCallbacksAndMessages(null)
         super.onDestroy()
     }
@@ -360,6 +405,8 @@ class PodMonitorService : Service() {
         val now = state.updatedAt
         if (!wasConnected) {
             wasConnected = true
+            lastLocationCaptureAt = now
+            prefs.lastConnectedAddress?.let { LocationSaver.capture(this, it) }
             usage.recordConnection(true, state.modelName)
             applyStemConfig()
             if (prefs.casePopup && now - lastPopupAt >= POPUP_COOLDOWN_MS) {
@@ -608,20 +655,31 @@ class PodMonitorService : Service() {
         speaker?.say(text)
     }
 
-    /** Remembers where the AirPods were when they stop being visible. */
+    /**
+     * Keeps the last seen place fresh while the pods are around, and saves
+     * once more when they go quiet. There is no age limit on this save.
+     */
     private fun checkStale() {
+        val now = System.currentTimeMillis()
+        val address = prefs.lastConnectedAddress ?: prefs.activeDeviceAddress
+        if (lastState != null && wasConnected && address != null &&
+            now - lastLocationCaptureAt >= LOCATION_REFRESH_MS
+        ) {
+            lastLocationCaptureAt = now
+            LocationSaver.capture(this, address)
+        }
         val seen = prefs.lastSeen()
         if (seen == 0L) return
-
-        val now = System.currentTimeMillis()
         val silentFor = now - seen
         if (silentFor < STALE_AFTER_MS) return
-        if (silentFor > STALE_WINDOW_MS) return
         if (lastStaleSaveAt >= seen) return
 
         lastStaleSaveAt = seen
-        LocationSaver.capture(this)
+        LocationSaver.capture(this, address)
     }
+
+    private fun isNewPlace(before: SavedLocation?, after: SavedLocation): Boolean =
+        before == null || Prefs.distanceMeters(before, after) >= NEW_PLACE_METERS
 
     private fun shutdown() {
         prefs.monitoring = false
@@ -697,7 +755,8 @@ class PodMonitorService : Service() {
 
         const val EAR_DEBOUNCE_MS = 400L
         const val STALE_AFTER_MS = 120_000L
-        const val STALE_WINDOW_MS = 6 * 60 * 60 * 1000L
+        const val LOCATION_REFRESH_MS = 5 * 60 * 1000L
+        const val NEW_PLACE_METERS = 150.0
         const val POPUP_COOLDOWN_MS = 30_000L
         const val CHECK_INTERVAL_MS = 10_000L
         const val LOW_BATTERY_COOLDOWN_MS = 30 * 60 * 1000L

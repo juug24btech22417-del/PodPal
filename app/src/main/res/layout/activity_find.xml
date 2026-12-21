@@ -68,6 +68,14 @@
                     android:textColor="@color/text_secondary"
                     android:textSize="13sp" />
 
+                <android.webkit.WebView
+                    android:id="@+id/findMap"
+                    android:layout_width="match_parent"
+                    android:layout_height="170dp"
+                    android:layout_marginTop="14dp"
+                    android:background="@drawable/bg_apple_pill"
+                    android:visibility="gone" />
+
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnMaps"
                     style="@style/Widget.Material3.Button.TonalButton"
@@ -145,6 +153,147 @@
                     app:trackCornerRadius="100dp"
                     app:trackStopIndicatorSize="0dp"
                     app:trackThickness="8dp" />
+
+                <TextView
+                    android:id="@+id/tvSignalTrend"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:fontFamily="sans-serif-medium"
+                    android:text="→ Waiting for signal"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="14sp" />
+
+                <TextView
+                    android:id="@+id/tvWalkGuide"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:lineSpacingExtra="2dp"
+                    android:text="Walk slowly and watch the signal."
+                    android:textColor="@color/text_secondary"
+                    android:textSize="13sp" />
+
+                <TextView
+                    android:id="@+id/tvSignalNote"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text="Bluetooth signal cannot tell direction. Use the level and the trend as you walk."
+                    android:textColor="@color/text_tertiary"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <!-- EACH BUD -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:layout_marginTop="20dp"
+                android:letterSpacing="0.045"
+                android:text="EACH BUD"
+                android:textColor="@color/apple_blue"
+                android:textSize="12sp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_apple_card"
+                android:orientation="vertical"
+                android:padding="18dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:fontFamily="sans-serif-medium"
+                        android:text="Left bud"
+                        android:textColor="@color/text_primary"
+                        android:textSize="14sp" />
+
+                    <TextView
+                        android:id="@+id/tvLeftBudStatus"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Not visible"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="13sp" />
+                </LinearLayout>
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1px"
+                    android:layout_marginVertical="10dp"
+                    android:background="@color/divider" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:fontFamily="sans-serif-medium"
+                        android:text="Right bud"
+                        android:textColor="@color/text_primary"
+                        android:textSize="14sp" />
+
+                    <TextView
+                        android:id="@+id/tvRightBudStatus"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Not visible"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="13sp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- RECENT PLACES -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:layout_marginTop="20dp"
+                android:letterSpacing="0.045"
+                android:text="RECENT PLACES"
+                android:textColor="@color/apple_blue"
+                android:textSize="12sp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_apple_card"
+                android:orientation="vertical"
+                android:padding="18dp">
+
+                <LinearLayout
+                    android:id="@+id/locationHistoryContainer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnClearLocations"
+                    style="@style/Widget.Material3.Button.TonalButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="44dp"
+                    android:layout_marginTop="12dp"
+                    android:text="Clear saved locations"
+                    android:textAllCaps="false"
+                    android:textColor="@color/apple_red"
+                    app:backgroundTint="@color/apple_blue_tint"
+                    app:cornerRadius="14dp" />
             </LinearLayout>
 
             <!-- RING AIRPODS -->
@@ -229,7 +378,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:lineSpacingExtra="5dp"
-                    android:text="• Proximity Signal: Walk slowly around the room—a stronger signal makes the rings pulse faster. Walls and obstacles can affect the signal.\n• Play Sound: Rings directly through the earbuds when at least one bud is out of the case and connected. (AirPods 1/2/3 &amp; Pro 1 cases have no speaker.)\n• Open in Maps: If your AirPods are out of range, opens the last location where your phone saw them."
+                    android:text="• Proximity Signal: Walk slowly and watch the trend. A stronger signal means you are getting closer. Walls and obstacles can affect the signal.\n• Each Bud: Shows where each bud is, when the app can read it. One shared signal cannot measure each bud separately.\n• Play Sound: Rings directly through the earbuds when at least one bud is out of the case and connected. (AirPods 1/2/3 &amp; Pro 1 cases have no speaker.)\n• Last seen &amp; Recent Places: Shows the last place your phone saw this pair, and a short list of older places. Tap a place to open it in Maps."
                     android:textColor="@color/text_secondary"
                     android:textSize="13sp" />
             </LinearLayout>

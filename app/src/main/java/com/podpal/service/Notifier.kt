@@ -17,6 +17,8 @@ import com.podpal.core.PodModels
 import com.podpal.core.PodState
 import com.podpal.core.SmartBatteryEstimator
 import com.podpal.data.Prefs
+import com.podpal.data.SavedLocation
+import com.podpal.ui.FindActivity
 import com.podpal.ui.MainActivity
 
 /** Builds the ongoing status notification and the case-open / low-battery alerts. */
@@ -237,6 +239,24 @@ class Notifier(private val context: Context) {
         )
     }
 
+    /** Tells the user the pods disconnected at a place they were not seen before. */
+    fun showDisconnectLocation(location: SavedLocation, deviceName: String) {
+        if (!canNotify()) return
+        val where = location.place ?: "%.4f, %.4f".format(location.latitude, location.longitude)
+        val text = "$deviceName disconnected at $where. Tap to see the place in Find."
+        val notification = NotificationCompat.Builder(context, CHANNEL_ALERTS)
+            .setSmallIcon(R.drawable.ic_stat_pod)
+            .setContentTitle("AirPods left at a new place?")
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_STATUS)
+            .setAutoCancel(true)
+            .setContentIntent(openFind())
+            .build()
+        manager?.notify(ID_DISCONNECT_LOCATION, notification)
+    }
+
     private fun notifyAlert(id: Int, title: String, text: String) {
         if (!canNotify()) return
         val notification = NotificationCompat.Builder(context, CHANNEL_ALERTS)
@@ -262,6 +282,14 @@ class Notifier(private val context: Context) {
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
 
+    private fun openFind(): PendingIntent = PendingIntent.getActivity(
+        context,
+        2,
+        Intent(context, FindActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    )
+
     companion object {
         const val CHANNEL_MONITOR = "monitor"
         const val CHANNEL_ALERTS = "alerts"
@@ -272,6 +300,7 @@ class Notifier(private val context: Context) {
         const val ID_CASE_LOW = 1005
         const val ID_LOW_RIGHT = 1006
         const val ID_LOW_CASE = 1007
+        const val ID_DISCONNECT_LOCATION = 1008
 
         fun ensureChannels(context: Context) {
             val manager = context.getSystemService(NotificationManager::class.java) ?: return

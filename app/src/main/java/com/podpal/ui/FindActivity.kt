@@ -1,12 +1,17 @@
 package com.podpal.ui
 
 import android.content.Intent
-import android.location.Geocoder
+import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.text.format.DateUtils
+import android.view.View
+import android.webkit.WebViewClient
+import android.widget.LinearLayout
+import android.widget.TextView
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
@@ -15,14 +20,19 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.podpal.R
 import com.podpal.core.PodState
 import com.podpal.data.Prefs
+import com.podpal.data.SavedLocation
 import com.podpal.databinding.ActivityFindBinding
 import com.podpal.service.LoudSound
 import com.podpal.service.LocationSaver
 import com.podpal.service.PodMonitorService
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
+import kotlin.math.roundToInt
 
-/** "Find my AirPods": last known place they were seen, plus a loud ring. */
+/** "Find my AirPods": last known place, walking signal guide, per-bud status, plus a loud ring. */
 class FindActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityFindBinding
@@ -30,6 +40,10 @@ class FindActivity : AppCompatActivity() {
     private val sound by lazy { LoudSound(this) }
     private val handler = Handler(Looper.getMainLooper())
     private val stopRinging = Runnable { stopSound() }
+
+    private var smoothedRssi: Float? = null
+    private val signalHistory = ArrayDeque<Pair<Long, Float>>()
+    private var lastMapKey: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -68,17 +82,12 @@ class FindActivity : AppCompatActivity() {
                 binding.findStatus.setText(R.string.no_location_yet)
                 return@setOnClickListener
             }
-            try {
-                startActivity(
-                    Intent(Intent.ACTION_VIEW, Uri.parse("geo:$latitude,$longitude?q=$latitude,$longitude(AirPods)"))
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                )
-            } catch (_: Exception) {
-                startActivity(
-                    Intent(Intent.ACTION_VIEW, Uri.parse("https://maps.google.com/?q=$latitude,$longitude"))
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                )
-            }
+            openMaps(latitude, longitude)
+        }
+
+        binding.btnClearLocations.setOnClickListener {
+            Haptics.tap(it)
+            confirmClearLocations()
         }
 
         if (!LocationSaver.hasPermission(this)) {
@@ -102,6 +111,7 @@ class FindActivity : AppCompatActivity() {
         renderState(PodMonitorService.state.value)
         renderSignal(PodMonitorService.lastRssi.value)
         renderLastLocation()
+        renderLocationHistory()
         updateRingAvailability()
     }
 
@@ -117,6 +127,7 @@ class FindActivity : AppCompatActivity() {
         if (state != null && state.rssi != 0) {
             renderSignal(state.rssi)
         }
+        updateBudStatus()
         updateRingAvailability()
     }
 
@@ -127,20 +138,100 @@ class FindActivity : AppCompatActivity() {
             binding.tvSignalDbm.text = "— dBm"
             binding.radar.signal = null
             binding.pbSignalStrength.setProgressCompat(0, true)
+            smoothedRssi = null
+            signalHistory.clear()
+            updateTrendViews(0, hasSignal = false)
+            updateBudStatus()
             return
         }
-        val strength = (((rssi + 95).coerceIn(0, 60)) * 100) / 60
+
+        val now = System.currentTimeMillis()
+        val smooth = smoothedRssi?.let { it * 0.65f + rssi * 0.35f } ?: rssi.toFloat()
+        smoothedRssi = smooth
+        signalHistory.addLast(now to smooth)
+        while (signalHistory.isNotEmpty() && now - signalHistory.first().first > TREND_WINDOW_MS) {
+            signalHistory.removeFirst()
+        }
+        val earlier = signalHistory.firstOrNull { now - it.first >= TREND_MIN_AGE_MS }?.second
+        val delta = earlier?.let { smooth - it }
+        val trend = when {
+            delta == null -> 0
+            delta >= TREND_DB -> 1
+            delta <= -TREND_DB -> -1
+            else -> 0
+        }
+        updateTrendViews(trend, hasSignal = true)
+
+        val shown = smooth.roundToInt()
+        val strength = (((shown + 95).coerceIn(0, 60)) * 100) / 60
         val (label, colorRes) = when {
-            rssi >= -55 -> "Very Close" to R.color.apple_green
-            rssi >= -70 -> "Near" to R.color.apple_blue
-            rssi >= -83 -> "Medium" to R.color.apple_blue
+            shown >= -55 -> "Very Close" to R.color.apple_green
+            shown >= -70 -> "Near" to R.color.apple_blue
+            shown >= -83 -> "Medium" to R.color.apple_blue
             else -> "Far" to R.color.apple_orange
         }
         binding.radar.signal = strength
         binding.tvSignalLabel.text = label
-        binding.tvSignalDbm.text = "$rssi dBm"
+        binding.tvSignalDbm.text = "$shown dBm"
         binding.pbSignalStrength.setIndicatorColor(ContextCompat.getColor(this, colorRes))
         binding.pbSignalStrength.setProgressCompat(strength, true)
+        updateBudStatus()
+    }
+
+    private fun updateTrendViews(trend: Int, hasSignal: Boolean) {
+        val primary = ContextCompat.getColor(this, R.color.text_primary)
+        val secondary = ContextCompat.getColor(this, R.color.text_secondary)
+        val green = ContextCompat.getColor(this, R.color.apple_green)
+        val orange = ContextCompat.getColor(this, R.color.apple_orange)
+        when {
+            !hasSignal -> {
+                binding.tvSignalTrend.text = "→ Waiting for signal"
+                binding.tvSignalTrend.setTextColor(secondary)
+                binding.tvWalkGuide.text = "Walk slowly and watch the signal."
+                binding.tvWalkGuide.setTextColor(secondary)
+            }
+            trend > 0 -> {
+                binding.tvSignalTrend.text = "↑ Signal trend: rising"
+                binding.tvSignalTrend.setTextColor(green)
+                binding.tvWalkGuide.text = "Signal is getting stronger, keep moving."
+                binding.tvWalkGuide.setTextColor(primary)
+            }
+            trend < 0 -> {
+                binding.tvSignalTrend.text = "↓ Signal trend: falling"
+                binding.tvSignalTrend.setTextColor(orange)
+                binding.tvWalkGuide.text = "Signal is weaker, turn back."
+                binding.tvWalkGuide.setTextColor(primary)
+            }
+            else -> {
+                binding.tvSignalTrend.text = "→ Signal trend: steady"
+                binding.tvSignalTrend.setTextColor(secondary)
+                binding.tvWalkGuide.text = "Signal is steady, look around slowly."
+                binding.tvWalkGuide.setTextColor(secondary)
+            }
+        }
+    }
+
+    private fun updateBudStatus() {
+        val state = PodMonitorService.state.value
+        val signal = smoothedRssi?.roundToInt()
+        binding.tvLeftBudStatus.text = budStatus(state, isLeft = true, signal = signal)
+        binding.tvRightBudStatus.text = budStatus(state, isLeft = false, signal = signal)
+    }
+
+    private fun budStatus(state: PodState?, isLeft: Boolean, signal: Int?): String {
+        if (state == null) return "Not visible"
+        val inCase = if (isLeft) state.leftInCase else state.rightInCase
+        val inEar = if (isLeft) state.leftInEar else state.rightInEar
+        val charging = (if (isLeft) state.left else state.right).charging
+        if (inCase) return if (charging) "In case · Charging" else "In case"
+        if (signal == null) return "Can't read this bud"
+        val distance = when {
+            signal >= -55 -> "Very close"
+            signal >= -70 -> "Near"
+            signal >= -83 -> "Medium"
+            else -> "Far"
+        }
+        return (if (inEar) "In ear · " else "Out of case · ") + distance
     }
 
     private fun renderLastLocation() {
@@ -148,6 +239,8 @@ class FindActivity : AppCompatActivity() {
         if (time == 0L) {
             binding.findStatus.setText(R.string.no_location_yet)
             binding.btnMaps.isEnabled = false
+            binding.findMap.visibility = View.GONE
+            lastMapKey = null
             return
         }
         val relative = DateUtils.getRelativeTimeSpanString(
@@ -157,34 +250,136 @@ class FindActivity : AppCompatActivity() {
         )
         val latitude = prefs.lastLatitude()
         val longitude = prefs.lastLongitude()
-        val coords = "%.4f, %.4f".format(latitude, longitude)
-        binding.findStatus.text = getString(R.string.last_seen_at, relative, coords)
+        val place = prefs.lastLocationPlace()
+        val coords = "%.4f, %.4f".format(Locale.US, latitude, longitude)
+        binding.findStatus.text = if (place != null) {
+            "Last seen $relative · $place ($coords)"
+        } else {
+            getString(R.string.last_seen_at, relative, coords)
+        }
         binding.btnMaps.isEnabled = true
+        showMap(latitude, longitude)
+    }
 
-        Thread {
-            try {
-                @Suppress("DEPRECATION")
-                val place = Geocoder(this, Locale.getDefault())
-                    .getFromLocation(latitude, longitude, 1)
-                    ?.firstOrNull()
-                val address = listOfNotNull(place?.thoroughfare, place?.subLocality, place?.locality)
-                    .distinct()
-                    .joinToString(", ")
-                if (address.isNotBlank()) {
-                    handler.post {
-                        if (!isDestroyed) {
-                            binding.findStatus.text = "Last seen $relative · $address ($coords)"
+    private fun showMap(latitude: Double, longitude: Double) {
+        val key = "$latitude,$longitude"
+        binding.findMap.visibility = View.VISIBLE
+        if (lastMapKey == key) return
+        lastMapKey = key
+        val lat = String.format(Locale.US, "%.6f", latitude)
+        val lon = String.format(Locale.US, "%.6f", longitude)
+        val html = """
+            <!DOCTYPE html><html><head>
+            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+            <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+            <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+            <style>
+              html,body,#map{height:100%;margin:0;background:#E5E4E0}
+              .leaflet-control-attribution{font-size:9px;background:rgba(255,255,255,.7)}
+            </style>
+            </head><body><div id="map"></div><script>
+            var map=L.map('map',{zoomControl:false,attributionControl:true,dragging:false,touchZoom:false,doubleClickZoom:false,scrollWheelZoom:false,boxZoom:false,keyboard:false});
+            L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+            map.setView([$lat, $lon], 16);
+            L.circleMarker([$lat, $lon],{radius:8,color:'#ffffff',weight:3,fillColor:'#1E1E1D',fillOpacity:1}).addTo(map);
+            </script></body></html>
+        """.trimIndent()
+        binding.findMap.settings.javaScriptEnabled = true
+        binding.findMap.settings.domStorageEnabled = true
+        binding.findMap.settings.loadWithOverviewMode = true
+        binding.findMap.settings.useWideViewPort = true
+        binding.findMap.webViewClient = WebViewClient()
+        binding.findMap.setBackgroundColor(Color.TRANSPARENT)
+        binding.findMap.loadDataWithBaseURL("https://unpkg.com/", html, "text/html", "utf-8", null)
+    }
+
+    private fun renderLocationHistory() {
+        val container = binding.locationHistoryContainer
+        container.removeAllViews()
+        val density = resources.displayMetrics.density
+        val locations = prefs.locations()
+        if (locations.isEmpty()) {
+            container.addView(
+                TextView(this).apply {
+                    text = "No saved places yet."
+                    setTextColor(ContextCompat.getColor(this@FindActivity, R.color.text_secondary))
+                    textSize = 13f
+                },
+            )
+            return
+        }
+        val timeFormat = SimpleDateFormat("h:mm a", Locale.getDefault())
+        val dateFormat = SimpleDateFormat("MMM d", Locale.getDefault())
+        val dayStamp = SimpleDateFormat("yyyyMMdd", Locale.US)
+        val today = dayStamp.format(Date())
+        val primary = ContextCompat.getColor(this, R.color.text_primary)
+        val divider = ContextCompat.getColor(this, R.color.divider)
+        locations.take(MAX_HISTORY_ITEMS).forEachIndexed { index, location ->
+            if (index > 0) {
+                container.addView(
+                    View(this).apply {
+                        layoutParams = LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT,
+                            1,
+                        ).apply {
+                            topMargin = (9 * density).toInt()
+                            bottomMargin = (9 * density).toInt()
                         }
-                    }
-                }
-            } catch (_: Exception) {
+                        setBackgroundColor(divider)
+                    },
+                )
             }
-        }.start()
+            val date = Date(location.time)
+            val day = if (dayStamp.format(date) == today) "Today" else dateFormat.format(date)
+            val place = location.place
+                ?: "%.4f, %.4f".format(Locale.US, location.latitude, location.longitude)
+            val row = TextView(this).apply {
+                text = "$day ${timeFormat.format(date)} · $place"
+                setTextColor(primary)
+                textSize = 13.5f
+                setPadding(0, (4 * density).toInt(), 0, (4 * density).toInt())
+                setOnClickListener {
+                    Haptics.tap(it)
+                    openMaps(location.latitude, location.longitude)
+                }
+            }
+            container.addView(row)
+        }
+    }
+
+    private fun confirmClearLocations() {
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Clear saved locations?")
+            .setMessage("This deletes the last seen place and location history for every pair.")
+            .setPositiveButton("Clear") { _, _ ->
+                prefs.clearAllLocations()
+                renderLastLocation()
+                renderLocationHistory()
+                Toast.makeText(this, "Saved locations cleared", Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun openMaps(latitude: Double, longitude: Double) {
+        val lat = String.format(Locale.US, "%.6f", latitude)
+        val lon = String.format(Locale.US, "%.6f", longitude)
+        try {
+            startActivity(
+                Intent(Intent.ACTION_VIEW, Uri.parse("geo:$lat,$lon?q=$lat,$lon(AirPods)"))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+        } catch (_: Exception) {
+            startActivity(
+                Intent(Intent.ACTION_VIEW, Uri.parse("https://maps.google.com/?q=$lat,$lon"))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+        }
     }
 
     private fun updateRingAvailability() {
         if (sound.isPlaying) return
-        val state = com.podpal.service.PodMonitorService.state.value
+        val state = PodMonitorService.state.value
         val model = com.podpal.core.PodModels.byId(state?.modelId ?: prefs.modelId)
         val btAudioReady = LoudSound.isBluetoothAudioConnected(this)
         val bothInClosedCase = state != null && state.leftInCase && state.rightInCase && state.lidOpen == false
@@ -216,10 +411,16 @@ class FindActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         stopSound()
+        handler.removeCallbacksAndMessages(null)
+        binding.findMap.destroy()
         super.onDestroy()
     }
 
     private companion object {
         const val MAX_RING_MS = 60_000L
+        const val TREND_WINDOW_MS = 6_000L
+        const val TREND_MIN_AGE_MS = 2_000L
+        const val TREND_DB = 2f
+        const val MAX_HISTORY_ITEMS = 8
     }
 }

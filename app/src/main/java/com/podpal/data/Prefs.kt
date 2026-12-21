@@ -4,6 +4,16 @@ import android.content.Context
 import android.content.SharedPreferences
 import com.podpal.core.PodModels
 import com.podpal.core.PodState
+import org.json.JSONArray
+import org.json.JSONObject
+
+/** A saved "last seen" place for one pair. */
+data class SavedLocation(
+    val time: Long,
+    val latitude: Double,
+    val longitude: Double,
+    val place: String? = null,
+)
 
 /** Small SharedPreferences wrapper: settings plus the last known readings. */
 class Prefs(context: Context) {
@@ -169,12 +179,14 @@ class Prefs(context: Context) {
         clearScopedKeys(usage, prefix)
     }
 
-    private fun deviceSp(): SharedPreferences {
-        val prefix = deviceScopePrefix(dataDeviceAddress())
+    private fun deviceSpFor(address: String?): SharedPreferences {
+        val prefix = deviceScopePrefix(address)
         if (prefix.isEmpty()) return sp
         if (DEVICE_KEYS.any { sp.contains(it) }) migrateLegacyKeys(sp, prefix, DEVICE_KEYS)
         return ScopedPrefs(sp, prefix)
     }
+
+    private fun deviceSp(): SharedPreferences = deviceSpFor(dataDeviceAddress())
 
     fun customNameFor(address: String?): String? {
         if (address.isNullOrBlank()) return null
@@ -204,23 +216,132 @@ class Prefs(context: Context) {
     fun lastColor(): Int = deviceSp().getInt(KEY_COLOR, -1)
     fun lastSeen(): Long = deviceSp().getLong(KEY_SEEN, 0L)
 
-    fun saveLocation(latitude: Double, longitude: Double, time: Long) {
-        sp.edit()
+    fun saveLocation(latitude: Double, longitude: Double, time: Long, place: String? = null) {
+        saveLocationFor(dataDeviceAddress(), latitude, longitude, time, place)
+    }
+
+    /** Saves one place under [address]'s scope and adds it to that pair's short history. */
+    fun saveLocationFor(address: String?, latitude: Double, longitude: Double, time: Long, place: String?) {
+        val scoped = deviceSpFor(address)
+        val history = readLocations(scoped).toMutableList()
+        val fresh = SavedLocation(time, latitude, longitude, place)
+        val last = history.lastOrNull()
+        val sameSpot = last != null &&
+            time - last.time < LOCATION_MERGE_MS &&
+            distanceMeters(last, fresh) < LOCATION_MERGE_METERS
+        if (sameSpot && last != null) {
+            history[history.lastIndex] = SavedLocation(
+                time = time,
+                latitude = latitude,
+                longitude = longitude,
+                place = place?.takeIf { it.isNotBlank() } ?: last.place,
+            )
+        } else {
+            history += fresh
+        }
+        val trimmed = history.takeLast(MAX_LOCATIONS)
+        val editor = scoped.edit()
             .putLong(KEY_LOC_LAT, java.lang.Double.doubleToRawLongBits(latitude))
             .putLong(KEY_LOC_LON, java.lang.Double.doubleToRawLongBits(longitude))
             .putLong(KEY_LOC_TIME, time)
-            .apply()
+            .putString(KEY_LOC_HISTORY, encodeLocations(trimmed))
+        if (place.isNullOrBlank()) editor.remove(KEY_LOC_PLACE) else editor.putString(KEY_LOC_PLACE, place)
+        editor.apply()
     }
 
-    fun lastLatitude(): Double = java.lang.Double.longBitsToDouble(sp.getLong(KEY_LOC_LAT, 0L))
-    fun lastLongitude(): Double = java.lang.Double.longBitsToDouble(sp.getLong(KEY_LOC_LON, 0L))
-    fun lastLocationTime(): Long = sp.getLong(KEY_LOC_TIME, 0L)
+    fun lastLatitude(): Double = java.lang.Double.longBitsToDouble(deviceSp().getLong(KEY_LOC_LAT, 0L))
+    fun lastLongitude(): Double = java.lang.Double.longBitsToDouble(deviceSp().getLong(KEY_LOC_LON, 0L))
+    fun lastLocationTime(): Long = deviceSp().getLong(KEY_LOC_TIME, 0L)
+    fun lastLocationPlace(): String? = deviceSp().getString(KEY_LOC_PLACE, null)?.takeIf { it.isNotBlank() }
 
-    private companion object {
-        val DEVICE_KEYS = setOf(
+    /** Recent places for the pair shown now, newest first. */
+    fun locations(): List<SavedLocation> = locationsFor(dataDeviceAddress())
+
+    /** Recent places for [address], newest first. */
+    fun locationsFor(address: String?): List<SavedLocation> =
+        readLocations(deviceSpFor(address)).asReversed()
+
+    /** Most recent place for [address], or null when none was saved. */
+    fun locationFor(address: String?): SavedLocation? = locationsFor(address).firstOrNull()
+
+    private fun readLocations(scoped: SharedPreferences): List<SavedLocation> {
+        val raw = scoped.getString(KEY_LOC_HISTORY, null)
+        if (!raw.isNullOrBlank()) {
+            try {
+                val array = JSONArray(raw)
+                val list = ArrayList<SavedLocation>(array.length())
+                for (i in 0 until array.length()) {
+                    val obj = array.optJSONObject(i) ?: continue
+                    val time = obj.optLong("t", 0L)
+                    if (time <= 0L) continue
+                    list += SavedLocation(
+                        time = time,
+                        latitude = obj.optDouble("lat", 0.0),
+                        longitude = obj.optDouble("lon", 0.0),
+                        place = if (obj.isNull("place")) null else obj.optString("place").takeIf { it.isNotBlank() },
+                    )
+                }
+                if (list.isNotEmpty()) return list
+            } catch (_: Exception) {
+            }
+        }
+        val time = scoped.getLong(KEY_LOC_TIME, 0L)
+        if (time <= 0L) return emptyList()
+        return listOf(
+            SavedLocation(
+                time = time,
+                latitude = java.lang.Double.longBitsToDouble(scoped.getLong(KEY_LOC_LAT, 0L)),
+                longitude = java.lang.Double.longBitsToDouble(scoped.getLong(KEY_LOC_LON, 0L)),
+                place = scoped.getString(KEY_LOC_PLACE, null)?.takeIf { it.isNotBlank() },
+            ),
+        )
+    }
+
+    private fun encodeLocations(locations: List<SavedLocation>): String {
+        val array = JSONArray()
+        for (loc in locations) {
+            array.put(
+                JSONObject()
+                    .put("t", loc.time)
+                    .put("lat", loc.latitude)
+                    .put("lon", loc.longitude)
+                    .put("place", loc.place ?: JSONObject.NULL),
+            )
+        }
+        return array.toString()
+    }
+
+    /** Deletes the last seen place and location history for every pair. */
+    fun clearAllLocations() {
+        val locationKeys = setOf(KEY_LOC_LAT, KEY_LOC_LON, KEY_LOC_TIME, KEY_LOC_PLACE, KEY_LOC_HISTORY)
+        val editor = sp.edit()
+        sp.all.keys.forEach { key ->
+            if (locationKeys.any { key == it || key.endsWith("_$it") }) editor.remove(key)
+        }
+        editor.apply()
+    }
+
+    companion object {
+        const val MAX_LOCATIONS = 10
+        private const val LOCATION_MERGE_MS = 10 * 60 * 1000L
+        private const val LOCATION_MERGE_METERS = 100.0
+
+        /** Great-circle distance between two saved places, in metres. */
+        fun distanceMeters(a: SavedLocation, b: SavedLocation): Double {
+            val r = 6_371_000.0
+            val dLat = Math.toRadians(b.latitude - a.latitude)
+            val dLon = Math.toRadians(b.longitude - a.longitude)
+            val s = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                Math.cos(Math.toRadians(a.latitude)) * Math.cos(Math.toRadians(b.latitude)) *
+                Math.sin(dLon / 2) * Math.sin(dLon / 2)
+            return 2 * r * Math.asin(kotlin.math.sqrt(s.coerceIn(0.0, 1.0)))
+        }
+
+        private val DEVICE_KEYS = setOf(
             KEY_NAME, KEY_LEFT, KEY_RIGHT, KEY_CASE,
             KEY_LEFT_CHG, KEY_RIGHT_CHG, KEY_CASE_CHG,
             KEY_WEARING, KEY_SEEN, KEY_COLOR,
+            KEY_LOC_LAT, KEY_LOC_LON, KEY_LOC_TIME,
         )
         const val KEY_LAST_CONNECTED = "last_connected_address"
         const val KEY_MONITORING = "monitoring"
@@ -253,9 +374,11 @@ class Prefs(context: Context) {
         const val KEY_CASE_CHG = "last_case_chg"
         const val KEY_WEARING = "last_wearing"
         const val KEY_SEEN = "last_seen"
-        const val KEY_LOC_LAT = "loc_lat"
-        const val KEY_LOC_LON = "loc_lon"
-        const val KEY_LOC_TIME = "loc_time"
+        private const val KEY_LOC_LAT = "loc_lat"
+        private const val KEY_LOC_LON = "loc_lon"
+        private const val KEY_LOC_TIME = "loc_time"
+        private const val KEY_LOC_PLACE = "loc_place"
+        private const val KEY_LOC_HISTORY = "loc_history"
         const val KEY_SCAN_VARIANT = "scan_variant"
         const val KEY_COLOR = "last_color"
     }
