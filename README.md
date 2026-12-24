@@ -14,7 +14,7 @@ Meet PodPal — a free, native Android companion that brings intelligent battery
 
 [Release notes](https://github.com/juug24btech22417-del/PodPal/releases/latest) · [Explore features](#designed-around-you) · [Installation](#installation) · [Report an issue](https://github.com/juug24btech22417-del/PodPal/issues)
 
-![Android](https://img.shields.io/badge/Android-10%2B-171717?style=flat-square&logo=android) ![Kotlin](https://img.shields.io/badge/Built_with-Kotlin-171717?style=flat-square&logo=kotlin) ![Free](https://img.shields.io/badge/Free-No_subscription-171717?style=flat-square)
+![Android](https://img.shields.io/badge/Android-10%2B-171717?style=flat-square&logo=android) ![Kotlin](https://img.shields.io/badge/Built_with-Kotlin-171717?style=flat-square&logo=kotlin) ![Free](https://img.shields.io/badge/Free-No_subscription-171717?style=flat-square) [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 
 <br>
 
@@ -213,10 +213,16 @@ Compatibility reports, bug fixes, Bluetooth research and design improvements are
 
 [Open an issue](https://github.com/juug24btech22417-del/PodPal/issues) · [View commit history](https://github.com/juug24btech22417-del/PodPal/commits/main/)
 
+## License
+
+Copyright (c) 2026 Dhruv Bijapur (original PodPal contributions).
+
+PodPal is distributed under the GNU General Public License v3.0; see [LICENSE](LICENSE). Third-party components retain their applicable licenses and copyright notices. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). No rights to third-party trademarks or product designs are granted.
+
 ## Credits
 
 - [CAPod](https://github.com/d4rken-org/capod) — AirPods communication research and inspiration.
-- [HiddenApiBypass](https://github.com/LSPosed/HiddenApiBypass) — Android hidden API compatibility techniques.
+- [HiddenApiBypass](https://github.com/LSPosed/AndroidHiddenApiBypass) — Android hidden API compatibility techniques.
 - Android and Kotlin developer communities.
 
 PodPal is an independent application and is not affiliated with, endorsed by or sponsored by Apple Inc. Apple, AirPods, AirPods Pro and AirPods Max are trademarks of Apple Inc.
