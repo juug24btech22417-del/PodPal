@@ -230,29 +230,20 @@ class SettingsActivity : AppCompatActivity() {
 
     private fun editName() {
         val current = prefs.displayName(PodMonitorService.state.value?.modelName)
-        val input = android.widget.EditText(this).apply {
-            setText(current)
-            setSelection(text.length)
-            hint = "AirPods name"
-            setSingleLine(true)
-            val pad = (20 * resources.displayMetrics.density).toInt()
-            setPadding(pad, pad / 2, pad, pad / 2)
-        }
-        MaterialAlertDialogBuilder(this)
-            .setTitle("AirPods Name")
-            .setView(input)
-            .setPositiveButton("Save") { _, _ ->
-                prefs.customName = input.text?.toString()
+        RenameSheet.show(
+            activity = this,
+            current = current,
+            onSave = { text ->
+                prefs.customName = text
                 binding.rowNameValue.text = prefs.displayName(PodMonitorService.state.value?.modelName)
                 PodWidgetProvider.refreshAll(this)
-            }
-            .setNeutralButton("Reset") { _, _ ->
+            },
+            onReset = {
                 prefs.customName = null
                 binding.rowNameValue.text = prefs.displayName(PodMonitorService.state.value?.modelName)
                 PodWidgetProvider.refreshAll(this)
-            }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
+            },
+        )
     }
 
     private fun pickModel() {
@@ -341,15 +332,16 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private fun confirmClearLocations() {
-        MaterialAlertDialogBuilder(this)
-            .setTitle("Clear saved locations?")
-            .setMessage("This deletes the last seen place and location history for every pair.")
-            .setPositiveButton("Clear") { _, _ ->
+        ConfirmSheet.show(
+            activity = this,
+            title = "Clear saved locations?",
+            message = "This deletes the last seen place and location history for every pair.",
+            confirmText = "Clear",
+            onConfirm = {
                 prefs.clearAllLocations()
                 android.widget.Toast.makeText(this, "Saved locations cleared", android.widget.Toast.LENGTH_SHORT).show()
-            }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
+            },
+        )
     }
 
     private fun openOverlaySettings() {

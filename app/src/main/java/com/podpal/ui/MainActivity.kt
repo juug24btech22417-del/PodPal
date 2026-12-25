@@ -584,34 +584,24 @@ class MainActivity : AppCompatActivity() {
 
     private fun showRenameDialog() {
         val current = prefs.displayName(PodMonitorService.state.value?.modelName)
-        val input = android.widget.EditText(this).apply {
-            setText(current)
-            setSelection(text.length)
-            hint = "AirPods name"
-            setSingleLine(true)
-            val pad = (20 * resources.displayMetrics.density).toInt()
-            setPadding(pad, pad / 2, pad, pad / 2)
-        }
-        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-            .setTitle("AirPods Name")
-            .setView(input)
-            .setPositiveButton("Save") { _, _ ->
-                val text = input.text?.toString()
+        RenameSheet.show(
+            activity = this,
+            current = current,
+            onSave = { text ->
                 val activeAddr = prefs.activeDeviceAddress
                 if (activeAddr != null) prefs.setCustomNameFor(activeAddr, text)
                 else prefs.customName = text
                 render(PodMonitorService.state.value)
                 com.podpal.ui.widget.PodWidgetProvider.refreshAll(this)
-            }
-            .setNeutralButton("Reset") { _, _ ->
+            },
+            onReset = {
                 val activeAddr = prefs.activeDeviceAddress
                 if (activeAddr != null) prefs.setCustomNameFor(activeAddr, null)
                 else prefs.customName = null
                 render(PodMonitorService.state.value)
                 com.podpal.ui.widget.PodWidgetProvider.refreshAll(this)
-            }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
+            },
+        )
     }
 
     // ─── RENDER ───────────────────────────────────────────────────────────────

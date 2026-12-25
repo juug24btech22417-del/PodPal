@@ -89,6 +89,11 @@
     <string name="stop_ringing">Stop ringing</string>
     <string name="open_in_maps">Open in Maps</string>
     <string name="save_this_location">Save this location</string>
+    <string name="rename_title">AirPods Name</string>
+    <string name="rename_subtitle">Shows on the main screen, notification and widget.</string>
+    <string name="rename_hint">AirPods name</string>
+    <string name="rename_save">Save</string>
+    <string name="rename_reset">Reset</string>
     <string name="location_saved">Location saved</string>
     <string name="location_save_failed">Could not get your location. Try again.</string>
     <string name="diag_scanning">Scan: running · %1$d packets · %2$d from Apple · %3$d AirPods status · %4$d decoded</string>
