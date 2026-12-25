@@ -31,6 +31,9 @@
     <string name="ring_stopped">Not ringing</string>
     <string name="no_location_yet">No location saved yet. PodPal records a place when your AirPods connect, move with you, or disconnect.</string>
     <string name="location_permission_needed">Allow location so PodPal can remember where your AirPods were left.</string>
+    <string name="location_off">Location is off on your phone. Turn on location so PodPal can save where your AirPods were last seen.</string>
+    <string name="turn_on_location">Turn on location</string>
+    <string name="allow_location">Allow location</string>
     <string name="last_seen_at">Last seen %1$s near %2$s</string>
     <string name="buds_not_visible">Not in range</string>
     <string name="buds_in_ear">In your ears</string>

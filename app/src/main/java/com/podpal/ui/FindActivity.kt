@@ -1,17 +1,20 @@
 package com.podpal.ui
 
+import android.Manifest
 import android.content.Intent
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.provider.Settings
 import android.text.format.DateUtils
 import android.view.View
 import android.webkit.WebViewClient
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
@@ -42,8 +45,18 @@ class FindActivity : AppCompatActivity() {
     private val stopRinging = Runnable { stopSound() }
 
     private var smoothedRssi: Float? = null
+    private var smoothedLeft: Float? = null
+    private var smoothedRight: Float? = null
     private val signalHistory = ArrayDeque<Pair<Long, Float>>()
     private var lastMapKey: String? = null
+    private var capturingLocation = false
+
+    private val locationPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) {
+        renderLastLocation()
+        maybeCaptureOnOpen()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -79,10 +92,23 @@ class FindActivity : AppCompatActivity() {
             val latitude = prefs.lastLatitude()
             val longitude = prefs.lastLongitude()
             if (latitude == 0.0 && longitude == 0.0) {
-                binding.findStatus.setText(R.string.no_location_yet)
+                renderLastLocation()
                 return@setOnClickListener
             }
             openMaps(latitude, longitude)
+        }
+
+        binding.btnEnableLocation.setOnClickListener {
+            Haptics.tap(it)
+            if (!LocationSaver.hasPermission(this)) {
+                locationPermissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+            } else {
+                try {
+                    startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
+                } catch (_: Exception) {
+                    Toast.makeText(this, R.string.location_off, Toast.LENGTH_LONG).show()
+                }
+            }
         }
 
         binding.btnClearLocations.setOnClickListener {
@@ -102,6 +128,9 @@ class FindActivity : AppCompatActivity() {
                 launch {
                     PodMonitorService.lastRssi.collect { renderSignal(it) }
                 }
+                launch {
+                    PodMonitorService.budSignals.collect { renderBudSignals(it) }
+                }
             }
         }
     }
@@ -110,9 +139,27 @@ class FindActivity : AppCompatActivity() {
         super.onResume()
         renderState(PodMonitorService.state.value)
         renderSignal(PodMonitorService.lastRssi.value)
+        renderBudSignals(PodMonitorService.budSignals.value)
         renderLastLocation()
         renderLocationHistory()
         updateRingAvailability()
+        maybeCaptureOnOpen()
+    }
+
+    /** Saves the current place now if location was just turned on, or the old place is stale. */
+    private fun maybeCaptureOnOpen() {
+        if (capturingLocation) return
+        if (!LocationSaver.canCapture(this)) return
+        if (PodMonitorService.state.value == null) return
+        val address = prefs.dataDeviceAddress() ?: return
+        val last = prefs.lastLocationTime()
+        if (last != 0L && System.currentTimeMillis() - last < LOCATION_FRESH_MS) return
+        capturingLocation = true
+        LocationSaver.capture(this, address, fresh = true) {
+            capturingLocation = false
+            renderLastLocation()
+            renderLocationHistory()
+        }
     }
 
     private fun renderState(state: PodState?) {
@@ -211,33 +258,61 @@ class FindActivity : AppCompatActivity() {
         }
     }
 
+    private fun renderBudSignals(signals: PodMonitorService.BudSignals) {
+        smoothedLeft = smoothSide(smoothedLeft, signals.left)
+        smoothedRight = smoothSide(smoothedRight, signals.right)
+        updateBudStatus()
+    }
+
+    private fun smoothSide(current: Float?, rssi: Int?): Float? {
+        if (rssi == null) return null
+        return current?.let { it * 0.65f + rssi * 0.35f } ?: rssi.toFloat()
+    }
+
     private fun updateBudStatus() {
         val state = PodMonitorService.state.value
-        val signal = smoothedRssi?.roundToInt()
-        binding.tvLeftBudStatus.text = budStatus(state, isLeft = true, signal = signal)
-        binding.tvRightBudStatus.text = budStatus(state, isLeft = false, signal = signal)
+        binding.tvLeftBudStatus.text = budStatus(state, isLeft = true, signal = smoothedLeft?.roundToInt())
+        binding.tvRightBudStatus.text = budStatus(state, isLeft = false, signal = smoothedRight?.roundToInt())
     }
 
     private fun budStatus(state: PodState?, isLeft: Boolean, signal: Int?): String {
         if (state == null) return "Not visible"
+        val battery = if (isLeft) state.left else state.right
         val inCase = if (isLeft) state.leftInCase else state.rightInCase
         val inEar = if (isLeft) state.leftInEar else state.rightInEar
-        val charging = (if (isLeft) state.left else state.right).charging
-        if (inCase) return if (charging) "In case · Charging" else "In case"
-        if (signal == null) return "Can't read this bud"
-        val distance = when {
-            signal >= -55 -> "Very close"
-            signal >= -70 -> "Near"
-            signal >= -83 -> "Medium"
-            else -> "Far"
+        val pct = battery.percent?.let { "$it%" }
+        if (inCase) {
+            return listOfNotNull("In case", "Charging".takeIf { battery.charging }, pct).joinToString(" · ")
         }
-        return (if (inEar) "In ear · " else "Out of case · ") + distance
+        val where = if (inEar) "In ear" else "Out of case"
+        if (signal != null) {
+            val distance = when {
+                signal >= -55 -> "Very close"
+                signal >= -70 -> "Near"
+                signal >= -83 -> "Medium"
+                else -> "Far"
+            }
+            return listOfNotNull(where, distance, pct).joinToString(" · ")
+        }
+        return listOfNotNull(where, pct, "No signal").joinToString(" · ")
     }
 
     private fun renderLastLocation() {
+        val hasPermission = LocationSaver.hasPermission(this)
+        val locationOn = hasPermission && LocationSaver.isLocationEnabled(this)
+        binding.btnEnableLocation.visibility = if (locationOn) View.GONE else View.VISIBLE
+        binding.btnEnableLocation.setText(
+            if (hasPermission) R.string.turn_on_location else R.string.allow_location,
+        )
         val time = prefs.lastLocationTime()
         if (time == 0L) {
-            binding.findStatus.setText(R.string.no_location_yet)
+            binding.findStatus.setText(
+                when {
+                    !hasPermission -> R.string.location_permission_needed
+                    !locationOn -> R.string.location_off
+                    else -> R.string.no_location_yet
+                },
+            )
             binding.btnMaps.isEnabled = false
             binding.findMap.visibility = View.GONE
             lastMapKey = null
@@ -422,5 +497,6 @@ class FindActivity : AppCompatActivity() {
         const val TREND_MIN_AGE_MS = 2_000L
         const val TREND_DB = 2f
         const val MAX_HISTORY_ITEMS = 8
+        const val LOCATION_FRESH_MS = 2 * 60 * 1000L
     }
 }

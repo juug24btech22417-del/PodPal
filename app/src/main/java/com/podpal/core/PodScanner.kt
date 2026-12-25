@@ -101,7 +101,6 @@ class PodScanner(
     /** When the current scan configuration was started. */
     @Volatile
     private var scanStartedAt = 0L
-    private var debugLogged = 0
 
     /** Counter snapshots taken when the live configuration was started. */
     private var cfgPackets = 0
@@ -212,15 +211,6 @@ class PodScanner(
         ScanStats.total.incrementAndGet()
 
         val blobs = appleDataBlobs(result)
-        if (blobs.isNotEmpty() && debugLogged < 30) {
-            debugLogged++
-            val rawHex = try {
-                result.scanRecord?.bytes?.joinToString(" ") { "%02X".format(it) }
-            } catch (e: Exception) {
-                null
-            }
-            Log.i(TAG, "APPLE rssi=${result.rssi} raw=$rawHex blobs=${blobs.size}")
-        }
         val messages = blobs.flatMap { AirPodsAdv.messages(it) }
 
         var firstType: Int? = null
@@ -381,7 +371,6 @@ class PodScanner(
             lastResultAt = now
             scanStartedAt = now
             ScanStats.config = variant.label
-            debugLogged = 0
             cfgPackets = ScanStats.total.get()
             cfgProximity = ScanStats.proximity.get()
             cfgDecoded = ScanStats.decoded.get()

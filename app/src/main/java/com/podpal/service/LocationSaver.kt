@@ -28,6 +28,24 @@ object LocationSaver {
         ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) ==
             PackageManager.PERMISSION_GRANTED
 
+    /** True when the phone's location switch is on. */
+    fun isLocationEnabled(context: Context): Boolean {
+        val manager = context.applicationContext.getSystemService(LocationManager::class.java)
+            ?: return false
+        return try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                manager.isLocationEnabled
+            } else {
+                manager.isProviderEnabled(LocationManager.GPS_PROVIDER) ||
+                    manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)
+            }
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    fun canCapture(context: Context): Boolean = hasPermission(context) && isLocationEnabled(context)
+
     /**
      * Saves the phone's current position for [address], or the active pair when
      * [address] is null. [fresh] asks Android for a new fix and falls back to the
@@ -39,7 +57,7 @@ object LocationSaver {
         fresh: Boolean = false,
         onSaved: ((SavedLocation?) -> Unit)? = null,
     ) {
-        if (!hasPermission(context)) {
+        if (!hasPermission(context) || !isLocationEnabled(context)) {
             onSaved?.invoke(null)
             return
         }

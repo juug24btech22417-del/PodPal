@@ -68,6 +68,19 @@
                     android:textColor="@color/text_secondary"
                     android:textSize="13sp" />
 
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnEnableLocation"
+                    style="@style/Widget.Material3.Button.TonalButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="46dp"
+                    android:layout_marginTop="12dp"
+                    android:text="@string/turn_on_location"
+                    android:textAllCaps="false"
+                    android:visibility="gone"
+                    app:backgroundTint="@color/apple_blue_tint"
+                    app:cornerRadius="14dp"
+                    android:textColor="@color/apple_blue" />
+
                 <android.webkit.WebView
                     android:id="@+id/findMap"
                     android:layout_width="match_parent"
@@ -378,7 +391,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:lineSpacingExtra="5dp"
-                    android:text="• Proximity Signal: The radar is still when no signal arrives. The signal shows when the AirPods broadcast near the phone, for example with the case lid open or a bud out of the case. Walk slowly and watch the trend. A stronger signal means you are getting closer. Walls and obstacles can affect the signal.\n• Each Bud: Shows where each bud is, when the app can read it. One shared signal cannot measure each bud separately.\n• Play Sound: Rings directly through the earbuds when at least one bud is out of the case and connected. (AirPods 1/2/3 &amp; Pro 1 cases have no speaker.)\n• Last seen &amp; Recent Places: Shows the last place your phone saw this pair, and a short list of older places. Tap a place to open it in Maps."
+                    android:text="• Proximity Signal: The radar is still when no signal arrives. The signal shows when the AirPods broadcast near the phone, for example with the case lid open or a bud out of the case. Walk slowly and watch the trend. A stronger signal means you are getting closer. Walls and obstacles can affect the signal.\n• Each Bud: Shows each bud's place and battery. A bud shows its distance only when that bud is sending the Bluetooth signal. Only one bud sends it at a time, so the other bud can show No signal.\n• Play Sound: Rings directly through the earbuds when at least one bud is out of the case and connected. (AirPods 1/2/3 &amp; Pro 1 cases have no speaker.)\n• Last seen &amp; Recent Places: Shows the last place your phone saw this pair, and a short list of older places. Tap a place to open it in Maps."
                     android:textColor="@color/text_secondary"
                     android:textSize="13sp" />
             </LinearLayout>

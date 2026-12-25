@@ -40,6 +40,8 @@ data class PodState(
     val rightPlacement: Placement = if (rightInEar) Placement.IN_EAR else Placement.OUTSIDE,
     val ancMode: AncMode = AncMode.OFF,
     val colorCode: Int = -1,
+    /** True when this BLE advertisement came from the case, not from a bud. */
+    val bleFromCase: Boolean = false,
 ) {
     val wearingAny: Boolean get() = leftInEar || rightInEar
 
@@ -288,6 +290,7 @@ object AirPodsAdv {
                 rssi = rssi,
                 updatedAt = now,
                 colorCode = colorCode,
+                bleFromCase = thisPodInCase || bothPodsInCase,
             ),
         )
     }

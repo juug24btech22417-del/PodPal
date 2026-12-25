@@ -67,6 +67,11 @@ class PodMonitorService : Service() {
     private var lastStaleSaveAt = 0L
     private var lastLocationCaptureAt = 0L
     private var lastRssiAt = 0L
+    private var leftRssiAt = 0L
+    private var rightRssiAt = 0L
+
+    /** Signal from each bud only, taken from the bud that sent the advertisement. */
+    data class BudSignals(val left: Int? = null, val right: Int? = null)
     private var lastInsertSpokenAt = 0L
     private var lastSpokenWarningAt = 0L
     private val alertTracker = BatteryAlertTracker(
@@ -253,6 +258,9 @@ class PodMonitorService : Service() {
             wasAnyCharging = false
             _lastRssi.value = null
             lastRssiAt = 0L
+            _budSignals.value = BudSignals()
+            leftRssiAt = 0L
+            rightRssiAt = 0L
             lastLocationCaptureAt = 0L
             lastLidOpen = null
             lastPopupAt = 0L
@@ -390,6 +398,16 @@ class PodMonitorService : Service() {
         if (incoming.rssi != 0) {
             _lastRssi.value = incoming.rssi
             lastRssiAt = state.updatedAt
+            // The bud that advertises is the primary one; the case advertises alone.
+            if (!incoming.bleFromCase) {
+                if (incoming.primaryIsLeft) {
+                    leftRssiAt = state.updatedAt
+                    _budSignals.value = _budSignals.value.copy(left = incoming.rssi)
+                } else {
+                    rightRssiAt = state.updatedAt
+                    _budSignals.value = _budSignals.value.copy(right = incoming.rssi)
+                }
+            }
         }
 
         // Keep each pair's graph, insights and last readings separate.
@@ -412,8 +430,13 @@ class PodMonitorService : Service() {
         val now = state.updatedAt
         if (!wasConnected) {
             wasConnected = true
-            lastLocationCaptureAt = now
-            prefs.lastConnectedAddress?.let { LocationSaver.capture(this, it) }
+            if (LocationSaver.canCapture(this)) {
+                lastLocationCaptureAt = now
+                prefs.lastConnectedAddress?.let { LocationSaver.capture(this, it) }
+            } else {
+                // Do not wait 5 minutes after location is switched on.
+                lastLocationCaptureAt = 0L
+            }
             usage.recordConnection(true, state.modelName)
             applyStemConfig()
             if (prefs.casePopup && now - lastPopupAt >= POPUP_COOLDOWN_MS) {
@@ -674,9 +697,21 @@ class PodMonitorService : Service() {
     private fun checkStale() {
         val now = System.currentTimeMillis()
         if (_lastRssi.value != null && now - lastRssiAt > RSSI_STALE_MS) _lastRssi.value = null
+        val buds = _budSignals.value
+        var nextBuds = buds
+        if (buds.left != null && now - leftRssiAt > RSSI_STALE_MS) {
+            nextBuds = nextBuds.copy(left = null)
+            leftRssiAt = 0L
+        }
+        if (buds.right != null && now - rightRssiAt > RSSI_STALE_MS) {
+            nextBuds = nextBuds.copy(right = null)
+            rightRssiAt = 0L
+        }
+        if (nextBuds != buds) _budSignals.value = nextBuds
         val address = prefs.lastConnectedAddress ?: prefs.activeDeviceAddress
         if (lastState != null && wasConnected && address != null &&
-            now - lastLocationCaptureAt >= LOCATION_REFRESH_MS
+            now - lastLocationCaptureAt >= LOCATION_REFRESH_MS &&
+            LocationSaver.canCapture(this)
         ) {
             lastLocationCaptureAt = now
             LocationSaver.capture(this, address)
@@ -705,6 +740,11 @@ class PodMonitorService : Service() {
         speaker?.shutdown()
         speaker = null
         _state.value = null
+        _lastRssi.value = null
+        _budSignals.value = BudSignals()
+        leftRssiAt = 0L
+        rightRssiAt = 0L
+        lastRssiAt = 0L
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
@@ -790,6 +830,9 @@ class PodMonitorService : Service() {
 
         private val _lastRssi = MutableStateFlow<Int?>(null)
         val lastRssi: StateFlow<Int?> = _lastRssi.asStateFlow()
+
+        private val _budSignals = MutableStateFlow(BudSignals())
+        val budSignals: StateFlow<BudSignals> = _budSignals.asStateFlow()
 
         private val _deviceInfo = MutableStateFlow<PodDeviceInfo?>(null)
         val deviceInfo: StateFlow<PodDeviceInfo?> = _deviceInfo.asStateFlow()
