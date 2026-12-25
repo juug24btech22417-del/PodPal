@@ -186,6 +186,7 @@ class SoundTestActivity : AppCompatActivity() {
         }
         val snackbar = Snackbar.make(binding.root, styled, Snackbar.LENGTH_SHORT)
         val view = snackbar.view
+        view.backgroundTintList = null
         view.background = ContextCompat.getDrawable(this, R.drawable.bg_status_toast)
         view.elevation = 10f * resources.displayMetrics.density
         val padH = (18 * resources.displayMetrics.density).toInt()
@@ -199,7 +200,7 @@ class SoundTestActivity : AppCompatActivity() {
         }
 
         view.findViewById<TextView>(com.google.android.material.R.id.snackbar_text)?.apply {
-            setTextColor(ContextCompat.getColor(this@SoundTestActivity, R.color.text_primary))
+            setTextColor(ContextCompat.getColor(this@SoundTestActivity, R.color.toast_text))
             textSize = 13.5f
             gravity = Gravity.CENTER
             textAlignment = View.TEXT_ALIGNMENT_CENTER

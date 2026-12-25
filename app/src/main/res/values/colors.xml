@@ -60,4 +60,9 @@
     <color name="button_start">#171716</color>
     <color name="button_end">#252524</color>
     <color name="disc">#E3E1DB</color>
+
+    <!-- Floating alert pill (inverted from theme surface) -->
+    <color name="toast_bg">#181817</color>
+    <color name="toast_text">#F4F3EF</color>
+    <color name="toast_stroke">#1FFFFFFF</color>
 </resources>
