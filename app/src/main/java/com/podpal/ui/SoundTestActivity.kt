@@ -3,8 +3,12 @@ package com.podpal.ui
 import android.animation.AnimatorSet
 import android.animation.ObjectAnimator
 import android.media.AudioAttributes
+import android.media.AudioDeviceCallback
+import android.media.AudioDeviceInfo
 import android.media.AudioFormat
+import android.media.AudioManager
 import android.media.AudioTrack
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -16,6 +20,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import com.google.android.material.snackbar.Snackbar
 import com.podpal.R
 import com.podpal.core.PodColors
 import com.podpal.core.PodModels
@@ -38,6 +43,7 @@ class SoundTestActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivitySoundTestBinding
     private lateinit var prefs: Prefs
+    private lateinit var audioManager: AudioManager
     private val handler = Handler(Looper.getMainLooper())
     private val iosSpring = PathInterpolator(0.22f, 1f, 0.36f, 1f)
 
@@ -47,6 +53,27 @@ class SoundTestActivity : AppCompatActivity() {
     private var activeTrack: AudioTrack? = null
     private var rippleAnim: AnimatorSet? = null
 
+    private val audioDeviceCallback = object : AudioDeviceCallback() {
+        override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>?) {
+            if (!playing && hasBluetoothAudioOutput()) {
+                runOnUiThread { showReadyState() }
+            }
+        }
+
+        override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>?) {
+            if (!hasBluetoothAudioOutput()) {
+                runOnUiThread {
+                    if (playing) {
+                        stopAudio()
+                        showNotConnectedError(showSnackbar = true, disconnectedMidTest = true)
+                    } else {
+                        showNotConnectedError(showSnackbar = false, disconnectedMidTest = false)
+                    }
+                }
+            }
+        }
+    }
+
     private enum class Channel { LEFT, RIGHT, BOTH }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -54,6 +81,7 @@ class SoundTestActivity : AppCompatActivity() {
         binding = ActivitySoundTestBinding.inflate(layoutInflater)
         setContentView(binding.root)
         prefs = Prefs(this)
+        audioManager = getSystemService(AudioManager::class.java)
 
         binding.toolbar.setNavigationOnClickListener {
             Haptics.tick(it)
@@ -84,6 +112,64 @@ class SoundTestActivity : AppCompatActivity() {
                 PodMonitorService.state.collect { renderSensorBadges(it) }
             }
         }
+
+        if (!hasBluetoothAudioOutput()) {
+            showNotConnectedError(showSnackbar = false, disconnectedMidTest = false)
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        audioManager.registerAudioDeviceCallback(audioDeviceCallback, handler)
+        if (!playing && !hasBluetoothAudioOutput()) {
+            showNotConnectedError(showSnackbar = false, disconnectedMidTest = false)
+        } else if (!playing && hasBluetoothAudioOutput()) {
+            showReadyState()
+        }
+    }
+
+    override fun onStop() {
+        audioManager.unregisterAudioDeviceCallback(audioDeviceCallback)
+        super.onStop()
+    }
+
+    private fun hasBluetoothAudioOutput(): Boolean {
+        val outputs = audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
+        return outputs.any { dev ->
+            dev.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP ||
+                (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && (
+                    dev.type == AudioDeviceInfo.TYPE_BLE_HEADSET ||
+                        dev.type == AudioDeviceInfo.TYPE_BLE_SPEAKER
+                    ))
+        }
+    }
+
+    private fun requireBluetoothAudio(): Boolean {
+        if (hasBluetoothAudioOutput()) return true
+        stopAudio()
+        showNotConnectedError(showSnackbar = true, disconnectedMidTest = false)
+        return false
+    }
+
+    private fun showReadyState() {
+        binding.tvTestState.setTextColor(ContextCompat.getColor(this, R.color.text_primary))
+        binding.tvTestState.text = "Ready to Test"
+        binding.tvTestSubtitle.text = "Put your AirPods in ear and tap a test below"
+    }
+
+    private fun showNotConnectedError(showSnackbar: Boolean, disconnectedMidTest: Boolean) {
+        val title = if (disconnectedMidTest) "AirPods Disconnected" else "AirPods Not Connected"
+        val message = if (disconnectedMidTest) {
+            "Audio test stopped because your AirPods disconnected."
+        } else {
+            "Connect your AirPods via Bluetooth to run this test. Sound will not play through your phone speaker."
+        }
+        binding.tvTestState.setTextColor(ContextCompat.getColor(this, R.color.apple_red))
+        binding.tvTestState.text = title
+        binding.tvTestSubtitle.text = message
+        if (showSnackbar) {
+            Snackbar.make(binding.root, "$title — connect AirPods via Bluetooth", Snackbar.LENGTH_SHORT).show()
+        }
     }
 
     private fun bindModelArtwork() {
@@ -106,6 +192,7 @@ class SoundTestActivity : AppCompatActivity() {
     }
 
     private fun startStereoSweep() {
+        if (!requireBluetoothAudio()) return
         stopAudio()
         playing = true
         binding.btnStopTest.isEnabled = true
@@ -153,6 +240,7 @@ class SoundTestActivity : AppCompatActivity() {
     }
 
     private fun startFitSweep() {
+        if (!requireBluetoothAudio()) return
         stopAudio()
         val st = PodMonitorService.state.value
         val model = PodModels.byId(st?.modelId ?: prefs.modelId)
@@ -231,6 +319,7 @@ class SoundTestActivity : AppCompatActivity() {
     }
 
     private fun startMeshCleanPulse() {
+        if (!requireBluetoothAudio()) return
         stopAudio()
         playing = true
         binding.fitResultRow.visibility = View.GONE
@@ -473,8 +562,7 @@ class SoundTestActivity : AppCompatActivity() {
         resetRipples()
         binding.pbTestProgress.visibility = View.GONE
         binding.btnStopTest.isEnabled = false
-        binding.tvTestState.text = "Ready to Test"
-        binding.tvTestSubtitle.text = "Put your AirPods in ear and tap a test below"
+        showReadyState()
     }
 
     override fun onPause() {
