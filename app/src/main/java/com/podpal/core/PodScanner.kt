@@ -431,9 +431,12 @@ class PodScanner(
     private fun settingsFor(variant: ScanVariant): ScanSettings {
         val builder = ScanSettings.Builder()
             .setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY)
-            // Anything above zero turns batching on, which delays the one packet
-            // that matters by seconds.
-            .setReportDelay(0)
+            // Batching is off for most variants so the one packet that matters
+            // arrives at once. The batched variants turn it on on purpose:
+            // Samsung's stack holds back some Apple status advertisements unless
+            // the controller is allowed to keep them in a batch (LibrePods uses
+            // 500 ms with the 07 19 filter for exactly this reason).
+            .setReportDelay(variant.reportDelayMs)
         if (variant.maxReports) {
             // The duplicate filter is what makes the controller report an
             // advertiser once and then stay quiet. Asking for every
@@ -621,6 +624,7 @@ class PodScanner(
         val legacyOnly: Boolean = false,
         val indirect: Boolean = false,
         val maxReports: Boolean = false,
+        val reportDelayMs: Long = 0L,
     )
 
     private companion object {
@@ -655,6 +659,25 @@ class PodScanner(
         const val STATUS_RECORD_BODY_LENGTH = 25
 
         val VARIANTS = listOf(
+            // The proven setup for this Samsung stack: an Apple-company controller
+            // filter with 500 ms batch delivery. Without batching, this phone drops
+            // the 0x07 AirPods status advertisement completely (0 packets), and
+            // the radar has no RSSI. Verified on the S24 Ultra: decodes 07 19 01
+            // every few seconds with batching on.
+            ScanVariant(
+                "Apple filter, 500 ms batches",
+                filter = FilterKind.APPLE_COMPANY,
+                maxReports = true,
+                reportDelayMs = 500L,
+            ),
+            // Same batching with the narrower 07 19 filter, kept for phones
+            // where the controller matches that pattern directly.
+            ScanVariant(
+                "proximity filter, 500 ms batches",
+                filter = FilterKind.PROXIMITY_STATUS,
+                maxReports = true,
+                reportDelayMs = 500L,
+            ),
             // Apple company filter with duplicate filtering off — receives every
             // Apple frame including multi-record blobs where 0x07 is not at offset 0.
             ScanVariant(

@@ -1,6 +1,7 @@
 package com.podpal.service
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
 import android.location.Address
@@ -51,6 +52,10 @@ object LocationSaver {
      * [address] is null. [fresh] asks Android for a new fix and falls back to the
      * last known place. [onSaved] runs on the main thread.
      */
+    // Lint cannot follow the hasPermission() helper, so the guard is invisible
+    // to it. Permission is checked above and every location call is wrapped in
+    // try/catch, so the access is safe.
+    @SuppressLint("MissingPermission")
     fun capture(
         context: Context,
         address: String? = null,

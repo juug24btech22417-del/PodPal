@@ -98,6 +98,26 @@ class FindActivity : AppCompatActivity() {
             openMaps(latitude, longitude)
         }
 
+        binding.btnSaveLocation.setOnClickListener {
+            Haptics.tap(it)
+            if (!LocationSaver.canCapture(this)) {
+                renderLastLocation()
+                return@setOnClickListener
+            }
+            val address = prefs.dataDeviceAddress() ?: return@setOnClickListener
+            binding.btnSaveLocation.isEnabled = false
+            LocationSaver.capture(this, address, fresh = true) { saved ->
+                binding.btnSaveLocation.isEnabled = true
+                renderLastLocation()
+                renderLocationHistory()
+                Toast.makeText(
+                    this,
+                    if (saved != null) R.string.location_saved else R.string.location_save_failed,
+                    Toast.LENGTH_SHORT,
+                ).show()
+            }
+        }
+
         binding.btnEnableLocation.setOnClickListener {
             Haptics.tap(it)
             if (!LocationSaver.hasPermission(this)) {
@@ -301,6 +321,7 @@ class FindActivity : AppCompatActivity() {
         val hasPermission = LocationSaver.hasPermission(this)
         val locationOn = hasPermission && LocationSaver.isLocationEnabled(this)
         binding.btnEnableLocation.visibility = if (locationOn) View.GONE else View.VISIBLE
+        binding.btnSaveLocation.visibility = if (locationOn) View.VISIBLE else View.GONE
         binding.btnEnableLocation.setText(
             if (hasPermission) R.string.turn_on_location else R.string.allow_location,
         )
