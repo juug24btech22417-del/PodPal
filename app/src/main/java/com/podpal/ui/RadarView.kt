@@ -9,13 +9,17 @@ import androidx.core.graphics.ColorUtils
 import com.podpal.R
 import kotlin.math.min
 
-/** RSSI changes pulse frequency only. Bluetooth strength cannot give a direction. */
+/** RSSI changes sweep speed, pulse rate and color only. Bluetooth strength cannot give a direction. */
 class RadarView(context: Context, attrs: AttributeSet?) : AmbientView(context, attrs) {
     var signal: Int? = null
         set(value) {
+            val wasLive = field != null
             field = value
+            if (wasLive != (value != null)) sync()
             invalidate()
         }
+
+    override fun shouldAnimate(): Boolean = signal != null
     private val logo = context.getDrawable(R.drawable.ic_stat_pod)?.mutate()?.apply {
         setTint(color(R.color.text_primary))
     }
@@ -35,16 +39,18 @@ class RadarView(context: Context, attrs: AttributeSet?) : AmbientView(context, a
             canvas.drawLine(0f, radius, 0f, radius * (if (it % 5 == 0) .92f else .97f), paint)
             canvas.rotate(6f)
         }
-        canvas.save()
-        canvas.rotate(phase * 115f)
-        paint.style = Paint.Style.FILL
-        paint.color = accent
-        paint.shader = sweep
-        canvas.drawCircle(0f, 0f, radius, paint)
-        paint.shader = null
-        canvas.drawLine(0f, 0f, radius, 0f, paint)
-        canvas.restore()
         signal?.let {
+            // Stronger signal sweeps faster and pulses faster.
+            val speed = 55f + it * 1.1f
+            canvas.save()
+            canvas.rotate(phase * speed)
+            paint.style = Paint.Style.FILL
+            paint.color = accent
+            paint.shader = sweep
+            canvas.drawCircle(0f, 0f, radius, paint)
+            paint.shader = null
+            canvas.drawLine(0f, 0f, radius, 0f, paint)
+            canvas.restore()
             val t = (phase / 6.2831855f * (3 + it / 14)) % 1f
             paint.style = Paint.Style.STROKE
             paint.strokeWidth = 2f * d

@@ -70,8 +70,10 @@ abstract class AmbientView(context: Context, attrs: AttributeSet?) : View(contex
         }
     }
 
-    private fun sync() {
-        if (visible && hasWindowFocus() && context.motionLevel() == 2) {
+    protected open fun shouldAnimate(): Boolean = true
+
+    protected fun sync() {
+        if (visible && hasWindowFocus() && context.motionLevel() == 2 && shouldAnimate()) {
             if (!loop.isStarted) loop.start()
         } else {
             loop.cancel()

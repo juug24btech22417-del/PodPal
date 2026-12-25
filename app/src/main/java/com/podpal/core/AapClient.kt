@@ -151,6 +151,10 @@ class AapClient(
                 // opens and is dropped again, so connect is pointless — ask the
                 // phone to bring the link up instead.
                 ScanStats.linkStatus = "paired but not connected to this phone"
+                // Clear previous-session readings so stale charging flags never leak into reconnect.
+                left = null
+                right = null
+                caseBattery = null
                 val now = System.currentTimeMillis()
                 if (now - lastConnectAsk > CONNECT_ASK_INTERVAL_MS) {
                     lastConnectAsk = now
@@ -424,14 +428,18 @@ class AapClient(
             // 127 is the fake reading the case sends after closing, 255 means
             // disconnected; neither is a real percentage.
             if (percent > 100) continue
-            // 0x04 is DISCONNECTED: when both buds are out of the case, the case reports
-            // percent=0 with chargingState=4. Skip ONLY if percent is also 0 (truly unknown).
-            // If percent > 0, the case is reporting real data even with buds outside.
-            // chargingState: 0x01=charging, 0x02=not-charging, 0x03=charging+full,
-            //                0x04=disconnected(buds), 0x05=charging+something
-            // The case itself can be charging (0x01/0x03/0x05) while buds are outside (0x04 applies to buds slot)
-            if (type == BATTERY_CASE && chargingState == 0x04 && percent == 0) continue
-            val charging = chargingState == 0x01 || chargingState == 0x03 || chargingState == 0x05
+            // AAP chargingState (verified against LibrePods / Apple AAP spec):
+            //   0x00 = unknown/normal
+            //   0x01 = actively charging
+            //   0x02 = discharging (not charging)
+            //   0x04 = disconnected (slot empty / case out of range)
+            if (chargingState == 0x04) continue
+            val isCharging = chargingState == 0x01
+            val charging = when (type) {
+                BATTERY_LEFT -> isCharging && leftPlacement != Placement.IN_EAR
+                BATTERY_RIGHT -> isCharging && rightPlacement != Placement.IN_EAR
+                else -> isCharging
+            }
             val battery = Battery(percent, charging)
             when (type) {
                 BATTERY_LEFT -> left = battery
@@ -488,6 +496,8 @@ class AapClient(
         rightPlacement = if (primaryIsLeft) rawSecondaryPlacement else rawPrimaryPlacement
         leftInEar = leftPlacement == Placement.IN_EAR
         rightInEar = rightPlacement == Placement.IN_EAR
+        if (leftInEar) left = left?.copy(charging = false)
+        if (rightInEar) right = right?.copy(charging = false)
     }
 
     private fun decodePlacement(wireValue: Int): Placement = when (wireValue) {

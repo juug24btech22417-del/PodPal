@@ -241,9 +241,13 @@ object AirPodsAdv {
         val secondaryCharging = flags and 0x20 != 0
         val caseCharging = flags and 0x40 != 0
 
-        val primaryBattery = Battery(percent(podByte and 0x0F), primaryCharging)
-        val secondaryBattery = Battery(percent((podByte shr 4) and 0x0F), secondaryCharging)
-        val caseBattery = Battery(percent(flags and 0x0F), caseCharging)
+        val primaryPct = percent(podByte and 0x0F)
+        val secondaryPct = percent((podByte shr 4) and 0x0F)
+        val casePct = percent(flags and 0x0F)
+
+        val primaryBattery = Battery(primaryPct, primaryPct != null && primaryCharging)
+        val secondaryBattery = Battery(secondaryPct, secondaryPct != null && secondaryCharging)
+        val caseBattery = Battery(casePct, casePct != null && caseCharging)
 
         val thisPodInCase = status and 0x40 != 0
         val onePodInCase = status and 0x10 != 0
@@ -257,6 +261,12 @@ object AirPodsAdv {
         val leftInEar = if (inEarFlipped) status and 0x08 != 0 else status and 0x02 != 0
         val rightInEar = if (inEarFlipped) status and 0x02 != 0 else status and 0x08 != 0
 
+        // A pod physically seated in the ear cannot be charging.
+        val rawLeft = if (primaryIsLeft) primaryBattery else secondaryBattery
+        val rawRight = if (primaryIsLeft) secondaryBattery else primaryBattery
+        val leftBattery = if (leftInEar) rawLeft.copy(charging = false) else rawLeft
+        val rightBattery = if (rightInEar) rawRight.copy(charging = false) else rawRight
+
         // The lid byte is only meaningful when the broadcasting pod is in the
         // case, or when both pods are. An out-of-case pod sends a stale lid
         // byte that reads as a permanently open lid (CAPod reports UNKNOWN).
@@ -267,8 +277,8 @@ object AirPodsAdv {
             PodState(
                 modelId = modelId,
                 modelName = PodModels.nameOf(modelId),
-                left = if (primaryIsLeft) primaryBattery else secondaryBattery,
-                right = if (primaryIsLeft) secondaryBattery else primaryBattery,
+                left = leftBattery,
+                right = rightBattery,
                 caseBattery = caseBattery,
                 primaryIsLeft = primaryIsLeft,
                 leftInEar = leftInEar,

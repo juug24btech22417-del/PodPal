@@ -66,6 +66,7 @@ class PodMonitorService : Service() {
     private var lastPopupAt = 0L
     private var lastStaleSaveAt = 0L
     private var lastLocationCaptureAt = 0L
+    private var lastRssiAt = 0L
     private var lastInsertSpokenAt = 0L
     private var lastSpokenWarningAt = 0L
     private val alertTracker = BatteryAlertTracker(
@@ -249,6 +250,9 @@ class PodMonitorService : Service() {
             val address = prefs.lastConnectedAddress ?: lastState?.address
             val deviceName = lastState?.modelName ?: prefs.lastName()
             wasConnected = false
+            wasAnyCharging = false
+            _lastRssi.value = null
+            lastRssiAt = 0L
             lastLocationCaptureAt = 0L
             lastLidOpen = null
             lastPopupAt = 0L
@@ -383,7 +387,10 @@ class PodMonitorService : Service() {
         val state = mergeStates(previous, incoming)
         lastState = state
         _state.value = state
-        if (incoming.rssi != 0) _lastRssi.value = incoming.rssi
+        if (incoming.rssi != 0) {
+            _lastRssi.value = incoming.rssi
+            lastRssiAt = state.updatedAt
+        }
 
         // Keep each pair's graph, insights and last readings separate.
         resolveConnectedAddress(incoming)?.let { prefs.lastConnectedAddress = it }
@@ -455,18 +462,23 @@ class PodMonitorService : Service() {
         val isBle = incoming.rssi != 0
         val prevRecent = (incoming.updatedAt - previous.updatedAt) < 120_000L
 
-        val left = when {
+        val rawLeft = when {
             incoming.left.percent == null && !incoming.left.charging && prevRecent -> previous.left
             isBle && prevRecent && previous.rssi == 0 && previous.left.percent != null -> previous.left
             else -> incoming.left
         }
-        val right = when {
+        val left = if (incoming.leftInEar) rawLeft.copy(charging = false) else rawLeft
+
+        val rawRight = when {
             incoming.right.percent == null && !incoming.right.charging && prevRecent -> previous.right
             isBle && prevRecent && previous.rssi == 0 && previous.right.percent != null -> previous.right
             else -> incoming.right
         }
+        val right = if (incoming.rightInEar) rawRight.copy(charging = false) else rawRight
+
         val caseBattery = when {
-            incoming.caseBattery.percent == null && !incoming.caseBattery.charging -> previous.caseBattery
+            incoming.caseBattery.percent == null && !incoming.caseBattery.charging ->
+                if (prevRecent) previous.caseBattery else previous.caseBattery.copy(charging = false)
             incoming.caseBattery.percent == null && previous.caseBattery.percent != null ->
                 incoming.caseBattery.copy(percent = previous.caseBattery.percent)
             else -> incoming.caseBattery
@@ -661,6 +673,7 @@ class PodMonitorService : Service() {
      */
     private fun checkStale() {
         val now = System.currentTimeMillis()
+        if (_lastRssi.value != null && now - lastRssiAt > RSSI_STALE_MS) _lastRssi.value = null
         val address = prefs.lastConnectedAddress ?: prefs.activeDeviceAddress
         if (lastState != null && wasConnected && address != null &&
             now - lastLocationCaptureAt >= LOCATION_REFRESH_MS
@@ -755,6 +768,7 @@ class PodMonitorService : Service() {
 
         const val EAR_DEBOUNCE_MS = 400L
         const val STALE_AFTER_MS = 120_000L
+        const val RSSI_STALE_MS = 15_000L
         const val LOCATION_REFRESH_MS = 5 * 60 * 1000L
         const val NEW_PLACE_METERS = 150.0
         const val POPUP_COOLDOWN_MS = 30_000L

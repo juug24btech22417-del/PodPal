@@ -134,7 +134,7 @@ class FindActivity : AppCompatActivity() {
     private fun renderSignal(rssi: Int?) {
         if (rssi == null || rssi == 0) {
             val connected = PodMonitorService.state.value != null
-            binding.tvSignalLabel.text = if (connected) "Connected (waiting for BLE RSSI)" else "Waiting for BLE signal…"
+            binding.tvSignalLabel.text = if (connected) "No proximity signal" else "No signal"
             binding.tvSignalDbm.text = "— dBm"
             binding.radar.signal = null
             binding.pbSignalStrength.setProgressCompat(0, true)
@@ -187,7 +187,7 @@ class FindActivity : AppCompatActivity() {
             !hasSignal -> {
                 binding.tvSignalTrend.text = "→ Waiting for signal"
                 binding.tvSignalTrend.setTextColor(secondary)
-                binding.tvWalkGuide.text = "Walk slowly and watch the signal."
+                binding.tvWalkGuide.text = "No Bluetooth signal is arriving. Open the case lid or take a bud out near the phone to read the signal."
                 binding.tvWalkGuide.setTextColor(secondary)
             }
             trend > 0 -> {

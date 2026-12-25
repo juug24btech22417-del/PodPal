@@ -179,7 +179,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
-                    android:text="Bluetooth signal cannot tell direction. Use the level and the trend as you walk."
+                    android:text="The radar moves only while the signal is read. Bluetooth signal cannot tell direction. Use the level and the trend as you walk."
                     android:textColor="@color/text_tertiary"
                     android:textSize="12sp" />
             </LinearLayout>
@@ -378,7 +378,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:lineSpacingExtra="5dp"
-                    android:text="• Proximity Signal: Walk slowly and watch the trend. A stronger signal means you are getting closer. Walls and obstacles can affect the signal.\n• Each Bud: Shows where each bud is, when the app can read it. One shared signal cannot measure each bud separately.\n• Play Sound: Rings directly through the earbuds when at least one bud is out of the case and connected. (AirPods 1/2/3 &amp; Pro 1 cases have no speaker.)\n• Last seen &amp; Recent Places: Shows the last place your phone saw this pair, and a short list of older places. Tap a place to open it in Maps."
+                    android:text="• Proximity Signal: The radar is still when no signal arrives. The signal shows when the AirPods broadcast near the phone, for example with the case lid open or a bud out of the case. Walk slowly and watch the trend. A stronger signal means you are getting closer. Walls and obstacles can affect the signal.\n• Each Bud: Shows where each bud is, when the app can read it. One shared signal cannot measure each bud separately.\n• Play Sound: Rings directly through the earbuds when at least one bud is out of the case and connected. (AirPods 1/2/3 &amp; Pro 1 cases have no speaker.)\n• Last seen &amp; Recent Places: Shows the last place your phone saw this pair, and a short list of older places. Tap a place to open it in Maps."
                     android:textColor="@color/text_secondary"
                     android:textSize="13sp" />
             </LinearLayout>

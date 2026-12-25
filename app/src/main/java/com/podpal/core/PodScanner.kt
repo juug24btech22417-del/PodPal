@@ -101,6 +101,7 @@ class PodScanner(
     /** When the current scan configuration was started. */
     @Volatile
     private var scanStartedAt = 0L
+    private var debugLogged = 0
 
     /** Counter snapshots taken when the live configuration was started. */
     private var cfgPackets = 0
@@ -163,10 +164,46 @@ class PodScanner(
         ScanStats.error = null
     }
 
-    private fun manufacturerData(result: ScanResult): ByteArray? = try {
-        result.scanRecord?.getManufacturerSpecificData(AirPodsAdv.APPLE_COMPANY_ID)
-    } catch (e: Exception) {
-        null
+    /**
+     * All Apple manufacturer-data payloads in this advertisement.
+     *
+     * AirPods put two Apple records in one broadcast (Find My 0x12 and status
+     * 0x07) as separate AD structures. ScanRecord.getManufacturerSpecificData()
+     * keeps only one of them, so walk the raw AD structures and take every
+     * company-0x004C payload.
+     */
+    private fun appleDataBlobs(result: ScanResult): List<ByteArray> {
+        val out = ArrayList<ByteArray>(2)
+        val raw = try {
+            result.scanRecord?.bytes
+        } catch (e: Exception) {
+            null
+        }
+        if (raw != null) {
+            var at = 0
+            while (at < raw.size) {
+                val len = raw[at].toInt() and 0xFF
+                if (len == 0) break
+                val end = at + 1 + len
+                if (end > raw.size) break
+                val type = raw[at + 1].toInt() and 0xFF
+                if (type == 0xFF && len >= 3) {
+                    val company = (raw[at + 2].toInt() and 0xFF) or
+                        ((raw[at + 3].toInt() and 0xFF) shl 8)
+                    if (company == AirPodsAdv.APPLE_COMPANY_ID) {
+                        out += raw.copyOfRange(at + 4, end)
+                    }
+                }
+                at = end
+            }
+        }
+        if (out.isEmpty()) {
+            try {
+                result.scanRecord?.getManufacturerSpecificData(AirPodsAdv.APPLE_COMPANY_ID)?.let { out += it }
+            } catch (_: Exception) {
+            }
+        }
+        return out
     }
 
     private fun handle(result: ScanResult) {
@@ -174,12 +211,22 @@ class PodScanner(
         lastResultAt = now
         ScanStats.total.incrementAndGet()
 
-        val data = manufacturerData(result)
-        val messages = AirPodsAdv.messages(data)
+        val blobs = appleDataBlobs(result)
+        if (blobs.isNotEmpty() && debugLogged < 30) {
+            debugLogged++
+            val rawHex = try {
+                result.scanRecord?.bytes?.joinToString(" ") { "%02X".format(it) }
+            } catch (e: Exception) {
+                null
+            }
+            Log.i(TAG, "APPLE rssi=${result.rssi} raw=$rawHex blobs=${blobs.size}")
+        }
+        val messages = blobs.flatMap { AirPodsAdv.messages(it) }
 
         var firstType: Int? = null
         var status: ByteArray? = null
         for (message in messages) {
+            if (message.isEmpty()) continue
             val type = message[0].toInt() and 0xFF
             if (firstType == null) firstType = type
             if (type == AirPodsAdv.TYPE_PROXIMITY && status == null) status = message
@@ -202,11 +249,14 @@ class PodScanner(
             ),
         )
 
-        if (data == null || firstType == null) return
+        if (messages.isEmpty() || firstType == null) return
 
-        val hex = data.joinToString(" ") { "%02X".format(it) }
+        val hexBlob = blobs.firstOrNull { blob ->
+            AirPodsAdv.messages(blob).any { it.isNotEmpty() && (it[0].toInt() and 0xFF) == AirPodsAdv.TYPE_PROXIMITY }
+        } ?: blobs.first()
+        val hex = hexBlob.joinToString(" ") { "%02X".format(it) }
         ScanStats.apple.incrementAndGet()
-        for (message in messages) ScanStats.countType(message[0].toInt() and 0xFF)
+        for (message in messages) if (message.isNotEmpty()) ScanStats.countType(message[0].toInt() and 0xFF)
         ScanStats.lastAppleHex = hex
         ScanStats.recordRaw(firstType, result.rssi, hex)
 
@@ -331,6 +381,7 @@ class PodScanner(
             lastResultAt = now
             scanStartedAt = now
             ScanStats.config = variant.label
+            debugLogged = 0
             cfgPackets = ScanStats.total.get()
             cfgProximity = ScanStats.proximity.get()
             cfgDecoded = ScanStats.decoded.get()

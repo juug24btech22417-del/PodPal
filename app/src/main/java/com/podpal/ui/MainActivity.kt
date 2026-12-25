@@ -693,7 +693,11 @@ class MainActivity : AppCompatActivity() {
         // ── SINGLE HEADSET (AirPods Max) ──
         if (isSingle) {
             val pct = state?.left?.percent ?: state?.right?.percent ?: prefs.lastLeft().takeIf { it >= 0 }
-            val chg = state?.left?.charging ?: state?.right?.charging ?: prefs.lastLeftCharging()
+            val chg = when {
+                state?.left?.percent != null || state?.left?.charging == true -> state.left.charging
+                state?.right?.percent != null || state?.right?.charging == true -> state.right.charging
+                else -> prefs.lastLeftCharging()
+            }
             binding.pbSingleBattery.show(pct, chg, binding.tvSinglePercent)
             binding.ivSingleBolt.visibility = if (chg && state != null) View.VISIBLE else View.GONE
             binding.tvSinglePercent.visibility = if (chg && state != null) View.INVISIBLE else View.VISIBLE
