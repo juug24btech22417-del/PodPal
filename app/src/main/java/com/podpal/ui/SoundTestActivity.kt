@@ -12,9 +12,15 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
+import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.view.animation.DecelerateInterpolator
 import android.view.animation.PathInterpolator
+import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
@@ -160,16 +166,46 @@ class SoundTestActivity : AppCompatActivity() {
     private fun showNotConnectedError(showSnackbar: Boolean, disconnectedMidTest: Boolean) {
         val title = if (disconnectedMidTest) "AirPods Disconnected" else "AirPods Not Connected"
         val message = if (disconnectedMidTest) {
-            "Audio test stopped because your AirPods disconnected."
+            "Test stopped because your AirPods disconnected"
         } else {
-            "Connect your AirPods via Bluetooth to run this test. Sound will not play through your phone speaker."
+            "Connect your AirPods via Bluetooth to run this test"
         }
         binding.tvTestState.setTextColor(ContextCompat.getColor(this, R.color.apple_red))
         binding.tvTestState.text = title
         binding.tvTestSubtitle.text = message
         if (showSnackbar) {
-            Snackbar.make(binding.root, "$title — connect AirPods via Bluetooth", Snackbar.LENGTH_SHORT).show()
+            showStyledAlert(if (disconnectedMidTest) "AirPods disconnected" else "Connect your AirPods via Bluetooth")
         }
+    }
+
+    private fun showStyledAlert(text: String) {
+        val dotColor = ContextCompat.getColor(this, R.color.apple_red)
+        val styled = SpannableStringBuilder("●  ").apply {
+            setSpan(ForegroundColorSpan(dotColor), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            append(text)
+        }
+        val snackbar = Snackbar.make(binding.root, styled, Snackbar.LENGTH_SHORT)
+        val view = snackbar.view
+        view.background = ContextCompat.getDrawable(this, R.drawable.bg_status_toast)
+        view.elevation = 10f * resources.displayMetrics.density
+        val padH = (18 * resources.displayMetrics.density).toInt()
+        val padV = (4 * resources.displayMetrics.density).toInt()
+        view.setPadding(padH, padV, padH, padV)
+
+        (view.layoutParams as? ViewGroup.MarginLayoutParams)?.let { lp ->
+            val margin = (20 * resources.displayMetrics.density).toInt()
+            lp.setMargins(margin, 0, margin, margin)
+            view.layoutParams = lp
+        }
+
+        view.findViewById<TextView>(com.google.android.material.R.id.snackbar_text)?.apply {
+            setTextColor(ContextCompat.getColor(this@SoundTestActivity, R.color.text_primary))
+            textSize = 13.5f
+            gravity = Gravity.CENTER
+            textAlignment = View.TEXT_ALIGNMENT_CENTER
+            fontFeatureSettings = "tnum"
+        }
+        snackbar.show()
     }
 
     private fun bindModelArtwork() {
