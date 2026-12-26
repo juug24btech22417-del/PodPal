@@ -141,6 +141,12 @@ class FindActivity : AppCompatActivity() {
             confirmClearLocations()
         }
 
+        binding.switchFindLeftBehind.isChecked = prefs.leftBehindAlert
+        binding.switchFindLeftBehind.setOnCheckedChangeListener { v, checked ->
+            prefs.leftBehindAlert = checked
+            Haptics.tick(v)
+        }
+
         if (!LocationSaver.hasPermission(this)) {
             binding.findStatus.setText(R.string.location_permission_needed)
         }
@@ -168,6 +174,7 @@ class FindActivity : AppCompatActivity() {
         renderLastLocation()
         renderLocationHistory()
         updateRingAvailability()
+        binding.switchFindLeftBehind.isChecked = prefs.leftBehindAlert
         maybeCaptureOnOpen()
     }
 

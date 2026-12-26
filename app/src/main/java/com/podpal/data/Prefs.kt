@@ -84,6 +84,11 @@ class Prefs(context: Context) {
         get() = sp.getBoolean(KEY_LOW_BATTERY, true)
         set(value) = sp.edit().putBoolean(KEY_LOW_BATTERY, value).apply()
 
+    /** Alert when the pods disconnect while they are out of the case. */
+    var leftBehindAlert: Boolean
+        get() = sp.getBoolean(KEY_LEFT_BEHIND, true)
+        set(value) = sp.edit().putBoolean(KEY_LEFT_BEHIND, value).apply()
+
     var lowBatteryThreshold: Int
         get() = sp.getInt(KEY_LOW_BATTERY_THRESHOLD, 20).coerceIn(10, 30)
         set(value) = sp.edit().putInt(KEY_LOW_BATTERY_THRESHOLD, value.coerceIn(10, 30)).apply()
@@ -359,6 +364,7 @@ class Prefs(context: Context) {
         const val KEY_POPUP = "case_popup"
         const val KEY_LOW_BATTERY = "low_battery"
         const val KEY_LOW_BATTERY_THRESHOLD = "low_battery_threshold"
+        const val KEY_LEFT_BEHIND = "left_behind_alert"
         const val KEY_ACTIVE_DEVICE = "active_device_address"
         const val KEY_PROFILE_NAME_PREFIX = "profile_name_"
         const val KEY_CASE_FULL = "case_full"

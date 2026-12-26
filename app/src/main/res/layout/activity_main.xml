@@ -780,6 +780,47 @@
         </LinearLayout>
 
         <LinearLayout
+            android:id="@+id/btnSleepTimer"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="?attr/selectableItemBackground"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="16dp"
+            android:paddingVertical="12dp">
+            <TextView
+                android:id="@+id/tvSleepBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp"
+                android:fontFamily="sans-serif-medium"
+                android:text="Off"
+                android:textColor="@color/text_secondary"
+                android:textSize="12sp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="sans-serif-medium"
+                android:text="@string/action_sleep"
+                android:textColor="@color/text_primary"
+                android:textSize="14sp" />
+
+            <ImageView
+                android:layout_width="26dp"
+                android:layout_height="26dp"
+                android:layout_marginStart="12dp"
+                android:background="@drawable/bg_ios_icon_badge"
+                android:backgroundTint="@color/apple_pill_bg"
+                android:contentDescription="@null"
+                android:padding="5dp"
+                android:src="@drawable/ic_moon"
+                app:tint="@color/badge_icon" />
+        </LinearLayout>
+
+        <LinearLayout
             android:id="@+id/btnAutoPauseCard"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"

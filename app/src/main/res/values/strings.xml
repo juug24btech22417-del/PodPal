@@ -138,6 +138,16 @@
     <string name="charging">Charging</string>
     <string name="action_find_my">Find My AirPods</string>
     <string name="action_find_my_sub">Play sound &amp; view last seen map</string>
+    <string name="action_sleep">Sleep Timer</string>
+    <string name="sleep_subtitle">Playback fades out over the last 30 seconds and then pauses.</string>
+    <string name="sleep_custom_hint">Custom minutes</string>
+    <string name="sleep_custom_set">Set</string>
+    <string name="action_wrapped">Pod Wrapped</string>
+    <string name="left_behind_switch">Left-behind alert</string>
+    <string name="left_behind_desc">Alert when earbuds disconnect out of the case, with the last saved place</string>
+    <string name="wrapped_title">Pod Wrapped</string>
+    <string name="wrapped_subtitle">Your last 7 days in sound</string>
+    <string name="wrapped_share">Share card</string>
     <string name="action_auto_pause">In-Ear Detection</string>
     <string name="action_auto_pause_sub">Auto pause when removed</string>
     <string name="action_settings">AirPods Settings</string>

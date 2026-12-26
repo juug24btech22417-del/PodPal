@@ -239,14 +239,14 @@ class Notifier(private val context: Context) {
         )
     }
 
-    /** Tells the user the pods disconnected at a place they were not seen before. */
+    /** Left-behind alert: the pods dropped while out of the case, with the last saved place. */
     fun showDisconnectLocation(location: SavedLocation, deviceName: String) {
         if (!canNotify()) return
         val where = location.place ?: "%.4f, %.4f".format(location.latitude, location.longitude)
-        val text = "$deviceName disconnected at $where. Tap to see the place in Find."
+        val text = "$deviceName disconnected away from the case. Last saved place: $where. Tap to open Find."
         val notification = NotificationCompat.Builder(context, CHANNEL_ALERTS)
             .setSmallIcon(R.drawable.ic_stat_pod)
-            .setContentTitle("AirPods left at a new place?")
+            .setContentTitle("Left-behind alert")
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setPriority(NotificationCompat.PRIORITY_HIGH)

@@ -63,6 +63,9 @@ class UsageTracker(context: Context) {
             .putInt(KEY_CONNECTIONS, 0)
             .putInt(KEY_CHARGES, 0)
             .putInt(KEY_DEEP_DROPS, 0)
+            .putLong(KEY_LONGEST_SESSION, 0L)
+            .putLong(KEY_CURRENT_SESSION, 0L)
+            .putLong(KEY_LAST_TICK, 0L)
             .remove(KEY_LAST_DEEP_DROP)
             .apply()
     }
@@ -76,6 +79,10 @@ class UsageTracker(context: Context) {
             connections = sp.getInt(KEY_CONNECTIONS, 0),
             chargeSessions = sp.getInt(KEY_CHARGES, 0),
             deepDrops = sp.getInt(KEY_DEEP_DROPS, 0),
+            longestSessionMs = maxOf(
+                sp.getLong(KEY_LONGEST_SESSION, 0L),
+                sp.getLong(KEY_CURRENT_SESSION, 0L),
+            ),
         )
         val list = dailyStats().filter { it.date != date }.toMutableList()
         list.add(entry)
@@ -98,7 +105,8 @@ class UsageTracker(context: Context) {
                     .put("i", d.interruptions)
                     .put("c", d.connections)
                     .put("g", d.chargeSessions)
-                    .put("x", d.deepDrops),
+                    .put("x", d.deepDrops)
+                    .put("s", d.longestSessionMs),
             )
         }
         sp.edit().putString(KEY_DAILY, arr.toString()).apply()
@@ -120,6 +128,7 @@ class UsageTracker(context: Context) {
                             connections = o.optInt("c", 0),
                             chargeSessions = o.optInt("g", 0),
                             deepDrops = o.optInt("x", 0),
+                            longestSessionMs = o.optLong("s", 0L),
                         ),
                     )
                 }
@@ -163,8 +172,19 @@ class UsageTracker(context: Context) {
     fun addPlaybackMs(deltaMs: Long) = synchronized(lock) {
         if (deltaMs <= 0 || deltaMs > 120_000L) return
         ensureToday()
+        val now = System.currentTimeMillis()
         val updated = sp.getLong(KEY_PLAYBACK_MS, 0L) + deltaMs
-        sp.edit().putLong(KEY_PLAYBACK_MS, updated).apply()
+        val lastTick = sp.getLong(KEY_LAST_TICK, 0L)
+        val continuous = lastTick > 0L && now - lastTick <= deltaMs + 60_000L
+        val sessionMs = if (continuous) sp.getLong(KEY_CURRENT_SESSION, 0L) + deltaMs else deltaMs
+        val editor = sp.edit()
+            .putLong(KEY_PLAYBACK_MS, updated)
+            .putLong(KEY_CURRENT_SESSION, sessionMs)
+            .putLong(KEY_LAST_TICK, now)
+        if (sessionMs > sp.getLong(KEY_LONGEST_SESSION, 0L)) {
+            editor.putLong(KEY_LONGEST_SESSION, sessionMs)
+        }
+        editor.apply()
     }
 
     fun recordConnection(connected: Boolean, detail: String) = synchronized(lock) {
@@ -695,7 +715,77 @@ class UsageTracker(context: Context) {
         val connections: Int,
         val chargeSessions: Int,
         val deepDrops: Int,
+        val longestSessionMs: Long = 0L,
     )
+
+    data class WeeklyWrapped(
+        val totalMs: Long,
+        val avgMs: Long,
+        val activeDays: Int,
+        val longestSessionMs: Long,
+        val chargeSessions: Int,
+        val chargeDays: Int,
+        val bestDayLabel: String,
+        val bestDayMs: Long,
+        val connections: Int,
+    )
+
+    /** Last 7 days of listening, longest session and charging habits. */
+    fun weeklyWrapped(): WeeklyWrapped {
+        ensureToday()
+        val archived = dailyStats().associateBy { it.date }
+        val today = DailyStat(
+            date = todayKey(),
+            playbackMs = playbackMsToday(),
+            interruptions = interruptionsToday(),
+            connections = connectionsToday(),
+            chargeSessions = sp.getInt(KEY_CHARGES, 0),
+            deepDrops = sp.getInt(KEY_DEEP_DROPS, 0),
+            longestSessionMs = maxOf(
+                sp.getLong(KEY_LONGEST_SESSION, 0L),
+                sp.getLong(KEY_CURRENT_SESSION, 0L),
+            ),
+        )
+        val dayFmt = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+        val nameFmt = SimpleDateFormat("EEE", Locale.US)
+        val cal = java.util.Calendar.getInstance()
+        var totalMs = 0L
+        var longest = 0L
+        var charges = 0
+        var chargeDays = 0
+        var activeDays = 0
+        var connections = 0
+        var bestLabel = "—"
+        var bestMs = 0L
+        for (back in 6 downTo 0) {
+            cal.time = Date()
+            cal.add(java.util.Calendar.DAY_OF_YEAR, -back)
+            val key = dayFmt.format(cal.time)
+            val stat = if (key == today.date) today else archived[key]
+            if (stat == null) continue
+            totalMs += stat.playbackMs
+            if (stat.longestSessionMs > longest) longest = stat.longestSessionMs
+            charges += stat.chargeSessions
+            if (stat.chargeSessions > 0) chargeDays++
+            connections += stat.connections
+            if (stat.playbackMs >= 60_000L) activeDays++
+            if (stat.playbackMs > bestMs) {
+                bestMs = stat.playbackMs
+                bestLabel = nameFmt.format(cal.time)
+            }
+        }
+        return WeeklyWrapped(
+            totalMs = totalMs,
+            avgMs = totalMs / 7,
+            activeDays = activeDays,
+            longestSessionMs = longest,
+            chargeSessions = charges,
+            chargeDays = chargeDays,
+            bestDayLabel = bestLabel,
+            bestDayMs = bestMs,
+            connections = connections,
+        )
+    }
 
     data class HealthBar(
         val label: String,
@@ -750,10 +840,14 @@ class UsageTracker(context: Context) {
         private const val KEY_CHARGES = "charge_sessions"
         private const val KEY_DEEP_DROPS = "deep_drops"
         private const val KEY_LAST_DEEP_DROP = "last_deep_drop"
+        private const val KEY_LONGEST_SESSION = "longest_session_ms"
+        private const val KEY_CURRENT_SESSION = "current_session_ms"
+        private const val KEY_LAST_TICK = "last_playback_tick"
         private val LEGACY_KEYS = setOf(
             KEY_DATE, KEY_PLAYBACK_MS, KEY_INTERRUPTIONS, KEY_CONNECTIONS,
             KEY_EVENTS, KEY_SAMPLES, KEY_DRIFT_HISTORY, KEY_DAILY,
             KEY_CHARGES, KEY_DEEP_DROPS, KEY_LAST_DEEP_DROP,
+            KEY_LONGEST_SESSION, KEY_CURRENT_SESSION, KEY_LAST_TICK,
         )
         private const val MAX_EVENTS = 30
         private const val MAX_SAMPLES = 120

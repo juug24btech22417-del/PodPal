@@ -104,6 +104,11 @@ class MainActivity : AppCompatActivity() {
                 PodMonitorService.state.collect { render(it) }
             }
         }
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                PodMonitorService.sleepRemainingMs.collect { updateSleepBadge(it) }
+            }
+        }
     }
 
     // ─── APPLE iOS PRESS & SPRING ANIMATIONS ──────────────────────────────────
@@ -166,6 +171,10 @@ class MainActivity : AppCompatActivity() {
         binding.btnSoundTest.springClick {
             closeFloatingMenu()
             startActivity(Intent(this, SoundTestActivity::class.java))
+        }
+        binding.btnSleepTimer.springClick {
+            closeFloatingMenu()
+            SleepSheet.show(this)
         }
         binding.btnDevices.springClick {
             closeFloatingMenu()
@@ -518,6 +527,18 @@ class MainActivity : AppCompatActivity() {
         binding.tvAutoPauseBadge.setTextColor(
             ContextCompat.getColor(this, if (on) R.color.apple_green else R.color.text_secondary),
         )
+    }
+
+    private fun updateSleepBadge(remainingMs: Long?) {
+        if (!::binding.isInitialized) return
+        if (remainingMs == null || remainingMs <= 0L) {
+            binding.tvSleepBadge.text = "Off"
+            binding.tvSleepBadge.setTextColor(ContextCompat.getColor(this, R.color.text_secondary))
+        } else {
+            val mins = ((remainingMs + 59_000L) / 60_000L).coerceAtLeast(1L)
+            binding.tvSleepBadge.text = "${mins}m"
+            binding.tvSleepBadge.setTextColor(ContextCompat.getColor(this, R.color.apple_green))
+        }
     }
 
     override fun onResume() {

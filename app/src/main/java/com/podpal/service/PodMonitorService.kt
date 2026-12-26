@@ -95,6 +95,80 @@ class PodMonitorService : Service() {
 
     private var wasPlayingAudio = false
 
+    // Sleep timer: fades the media volume over the last 30 seconds, then pauses.
+    private var sleepEndsAt = 0L
+    private var sleepFadeDurationMs = 30_000L
+    private var sleepSavedVolume = -1
+    private var sleepFading = false
+
+    private val sleepCheck = object : Runnable {
+        override fun run() {
+            if (sleepEndsAt <= 0L) return
+            val remaining = sleepEndsAt - System.currentTimeMillis()
+            if (remaining <= 0L) {
+                finishSleepTimer()
+                return
+            }
+            _sleepRemainingMs.value = remaining
+            val audio = getSystemService(android.media.AudioManager::class.java)
+            if (audio != null) {
+                val stream = android.media.AudioManager.STREAM_MUSIC
+                if (sleepSavedVolume < 0) sleepSavedVolume = audio.getStreamVolume(stream)
+                if (remaining <= sleepFadeDurationMs && sleepSavedVolume > 0) {
+                    val min = if (android.os.Build.VERSION.SDK_INT >= 28) {
+                        try { audio.getStreamMinVolume(stream) } catch (_: Exception) { 0 }
+                    } else 0
+                    val frac = (remaining.toFloat() / sleepFadeDurationMs).coerceIn(0f, 1f)
+                    val target = (sleepSavedVolume * frac).toInt().coerceIn(min, sleepSavedVolume)
+                    try {
+                        audio.setStreamVolume(stream, target, 0)
+                        sleepFading = true
+                    } catch (_: Exception) {
+                    }
+                }
+            }
+            handler.postDelayed(this, 500L)
+        }
+    }
+
+    private fun startSleepTimer(minutes: Int) {
+        cancelSleepTimer()
+        if (minutes <= 0) return
+        val total = minutes * 60_000L
+        sleepEndsAt = System.currentTimeMillis() + total
+        sleepFadeDurationMs = minOf(30_000L, total / 2)
+        _sleepRemainingMs.value = total
+        handler.removeCallbacks(sleepCheck)
+        handler.post(sleepCheck)
+    }
+
+    private fun cancelSleepTimer() {
+        handler.removeCallbacks(sleepCheck)
+        restoreSleepVolume()
+        sleepEndsAt = 0L
+        sleepSavedVolume = -1
+        sleepFading = false
+        _sleepRemainingMs.value = null
+    }
+
+    private fun finishSleepTimer() {
+        MediaKeys.pause(this)
+        restoreSleepVolume()
+        sleepEndsAt = 0L
+        sleepSavedVolume = -1
+        sleepFading = false
+        _sleepRemainingMs.value = null
+    }
+
+    private fun restoreSleepVolume() {
+        if (!sleepFading || sleepSavedVolume < 0) return
+        val audio = getSystemService(android.media.AudioManager::class.java) ?: return
+        try {
+            audio.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, sleepSavedVolume, 0)
+        } catch (_: Exception) {
+        }
+    }
+
     private fun tickPlayback(now: Long, st: PodState?) {
         val btAudio = LoudSound.isBluetoothAudioConnected(this)
         val inCase = st != null && st.leftInCase && st.rightInCase
@@ -264,14 +338,15 @@ class PodMonitorService : Service() {
             lastLocationCaptureAt = 0L
             lastLidOpen = null
             lastPopupAt = 0L
-            if (hadPods) {
+            // Left-behind alert: the pods dropped while out of the case.
+            val unexpected = hadPods && lastState?.anyInCase != true
+            if (unexpected && prefs.leftBehindAlert) {
                 val before = prefs.locationFor(address)
+                val name = prefs.customNameFor(address) ?: deviceName
                 LocationSaver.capture(this, address, fresh = true) { saved ->
-                    if (saved != null && isNewPlace(before, saved)) {
-                        notifier.showDisconnectLocation(
-                            saved,
-                            prefs.customNameFor(address) ?: deviceName,
-                        )
+                    val place = saved ?: before
+                    if (place != null) {
+                        notifier.showDisconnectLocation(place, name)
                     }
                 }
             }
@@ -285,6 +360,10 @@ class PodMonitorService : Service() {
     }
 
     override fun onDestroy() {
+        handler.removeCallbacks(sleepCheck)
+        restoreSleepVolume()
+        sleepEndsAt = 0L
+        _sleepRemainingMs.value = null
         instance = null
         running = false
         if (android.os.Build.VERSION.SDK_INT >= 31) {
@@ -730,6 +809,7 @@ class PodMonitorService : Service() {
         before == null || Prefs.distanceMeters(before, after) >= NEW_PLACE_METERS
 
     private fun shutdown() {
+        cancelSleepTimer()
         prefs.monitoring = false
         running = false
         handler.removeCallbacksAndMessages(null)
@@ -773,6 +853,16 @@ class PodMonitorService : Service() {
             svc.checkLowBattery(st)
             svc.checkCaseCharging(st)
         }
+
+        /** Sets a sleep timer in minutes. 0 turns it off. False when the service is not running. */
+        fun setSleepTimer(context: Context, minutes: Int): Boolean {
+            val svc = instance ?: return false
+            svc.startSleepTimer(minutes)
+            return true
+        }
+
+        val sleepRemainingMs: StateFlow<Long?>
+            get() = _sleepRemainingMs.asStateFlow()
 
         /**
          * Dual-Device Quick Switch: pulls classic A2DP + HFP audio back
@@ -836,6 +926,8 @@ class PodMonitorService : Service() {
 
         private val _deviceInfo = MutableStateFlow<PodDeviceInfo?>(null)
         val deviceInfo: StateFlow<PodDeviceInfo?> = _deviceInfo.asStateFlow()
+
+        private val _sleepRemainingMs = MutableStateFlow<Long?>(null)
 
         fun start(context: Context) {
             val intent = Intent(context, PodMonitorService::class.java).setAction(ACTION_START)

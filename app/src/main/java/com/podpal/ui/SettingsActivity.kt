@@ -26,6 +26,9 @@ class SettingsActivity : AppCompatActivity() {
         setContentView(binding.root)
         binding.sections.revealSections()
         prefs = Prefs(this)
+        if (ThemeRipple.hasPending()) {
+            binding.root.post { ThemeRipple.play(this) }
+        }
 
         binding.toolbar.setNavigationOnClickListener {
             Haptics.tick(it)
@@ -160,13 +163,58 @@ class SettingsActivity : AppCompatActivity() {
                 label.reveal(0, 5f)
             }
         }
-        binding.tvThemeSystem.setOnClickListener { Haptics.tick(it); selectTheme(Appearance.SYSTEM) }
-        binding.tvThemeLight.setOnClickListener { Haptics.tick(it); selectTheme(Appearance.LIGHT) }
-        binding.tvThemeDark.setOnClickListener { Haptics.tick(it); selectTheme(Appearance.DARK) }
+        attachThemePicker(binding.tvThemeSystem, Appearance.SYSTEM)
+        attachThemePicker(binding.tvThemeLight, Appearance.LIGHT)
+        attachThemePicker(binding.tvThemeDark, Appearance.DARK)
     }
 
-    private fun selectTheme(mode: Int) {
+    private var lastTouchX = 0f
+    private var lastTouchY = 0f
+
+    private fun attachThemePicker(view: android.view.View, mode: Int) {
+        view.setOnTouchListener { _, event ->
+            if (event.actionMasked == android.view.MotionEvent.ACTION_DOWN) {
+                lastTouchX = event.rawX
+                lastTouchY = event.rawY
+            }
+            false
+        }
+        view.setOnClickListener { v ->
+            Haptics.tick(v)
+            selectTheme(mode, v)
+        }
+    }
+
+    /** Theme change spreads as a circle from the finger, then applies the new mode. */
+    private fun selectTheme(mode: Int, source: android.view.View? = null) {
         if (prefs.themeMode == mode) return
+        val root = window.decorView as? android.view.ViewGroup
+        if (root == null || motionLevel() == 0) {
+            applyTheme(mode)
+            return
+        }
+        val loc = IntArray(2)
+        root.getLocationOnScreen(loc)
+        val fallbackX = source?.let { v ->
+            val p = IntArray(2)
+            v.getLocationOnScreen(p)
+            p[0] + v.width / 2f
+        } ?: (loc[0] + root.width / 2f)
+        val fallbackY = source?.let { v ->
+            val p = IntArray(2)
+            v.getLocationOnScreen(p)
+            p[1] + v.height / 2f
+        } ?: (loc[1] + root.height / 2f)
+        val touchX = if (lastTouchX > 0f) lastTouchX else fallbackX
+        val touchY = if (lastTouchY > 0f) lastTouchY else fallbackY
+        val cx = (touchX - loc[0]).coerceIn(0f, root.width.toFloat())
+        val cy = (touchY - loc[1]).coerceIn(0f, root.height.toFloat())
+        // Save the old screen first; the recreated activity reveals the new one in a circle.
+        ThemeRipple.capture(root, cx, cy)
+        applyTheme(mode)
+    }
+
+    private fun applyTheme(mode: Int) {
         prefs.themeMode = mode
         renderTheme()
         Appearance.apply(this, prefs)
