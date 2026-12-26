@@ -40,10 +40,6 @@ class InsightsActivity : AppCompatActivity() {
             Haptics.tick(it)
             finish()
         }
-        binding.wrappedCard.setOnClickListener {
-            Haptics.tap(it)
-            startActivity(android.content.Intent(this, WrappedActivity::class.java))
-        }
 
         binding.healthBars.onBarSelected = { bar ->
             val dayName = if (bar.isToday) "Today (${bar.dateText})" else bar.dateText
@@ -72,8 +68,6 @@ class InsightsActivity : AppCompatActivity() {
     }
 
     private fun render() {
-        val wrapped = usage.weeklyWrapped()
-        binding.tvWrappedSummary.text = "${UsageTracker.formatDuration(wrapped.totalMs)} in 7 days · Longest ${UsageTracker.formatDuration(wrapped.longestSessionMs)} · ${wrapped.chargeSessions} top-ups"
         binding.tvPlaybackToday.text = UsageTracker.formatDuration(usage.playbackMsToday())
         binding.tvInterruptionsToday.text = usage.interruptionsToday().toString()
         binding.tvConnectionsToday.text = usage.connectionsToday().toString()

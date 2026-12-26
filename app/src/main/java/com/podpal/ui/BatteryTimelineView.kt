@@ -52,7 +52,8 @@ class BatteryTimelineView @JvmOverloads constructor(
     private val gridPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = dp(1f)
-        pathEffect = DashPathEffect(floatArrayOf(dp(3f), dp(4f)), 0f)
+        // Clean hairline grid; no dots or dashes.
+        pathEffect = null
     }
     private val scrubPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
@@ -159,9 +160,9 @@ class BatteryTimelineView @JvmOverloads constructor(
         val primaryColor = ContextCompat.getColor(context, R.color.text_primary)
         val pillBgColor = ContextCompat.getColor(context, R.color.apple_pill_bg)
 
-        // Minimal horizontal dashed gridlines at 100%, 50%, 0%
+        // Clean horizontal gridlines at 100%, 50%, 0%
         gridPaint.color = gridColor
-        gridPaint.alpha = 180
+        gridPaint.alpha = 120
         textPaint.color = labelColor
         textPaint.textAlign = Paint.Align.RIGHT
         for (value in intArrayOf(100, 50, 0)) {
