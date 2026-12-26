@@ -27,6 +27,8 @@ object LocationSaver {
 
     fun hasPermission(context: Context): Boolean =
         ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) ==
+            PackageManager.PERMISSION_GRANTED ||
+            ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) ==
             PackageManager.PERMISSION_GRANTED
 
     /** True when the phone's location switch is on. */
@@ -95,7 +97,7 @@ object LocationSaver {
             }.start()
         }
 
-        if (!fresh || Build.VERSION.SDK_INT < 30) {
+        if (!fresh) {
             finish(lastKnown(manager))
             return
         }
@@ -114,33 +116,78 @@ object LocationSaver {
         }
 
         val signal = CancellationSignal()
+        val listeners = ArrayList<android.location.LocationListener>()
         var done = false
+        fun stop() {
+            signal.cancel()
+            listeners.forEach {
+                try {
+                    manager.removeUpdates(it)
+                } catch (_: Exception) {
+                }
+            }
+            listeners.clear()
+        }
         val timeout = Runnable {
             if (!done) {
                 done = true
-                signal.cancel()
+                stop()
                 finish(lastKnown(manager))
             }
         }
         main.postDelayed(timeout, FRESH_TIMEOUT_MS)
 
-        for (provider in providers) {
-            try {
-                manager.getCurrentLocation(
-                    provider,
-                    signal,
-                    ContextCompat.getMainExecutor(appContext),
-                ) { location ->
-                    if (location != null && !done) {
-                        done = true
-                        main.removeCallbacks(timeout)
-                        signal.cancel()
-                        finish(location)
+        if (Build.VERSION.SDK_INT >= 30) {
+            for (provider in providers) {
+                try {
+                    manager.getCurrentLocation(
+                        provider,
+                        signal,
+                        ContextCompat.getMainExecutor(appContext),
+                    ) { location ->
+                        if (location != null && !done) {
+                            done = true
+                            main.removeCallbacks(timeout)
+                            stop()
+                            finish(location)
+                        }
                     }
+                } catch (_: Exception) {
                 }
-            } catch (_: Exception) {
+            }
+        } else {
+            // Android 10 has no getCurrentLocation(); ask for one fresh fix instead.
+            for (provider in providers) {
+                try {
+                    val listener = object : android.location.LocationListener {
+                        override fun onLocationChanged(location: Location) {
+                            if (!done) {
+                                done = true
+                                main.removeCallbacks(timeout)
+                                stop()
+                                finish(location)
+                            }
+                        }
+                        override fun onStatusChanged(provider: String?, status: Int, extras: android.os.Bundle?) {}
+                        override fun onProviderEnabled(provider: String) {}
+                        override fun onProviderDisabled(provider: String) {}
+                    }
+                    listeners += listener
+                    requestSingleUpdate(manager, provider, listener)
+                } catch (_: Exception) {
+                }
             }
         }
+    }
+
+    @SuppressLint("MissingPermission")
+    @Suppress("DEPRECATION")
+    private fun requestSingleUpdate(
+        manager: LocationManager,
+        provider: String,
+        listener: android.location.LocationListener,
+    ) {
+        manager.requestSingleUpdate(provider, listener, Looper.getMainLooper())
     }
 
     /** Newest cached position across the phone's location providers. */

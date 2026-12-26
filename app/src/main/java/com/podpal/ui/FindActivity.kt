@@ -52,7 +52,7 @@ class FindActivity : AppCompatActivity() {
     private var capturingLocation = false
 
     private val locationPermissionLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestPermission(),
+        ActivityResultContracts.RequestMultiplePermissions(),
     ) {
         renderLastLocation()
         maybeCaptureOnOpen()
@@ -104,7 +104,7 @@ class FindActivity : AppCompatActivity() {
                 renderLastLocation()
                 return@setOnClickListener
             }
-            val address = prefs.dataDeviceAddress() ?: return@setOnClickListener
+            val address = prefs.dataDeviceAddress()
             binding.btnSaveLocation.isEnabled = false
             LocationSaver.capture(this, address, fresh = true) { saved ->
                 binding.btnSaveLocation.isEnabled = true
@@ -121,7 +121,12 @@ class FindActivity : AppCompatActivity() {
         binding.btnEnableLocation.setOnClickListener {
             Haptics.tap(it)
             if (!LocationSaver.hasPermission(this)) {
-                locationPermissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+                locationPermissionLauncher.launch(
+                    arrayOf(
+                        Manifest.permission.ACCESS_FINE_LOCATION,
+                        Manifest.permission.ACCESS_COARSE_LOCATION,
+                    ),
+                )
             } else {
                 try {
                     startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
@@ -171,7 +176,7 @@ class FindActivity : AppCompatActivity() {
         if (capturingLocation) return
         if (!LocationSaver.canCapture(this)) return
         if (PodMonitorService.state.value == null) return
-        val address = prefs.dataDeviceAddress() ?: return
+        val address = prefs.dataDeviceAddress()
         val last = prefs.lastLocationTime()
         if (last != 0L && System.currentTimeMillis() - last < LOCATION_FRESH_MS) return
         capturingLocation = true

@@ -295,7 +295,18 @@ class PodScanner(
         stopScan()
         ScanStats.running = false
         ScanStats.error = "scan failed, code $errorCode"
-        if (wanted) handler.postDelayed({ attemptStart() }, RETRY_MS)
+        if (wanted) handler.postDelayed({ if (wanted) nextVariant() }, RETRY_MS)
+    }
+
+    /** A configuration this phone rejects: stop retrying it and try the next one. */
+    private fun failVariant(reason: String) {
+        stopScan()
+        ScanStats.running = false
+        ScanStats.error = reason
+        Log.w(TAG, reason)
+        if (!wanted) return
+        handler.removeCallbacks(watchdog)
+        handler.postDelayed({ if (wanted) nextVariant() }, RETRY_MS)
     }
 
     @SuppressLint("MissingPermission")
@@ -383,9 +394,9 @@ class PodScanner(
         } catch (e: SecurityException) {
             fail("Nearby devices permission is not granted")
         } catch (e: IllegalStateException) {
-            fail("Bluetooth scanner is busy, retrying")
+            failVariant("Bluetooth scanner rejected this configuration")
         } catch (e: Exception) {
-            fail(e.message ?: "scan could not start")
+            failVariant(e.message ?: "scan could not start")
         }
     }
 
@@ -670,6 +681,9 @@ class PodScanner(
                 maxReports = true,
                 reportDelayMs = 500L,
             ),
+            // Plain open scan without controller filters: works on most phones
+            // that do not need the batched Apple-filter path above.
+            ScanVariant("plain open scan"),
             // Same batching with the narrower 07 19 filter, kept for phones
             // where the controller matches that pattern directly.
             ScanVariant(
@@ -685,8 +699,6 @@ class PodScanner(
                 filter = FilterKind.APPLE_COMPANY,
                 maxReports = true,
             ),
-            // Plain open scan without controller filters.
-            ScanVariant("plain open scan"),
             // Controller-matched 07 19 proximity filter.
             ScanVariant(
                 "proximity filter (controller), every advertisement",

@@ -379,7 +379,7 @@ class Prefs(context: Context) {
         private const val KEY_LOC_TIME = "loc_time"
         private const val KEY_LOC_PLACE = "loc_place"
         private const val KEY_LOC_HISTORY = "loc_history"
-        const val KEY_SCAN_VARIANT = "scan_variant_v2"
+        const val KEY_SCAN_VARIANT = "scan_variant_v3"
         const val KEY_COLOR = "last_color"
     }
 }

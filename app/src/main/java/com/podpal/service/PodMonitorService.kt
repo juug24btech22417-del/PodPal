@@ -264,7 +264,7 @@ class PodMonitorService : Service() {
             lastLocationCaptureAt = 0L
             lastLidOpen = null
             lastPopupAt = 0L
-            if (hadPods && !address.isNullOrBlank()) {
+            if (hadPods) {
                 val before = prefs.locationFor(address)
                 LocationSaver.capture(this, address, fresh = true) { saved ->
                     if (saved != null && isNewPlace(before, saved)) {
@@ -352,7 +352,7 @@ class PodMonitorService : Service() {
      */
     private fun resolveConnectedAddress(incoming: PodState): String? {
         if (incoming.rssi == 0 && incoming.address.isNotBlank()) return incoming.address
-        return if (!wasConnected) link?.bondedPods(prefs.activeDeviceAddress)?.address else null
+        return if (!wasConnected) link?.bondedAddress(prefs.activeDeviceAddress) else null
     }
 
     private fun onStemPress(pressType: Int, bud: Int) {
@@ -432,7 +432,7 @@ class PodMonitorService : Service() {
             wasConnected = true
             if (LocationSaver.canCapture(this)) {
                 lastLocationCaptureAt = now
-                prefs.lastConnectedAddress?.let { LocationSaver.capture(this, it) }
+                LocationSaver.capture(this, prefs.lastConnectedAddress ?: prefs.activeDeviceAddress)
             } else {
                 // Do not wait 5 minutes after location is switched on.
                 lastLocationCaptureAt = 0L
@@ -709,7 +709,7 @@ class PodMonitorService : Service() {
         }
         if (nextBuds != buds) _budSignals.value = nextBuds
         val address = prefs.lastConnectedAddress ?: prefs.activeDeviceAddress
-        if (lastState != null && wasConnected && address != null &&
+        if (lastState != null && wasConnected &&
             now - lastLocationCaptureAt >= LOCATION_REFRESH_MS &&
             LocationSaver.canCapture(this)
         ) {

@@ -125,6 +125,31 @@ class PodLink(context: Context) {
         return list.firstOrNull { isConnected(it) } ?: list.firstOrNull()
     }
 
+    /**
+     * Stable address for the pair seen over BLE. Prefers AirPods/Beats names,
+     * then falls back to any bonded device so a renamed pair still gets its
+     * location saved.
+     */
+    @SuppressLint("MissingPermission")
+    fun bondedAddress(preferredAddress: String? = null): String? {
+        val pods = allBondedPods()
+        if (pods.isNotEmpty()) {
+            if (!preferredAddress.isNullOrBlank()) {
+                pods.firstOrNull { it.address == preferredAddress }?.let { return it.address }
+            }
+            (pods.firstOrNull { isConnected(it) } ?: pods.firstOrNull())?.let { return it.address }
+        }
+        val bonded = try {
+            adapter?.bondedDevices
+        } catch (e: Exception) {
+            null
+        } ?: return null
+        if (!preferredAddress.isNullOrBlank()) {
+            bonded.firstOrNull { it.address == preferredAddress }?.let { return it.address }
+        }
+        return bonded.firstOrNull { isConnected(it) }?.address
+    }
+
     /** True only while the phone holds a classic link to this device. */
     @SuppressLint("MissingPermission")
     fun isConnected(device: BluetoothDevice): Boolean {

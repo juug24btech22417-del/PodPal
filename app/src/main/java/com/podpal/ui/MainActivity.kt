@@ -36,6 +36,7 @@ import com.podpal.data.BatteryHistory
 import com.podpal.data.Prefs
 import com.podpal.data.UsageTracker
 import com.podpal.databinding.ActivityMainBinding
+import com.podpal.service.LocationSaver
 import com.podpal.service.PodMonitorService
 import kotlinx.coroutines.launch
 
@@ -54,8 +55,8 @@ class MainActivity : AppCompatActivity() {
     private var menuOpen = false
 
     private val permissionLauncher =
-        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
-            if (result.values.all { it }) {
+        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+            if (missingPermissions().isEmpty()) {
                 startMonitoring()
             } else {
                 Toast.makeText(this, R.string.permissions_needed, Toast.LENGTH_LONG).show()
@@ -549,12 +550,22 @@ class MainActivity : AppCompatActivity() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             add(Manifest.permission.BLUETOOTH_SCAN); add(Manifest.permission.BLUETOOTH_CONNECT)
         }
+        // Android 12+ requires fine and coarse to be requested together, and
+        // approximate location is accepted so Find still works.
         add(Manifest.permission.ACCESS_FINE_LOCATION)
+        add(Manifest.permission.ACCESS_COARSE_LOCATION)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) add(Manifest.permission.POST_NOTIFICATIONS)
     }
 
-    private fun missingPermissions() = requiredPermissions().filter {
-        ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED
+    private fun missingPermissions(): List<String> {
+        val missing = requiredPermissions().filter {
+            ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED
+        }.toMutableList()
+        if (LocationSaver.hasPermission(this)) {
+            missing.remove(Manifest.permission.ACCESS_FINE_LOCATION)
+            missing.remove(Manifest.permission.ACCESS_COARSE_LOCATION)
+        }
+        return missing
     }
 
     private fun ensurePermissions() {
