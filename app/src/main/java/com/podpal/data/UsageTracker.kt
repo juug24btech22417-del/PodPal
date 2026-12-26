@@ -718,6 +718,13 @@ class UsageTracker(context: Context) {
         val longestSessionMs: Long = 0L,
     )
 
+    data class WrappedDay(
+        val label: String,
+        val playbackMs: Long,
+        val chargeSessions: Int,
+        val isToday: Boolean,
+    )
+
     data class WeeklyWrapped(
         val totalMs: Long,
         val avgMs: Long,
@@ -728,6 +735,7 @@ class UsageTracker(context: Context) {
         val bestDayLabel: String,
         val bestDayMs: Long,
         val connections: Int,
+        val days: List<WrappedDay>,
     )
 
     /** Last 7 days of listening, longest session and charging habits. */
@@ -757,11 +765,20 @@ class UsageTracker(context: Context) {
         var connections = 0
         var bestLabel = "—"
         var bestMs = 0L
+        val days = ArrayList<WrappedDay>(7)
         for (back in 6 downTo 0) {
             cal.time = Date()
             cal.add(java.util.Calendar.DAY_OF_YEAR, -back)
             val key = dayFmt.format(cal.time)
             val stat = if (key == today.date) today else archived[key]
+            val playbackMs = stat?.playbackMs ?: 0L
+            val chargeSessions = stat?.chargeSessions ?: 0
+            days += WrappedDay(
+                label = nameFmt.format(cal.time),
+                playbackMs = playbackMs,
+                chargeSessions = chargeSessions,
+                isToday = back == 0,
+            )
             if (stat == null) continue
             totalMs += stat.playbackMs
             if (stat.longestSessionMs > longest) longest = stat.longestSessionMs
@@ -784,6 +801,7 @@ class UsageTracker(context: Context) {
             bestDayLabel = bestLabel,
             bestDayMs = bestMs,
             connections = connections,
+            days = days,
         )
     }
 
