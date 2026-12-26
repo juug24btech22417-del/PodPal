@@ -36,6 +36,14 @@ class Prefs(context: Context) {
         get() = sp.getInt(KEY_THEME_MODE, 0)
         set(value) = sp.edit().putInt(KEY_THEME_MODE, value).apply()
 
+    /** ISO week key of the last weekly Pod Wrapped popup, so it shows once per week. */
+    var wrappedPopupShownWeek: String?
+        get() = sp.getString(KEY_WRAPPED_SHOWN_WEEK, null)?.takeIf { it.isNotBlank() }
+        set(value) {
+            if (value.isNullOrBlank()) sp.edit().remove(KEY_WRAPPED_SHOWN_WEEK).apply()
+            else sp.edit().putString(KEY_WRAPPED_SHOWN_WEEK, value).apply()
+        }
+
     /** 0 = minimal, 1 = transitions only, 2 = cinematic. */
     var motion: Int
         get() = sp.getInt("motion", 2)
@@ -386,6 +394,7 @@ class Prefs(context: Context) {
         private const val KEY_LOC_PLACE = "loc_place"
         private const val KEY_LOC_HISTORY = "loc_history"
         const val KEY_SCAN_VARIANT = "scan_variant_v3"
+        const val KEY_WRAPPED_SHOWN_WEEK = "wrapped_shown_week"
         const val KEY_COLOR = "last_color"
     }
 }

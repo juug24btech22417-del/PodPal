@@ -72,6 +72,10 @@ class WrappedActivity : AppCompatActivity() {
             Haptics.tick(it)
             shareCurrent()
         }
+
+        if (intent.getBooleanExtra(EXTRA_WEEKLY_POPUP, false)) {
+            binding.toolbar.title = "This week's Pod Wrapped"
+        }
     }
 
     private val dp: Float get() = resources.displayMetrics.density
@@ -404,5 +408,9 @@ class WrappedActivity : AppCompatActivity() {
         } catch (e: Exception) {
             Toast.makeText(this, "Could not create the card image", Toast.LENGTH_SHORT).show()
         }
+    }
+
+    companion object {
+        const val EXTRA_WEEKLY_POPUP = "weekly_wrapped_popup"
     }
 }

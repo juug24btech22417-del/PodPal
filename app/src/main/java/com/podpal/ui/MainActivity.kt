@@ -545,6 +545,17 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         updateAutoPauseBadge()
         render(PodMonitorService.state.value)
+        maybeShowWeeklyWrapped()
+    }
+
+    /** End-of-week popup: opens once on Sunday, then stays hidden until next Sunday. */
+    private fun maybeShowWeeklyWrapped() {
+        if (!WrappedSchedule.shouldShow(prefs)) return
+        WrappedSchedule.markShown(prefs)
+        startActivity(
+            Intent(this, WrappedActivity::class.java)
+                .putExtra(WrappedActivity.EXTRA_WEEKLY_POPUP, true),
+        )
     }
 
     private fun renderDiagnostics() {
