@@ -14,6 +14,8 @@ class WrappedScheduleTest {
         // 2026-12-26 is Saturday, 2026-12-27 is Sunday.
         assertFalse(WrappedSchedule.isPopupDay(LocalDate.of(2026, 12, 26)))
         assertTrue(WrappedSchedule.isPopupDay(LocalDate.of(2026, 12, 27)))
+        // The next day (Monday) the card is gone.
+        assertFalse(WrappedSchedule.isPopupDay(LocalDate.of(2026, 12, 28)))
         assertTrue(WrappedSchedule.shouldShow(null, LocalDate.of(2026, 12, 27)))
     }
 

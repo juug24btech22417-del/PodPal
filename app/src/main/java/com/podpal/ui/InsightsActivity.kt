@@ -41,6 +41,11 @@ class InsightsActivity : AppCompatActivity() {
             finish()
         }
 
+        binding.wrappedCard.setOnClickListener {
+            Haptics.tap(it)
+            startActivity(android.content.Intent(this, WrappedActivity::class.java))
+        }
+
         binding.healthBars.onBarSelected = { bar ->
             val dayName = if (bar.isToday) "Today (${bar.dateText})" else bar.dateText
             val dur = if (bar.ms > 0L) "${UsageTracker.formatDuration(bar.ms)} listening" else "No listening"
@@ -68,6 +73,13 @@ class InsightsActivity : AppCompatActivity() {
     }
 
     private fun render() {
+        // Pod Wrapped is available on Sunday only; it disappears from Monday on.
+        val wrappedDay = WrappedSchedule.isPopupDay()
+        binding.wrappedCard.visibility = if (wrappedDay) View.VISIBLE else View.GONE
+        if (wrappedDay) {
+            val wrapped = usage.weeklyWrapped()
+            binding.tvWrappedSummary.text = "${UsageTracker.formatDuration(wrapped.totalMs)} in 7 days · Longest ${UsageTracker.formatDuration(wrapped.longestSessionMs)} · ${wrapped.chargeSessions} top-ups"
+        }
         binding.tvPlaybackToday.text = UsageTracker.formatDuration(usage.playbackMsToday())
         binding.tvInterruptionsToday.text = usage.interruptionsToday().toString()
         binding.tvConnectionsToday.text = usage.connectionsToday().toString()
