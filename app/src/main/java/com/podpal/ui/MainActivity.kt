@@ -178,6 +178,9 @@ class MainActivity : AppCompatActivity() {
             closeFloatingMenu()
             SleepSheet.show(this)
         }
+        binding.sleepChip.springClick {
+            SleepSheet.show(this)
+        }
         binding.btnDevices.springClick {
             closeFloatingMenu()
             showDeviceProfileDialog()
@@ -536,16 +539,27 @@ class MainActivity : AppCompatActivity() {
         if (remainingMs == null || remainingMs <= 0L) {
             binding.tvSleepBadge.text = "Off"
             binding.tvSleepBadge.setTextColor(ContextCompat.getColor(this, R.color.text_secondary))
+            binding.sleepChip.visibility = View.GONE
         } else {
             val mins = ((remainingMs + 59_000L) / 60_000L).coerceAtLeast(1L)
             binding.tvSleepBadge.text = "${mins}m"
             binding.tvSleepBadge.setTextColor(ContextCompat.getColor(this, R.color.apple_green))
+            // Home screen chip: exact countdown, only while a timer is running.
+            val totalSec = ((remainingMs + 999L) / 1000L).coerceAtLeast(1L)
+            val h = totalSec / 3600L
+            val m = (totalSec % 3600L) / 60L
+            val s = totalSec % 60L
+            val time = if (h > 0L) "${h}h ${m}m" else "${m}m ${s}s"
+            binding.tvSleepChipTime.text = time
+            binding.sleepChip.contentDescription = "Sleep timer, $time left. Tap to change."
+            binding.sleepChip.visibility = View.VISIBLE
         }
     }
 
     override fun onResume() {
         super.onResume()
         updateAutoPauseBadge()
+        updateSleepBadge(PodMonitorService.sleepRemainingMs.value)
         render(PodMonitorService.state.value)
         maybeShowWeeklyWrapped()
     }
