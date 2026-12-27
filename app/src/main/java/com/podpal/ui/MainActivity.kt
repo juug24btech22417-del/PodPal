@@ -49,6 +49,8 @@ class MainActivity : AppCompatActivity() {
     private var currentAncMode: AncMode = AncMode.OFF
     private var connected = false
     private var presented = false
+    private var lastLeftInEar: Boolean? = null
+    private var lastRightInEar: Boolean? = null
     private val menuBack = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() = closeFloatingMenu()
     }
@@ -662,9 +664,27 @@ class MainActivity : AppCompatActivity() {
 
         val isSingle = model?.isSingleHeadset == true
         binding.product.root.configure(model, state?.colorCode?.takeIf { it >= 0 } ?: prefs.lastColor())
-        if (justConnected || !presented) {
+        val didPresent = justConnected || !presented
+        if (didPresent) {
             binding.product.root.present()
             presented = true
+        }
+        // Follow the ear sensors: a bud taken out goes into the case, a bud put in comes back out.
+        val leftEar = state?.leftInEar
+        val rightEar = state?.rightInEar
+        if (leftEar != null && rightEar != null) {
+            val prevLeft = lastLeftInEar
+            val prevRight = lastRightInEar
+            if (!didPresent && prevLeft != null && prevRight != null &&
+                (prevLeft != leftEar || prevRight != rightEar)
+            ) {
+                binding.product.root.setInEar(leftEar, rightEar)
+            }
+            lastLeftInEar = leftEar
+            lastRightInEar = rightEar
+        } else {
+            lastLeftInEar = null
+            lastRightInEar = null
         }
         binding.singleHeadsetLayout.visibility = if (isSingle) View.VISIBLE else View.GONE
         binding.dualPodLayout.visibility = if (isSingle) View.GONE else View.VISIBLE

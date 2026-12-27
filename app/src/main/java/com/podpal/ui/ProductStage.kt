@@ -24,7 +24,12 @@ import kotlin.math.abs
 import kotlin.math.min
 import kotlin.math.sin
 
-/** A draggable product viewer. The artwork moves independently of the real lid and audio state. */
+/**
+ * A draggable product viewer. The artwork moves independently of the real lid and audio state.
+ *
+ * Each pod has its own position (0 = out of the case, 1 = inside the case). Manual tap/slide
+ * moves both together. Real ear changes move one pod: out of ear -> into case, in ear -> out.
+ */
 class ProductStage(context: Context, attrs: AttributeSet?) : FrameLayout(context, attrs) {
     private val d = resources.displayMetrics.density
     private val leftPod by lazy { findViewById<ImageView>(R.id.ivLeftPod) }
@@ -37,10 +42,13 @@ class ProductStage(context: Context, attrs: AttributeSet?) : FrameLayout(context
         Color.TRANSPARENT, Shader.TileMode.CLAMP)
     private val shadow = RadialGradient(0f, 0f, 1f, ColorUtils.setAlphaComponent(context.getColor(R.color.text_primary), 42), 0, Shader.TileMode.CLAMP)
     private var phase = 0f
-    private var position = 0f
+    private var leftT = 0f
+    private var rightT = 0f
     private var spread = 0f
-    private var docked = false
-    private var move: ValueAnimator? = null
+    private val docked: Boolean get() = leftT > .5f && rightT > .5f
+    private val position: Float get() = maxOf(leftT, rightT)
+    private var moveLeft: ValueAnimator? = null
+    private var moveRight: ValueAnimator? = null
     private var impulse: ValueAnimator? = null
     private var active = false
     private val drift = ValueAnimator.ofFloat(0f, 6.2831855f).apply {
@@ -59,9 +67,9 @@ class ProductStage(context: Context, attrs: AttributeSet?) : FrameLayout(context
 
     fun configure(model: PodModel?, color: Int = -1) {
         if (model?.id == lastModelId && lastColor == color) return
-        move?.cancel()
-        position = 0f
-        docked = false
+        cancelMoves()
+        leftT = 0f
+        rightT = 0f
         lastModelId = model?.id
         lastColor = color
         val single = model?.isSingleHeadset == true
@@ -94,14 +102,24 @@ class ProductStage(context: Context, attrs: AttributeSet?) : FrameLayout(context
             return
         }
         if (context.motionLevel() != 2) return
-        position = 1f
+        leftT = 1f
+        rightT = 1f
         settle(false, true)
+    }
+
+    /**
+     * Follow the real ear sensors for each pod on its own.
+     * A bud taken out of the ear goes into the case; a bud put back in the ear comes out.
+     */
+    fun setInEar(leftInEar: Boolean, rightInEar: Boolean) {
+        if (headset.visibility == VISIBLE || !isLaidOut) return
+        animatePod(isLeft = true, dest = if (leftInEar) 0f else 1f)
+        animatePod(isLeft = false, dest = if (rightInEar) 0f else 1f)
     }
 
     /** Crossing the case rim changes which part of the earbud is occluded. */
     private fun pose() {
         if (width <= 0) return
-        val t = position
         val driftY = sin(phase) * d * 2.4f
         val unit = min(width / 365f, d)
         if (headset.visibility == VISIBLE) {
@@ -109,13 +127,17 @@ class ProductStage(context: Context, attrs: AttributeSet?) : FrameLayout(context
             headset.rotation = sin(phase) * 3f
             headset.rotationY = sin(phase) * 12f + spread * 23f
         } else {
-            fun place(pod: View, side: Int) {
+            val caseT = maxOf(leftT, rightT)
+            val split = abs(leftT - rightT)
+            fun place(pod: View, side: Int, t: Float) {
                 // Stagger the release, lift past the rim, then arc apart and settle upright.
                 val lift = sin(t * Math.PI).toFloat()
                 val flight = t + side * .07f * lift
                 val arc = sin(flight * Math.PI).toFloat()
                 val distance = (if (classic) 34f else 43f) + spread * 7f
-                pod.translationX = side * ((1f - flight) * distance + 38f * flight + arc * 17f) * unit
+                // When one bud stays in the case, move the other bud clear of the open case.
+                val clear = split * (1f - t) * 24f
+                pod.translationX = side * ((1f - flight) * distance + 38f * flight + arc * 17f + clear) * unit
                 pod.translationY = -6f * d + side * driftY * (1 - flight) - arc * 46f * unit
                 pod.rotation = 17f * arc + spread * 6f
                 val size = (1f - flight * .24f) * unit / d
@@ -123,12 +145,12 @@ class ProductStage(context: Context, attrs: AttributeSet?) : FrameLayout(context
                 pod.scaleX = size
                 pod.scaleY = size
             }
-            place(leftPod, -1)
-            place(rightPod, 1)
+            place(leftPod, -1, leftT)
+            place(rightPod, 1, rightT)
             case.scaleX = unit / d
             case.scaleY = unit / d
-            case.translationY = (1f - t) * height * .72f + 6f * d
-            case.alpha = (t * 2.4f).coerceIn(0f, 1f)
+            case.translationY = (1f - caseT) * height * .72f + 6f * d
+            case.alpha = (caseT * 2.4f).coerceIn(0f, 1f)
         }
         invalidate()
     }
@@ -152,13 +174,15 @@ class ProductStage(context: Context, attrs: AttributeSet?) : FrameLayout(context
         if (single) {
             ellipse(canvas, cx, height - 14 * d, 98 * d, 9 * d, shadow, 145)
         } else {
-            val opacity = ((1f - position) * 128).toInt().coerceIn(0, 128)
-            fun castShadow(pod: View) {
+            val caseT = maxOf(leftT, rightT)
+            val caseHidden = ((1f - caseT) * 128).toInt().coerceIn(0, 128)
+            fun castShadow(pod: View, t: Float) {
+                val opacity = ((1f - t) * 128).toInt().coerceIn(0, 128)
                 ellipse(canvas, cx + pod.translationX, cy + 60 * d, 33 * d, 5 * d, shadow, opacity)
             }
-            castShadow(leftPod)
-            castShadow(rightPod)
-            ellipse(canvas, cx, height - 39 * d, 95 * d, 12 * d, shadow, 130 - opacity)
+            castShadow(leftPod, leftT)
+            castShadow(rightPod, rightT)
+            ellipse(canvas, cx, height - 39 * d, 95 * d, 12 * d, shadow, 130 - caseHidden)
         }
         super.dispatchDraw(canvas)
         if (single) return
@@ -171,7 +195,7 @@ class ProductStage(context: Context, attrs: AttributeSet?) : FrameLayout(context
             case.draw(canvas)
             canvas.restore()
         }
-        val progress = position.coerceIn(0f, 1f)
+        val progress = ((leftT + rightT) / 2f).coerceIn(0f, 1f)
         val y = height - d * 9f
         val strength = sin(progress * Math.PI).toFloat()
         paint.color = context.getColor(R.color.ring_track)
@@ -183,24 +207,71 @@ class ProductStage(context: Context, attrs: AttributeSet?) : FrameLayout(context
         canvas.drawRoundRect(x, y, x + 17*d, y + 3*d, 2*d, 2*d, paint)
     }
 
+    private fun cancelMoves() {
+        moveLeft?.cancel()
+        moveRight?.cancel()
+        moveLeft = null
+        moveRight = null
+    }
+
+    /** Move both buds together (tap, slide and app-open presentation). */
     private fun settle(toCase: Boolean, opening: Boolean = false) {
-        move?.cancel()
-        docked = toCase
+        cancelMoves()
         contentDescription = context.getString(if (toCase) R.string.view_pair else R.string.view_case)
         val dest = if (toCase) 1f else 0f
         val motion = context.motionLevel()
         if (motion == 0) {
-            position = dest
+            leftT = dest
+            rightT = dest
             pose()
             return
         }
-        move = ValueAnimator.ofFloat(position, dest).apply {
-            if (opening) startDelay = 250
-            duration = if (motion == 2) 940 else 370
-            interpolator = PathInterpolator(.24f, .05f, .18f, if (motion == 2) 1.07f else 1f)
-            addUpdateListener { position = it.animatedValue as Float; pose() }
+        val delay = if (opening) 250L else 0L
+        val animDuration = if (motion == 2) 940L else 370L
+        val animInterpolator = PathInterpolator(.24f, .05f, .18f, if (motion == 2) 1.07f else 1f)
+
+        fun animate(isLeft: Boolean, from: Float): ValueAnimator =
+            ValueAnimator.ofFloat(from, dest).apply {
+                startDelay = delay
+                duration = animDuration
+                interpolator = animInterpolator
+                addUpdateListener {
+                    val v = it.animatedValue as Float
+                    if (isLeft) leftT = v else rightT = v
+                    pose()
+                }
+                start()
+            }
+
+        moveLeft = animate(true, leftT)
+        moveRight = animate(false, rightT)
+    }
+
+    /** Move one bud between its "out" and "in case" positions. */
+    private fun animatePod(isLeft: Boolean, dest: Float) {
+        val current = if (isLeft) leftT else rightT
+        if (abs(current - dest) < 0.002f) return
+        if (isLeft) moveLeft?.cancel() else moveRight?.cancel()
+        contentDescription = context.getString(if (docked) R.string.view_pair else R.string.view_case)
+        val motion = context.motionLevel()
+        if (motion == 0) {
+            if (isLeft) leftT = dest else rightT = dest
+            pose()
+            return
+        }
+        val animDuration = if (motion == 2) 940L else 370L
+        val animInterpolator = PathInterpolator(.24f, .05f, .18f, if (motion == 2) 1.07f else 1f)
+        val anim = ValueAnimator.ofFloat(current, dest).apply {
+            duration = animDuration
+            interpolator = animInterpolator
+            addUpdateListener {
+                val v = it.animatedValue as Float
+                if (isLeft) leftT = v else rightT = v
+                pose()
+            }
             start()
         }
+        if (isLeft) moveLeft = anim else moveRight = anim
     }
 
     fun react(mode: AncMode) {
@@ -219,7 +290,8 @@ class ProductStage(context: Context, attrs: AttributeSet?) : FrameLayout(context
     }
 
     private var startX = 0f
-    private var initial = 0f
+    private var startLeft = 0f
+    private var startRight = 0f
     private var dragging = false
     private val slop = ViewConfiguration.get(context).scaledTouchSlop
 
@@ -228,16 +300,19 @@ class ProductStage(context: Context, attrs: AttributeSet?) : FrameLayout(context
         val dx = event.x - startX
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
-                move?.cancel()
+                cancelMoves()
                 startX = event.x
-                initial = position
+                startLeft = leftT
+                startRight = rightT
                 dragging = false
             }
             MotionEvent.ACTION_MOVE -> {
                 if (abs(dx) > slop) dragging = true
                 if (dragging) {
                     parent.requestDisallowInterceptTouchEvent(true)
-                    position = (initial - dx / (width * .54f)).coerceIn(0f, 1f)
+                    val shift = -dx / (width * .54f)
+                    leftT = (startLeft + shift).coerceIn(0f, 1f)
+                    rightT = (startRight + shift).coerceIn(0f, 1f)
                     pose()
                 }
             }
@@ -282,7 +357,7 @@ class ProductStage(context: Context, attrs: AttributeSet?) : FrameLayout(context
 
     override fun onDetachedFromWindow() {
         drift.cancel()
-        move?.cancel()
+        cancelMoves()
         impulse?.cancel()
         super.onDetachedFromWindow()
     }
