@@ -666,8 +666,14 @@ class MainActivity : AppCompatActivity() {
         binding.product.root.configure(model, state?.colorCode?.takeIf { it >= 0 } ?: prefs.lastColor())
         val didPresent = justConnected || !presented
         if (didPresent) {
-            binding.product.root.present()
             presented = true
+            binding.product.root.present {
+                // After the opening animation, settle the stage to the real ear state.
+                val latest = PodMonitorService.state.value ?: return@present
+                binding.product.root.setInEar(latest.leftInEar, latest.rightInEar)
+                lastLeftInEar = latest.leftInEar
+                lastRightInEar = latest.rightInEar
+            }
         }
         // Follow the ear sensors: a bud taken out goes into the case, a bud put in comes back out.
         val leftEar = state?.leftInEar

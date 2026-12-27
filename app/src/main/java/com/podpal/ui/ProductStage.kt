@@ -1,5 +1,7 @@
 package com.podpal.ui
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Canvas
@@ -96,15 +98,18 @@ class ProductStage(context: Context, attrs: AttributeSet?) : FrameLayout(context
         pose()
     }
 
-    fun present() {
+    fun present(onEnd: (() -> Unit)? = null) {
         if (headset.visibility == VISIBLE) {
             headset.launchPod(0)
             return
         }
-        if (context.motionLevel() != 2) return
+        if (context.motionLevel() != 2) {
+            onEnd?.invoke()
+            return
+        }
         leftT = 1f
         rightT = 1f
-        settle(false, true)
+        settle(false, true, onEnd)
     }
 
     /**
@@ -129,15 +134,18 @@ class ProductStage(context: Context, attrs: AttributeSet?) : FrameLayout(context
         } else {
             val caseT = maxOf(leftT, rightT)
             val split = abs(leftT - rightT)
+            // When one bud stays in the case, slide the case to that side so the worn bud
+            // sits clear on the other side instead of overlapping the open case.
+            val dockedSide = rightT - leftT
+            val caseShiftU = dockedSide * 76f
             fun place(pod: View, side: Int, t: Float) {
                 // Stagger the release, lift past the rim, then arc apart and settle upright.
                 val lift = sin(t * Math.PI).toFloat()
                 val flight = t + side * .07f * lift
                 val arc = sin(flight * Math.PI).toFloat()
                 val distance = (if (classic) 34f else 43f) + spread * 7f
-                // When one bud stays in the case, move the other bud clear of the open case.
-                val clear = split * (1f - t) * 24f
-                pod.translationX = side * ((1f - flight) * distance + 38f * flight + arc * 17f + clear) * unit
+                val clear = split * (1f - t) * 33f
+                pod.translationX = (side * ((1f - flight) * distance + 38f * flight + arc * 17f + clear) + caseShiftU * flight) * unit
                 pod.translationY = -6f * d + side * driftY * (1 - flight) - arc * 46f * unit
                 pod.rotation = 17f * arc + spread * 6f
                 val size = (1f - flight * .24f) * unit / d
@@ -149,6 +157,7 @@ class ProductStage(context: Context, attrs: AttributeSet?) : FrameLayout(context
             place(rightPod, 1, rightT)
             case.scaleX = unit / d
             case.scaleY = unit / d
+            case.translationX = caseShiftU * unit
             case.translationY = (1f - caseT) * height * .72f + 6f * d
             case.alpha = (caseT * 2.4f).coerceIn(0f, 1f)
         }
@@ -182,7 +191,7 @@ class ProductStage(context: Context, attrs: AttributeSet?) : FrameLayout(context
             }
             castShadow(leftPod, leftT)
             castShadow(rightPod, rightT)
-            ellipse(canvas, cx, height - 39 * d, 95 * d, 12 * d, shadow, 130 - caseHidden)
+            ellipse(canvas, cx + case.translationX, height - 39 * d, 95 * d, 12 * d, shadow, 130 - caseHidden)
         }
         super.dispatchDraw(canvas)
         if (single) return
@@ -215,7 +224,7 @@ class ProductStage(context: Context, attrs: AttributeSet?) : FrameLayout(context
     }
 
     /** Move both buds together (tap, slide and app-open presentation). */
-    private fun settle(toCase: Boolean, opening: Boolean = false) {
+    private fun settle(toCase: Boolean, opening: Boolean = false, onEnd: (() -> Unit)? = null) {
         cancelMoves()
         contentDescription = context.getString(if (toCase) R.string.view_pair else R.string.view_case)
         val dest = if (toCase) 1f else 0f
@@ -224,6 +233,7 @@ class ProductStage(context: Context, attrs: AttributeSet?) : FrameLayout(context
             leftT = dest
             rightT = dest
             pose()
+            onEnd?.invoke()
             return
         }
         val delay = if (opening) 250L else 0L
@@ -239,6 +249,17 @@ class ProductStage(context: Context, attrs: AttributeSet?) : FrameLayout(context
                     val v = it.animatedValue as Float
                     if (isLeft) leftT = v else rightT = v
                     pose()
+                }
+                if (isLeft && onEnd != null) {
+                    var cancelled = false
+                    addListener(object : AnimatorListenerAdapter() {
+                        override fun onAnimationCancel(animation: Animator) {
+                            cancelled = true
+                        }
+                        override fun onAnimationEnd(animation: Animator) {
+                            if (!cancelled) onEnd()
+                        }
+                    })
                 }
                 start()
             }
